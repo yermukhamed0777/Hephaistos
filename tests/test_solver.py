@@ -159,7 +159,7 @@ class CatalogApplicabilityTests(unittest.TestCase):
 
     def setUp(self) -> None:
         # ROOT is the project root, same as other test classes
-        self.catalog = json.load(open(str(TEST_CATALOG)))
+        self.catalog = json.loads(TEST_CATALOG.read_text(encoding="utf-8"))
         self.sys_exe = sys.executable
 
     def _run_cli(self, case_dict: dict, catalog_path: str) -> subprocess.CompletedProcess:

@@ -1,6 +1,6 @@
 # Hephaistos: Metron
 
-**Milestone 1 — a transparent material and stock-thickness selector for a static cantilever.**
+**Metron — a transparent material and stock-thickness selector for a static cantilever.**
 
 Metron answers one engineering question:
 
@@ -8,7 +8,9 @@ Metron answers one engineering question:
 
 It is a small, offline Python tool. It opens a unit-explicit JSON case, evaluates every supplied material/thickness pair, reports every rejection reason, and returns the lightest feasible option. The decision is reproducible and can be checked by hand.
 
-> **Fixture warning.** Every material in the bundled cases is a **synthetic teaching fixture**. The IDs, names and provenance labels say so explicitly. They are not alloy grades, not manufacturer data, and must not be used for design.
+The reference and two-material cases use synthetic teaching inputs. The 6061-T6 example
+shows how to report nominal calculations while withholding a selection when the catalog
+lacks a yield record applicable to the requested stock thickness.
 
 ---
 
@@ -37,6 +39,40 @@ Run the two-material example:
 ```powershell
 python -m metron .\cases\support_arm_material_choice.json
 ```
+
+### Load envelope
+
+Run the teaching model with the existing inline reference case.
+
+```powershell
+python -m metron.envelope .\cases\support_arm_reference.json
+```
+
+The CSV reports the tip-load limit from deflection, the limit from yield with the required
+safety factor, and the lower of the two for each stock thickness. A load reserve ratio
+below 1 means the case's input load exceeds that lower limit.
+
+| Thickness | Mass | Deflection limit | Yield limit | Governing limit |
+| ---: | ---: | ---: | ---: | ---: |
+| 3 mm | 16.2 g | 4.725 N | 22.5 N | 4.725 N |
+| 4 mm | 21.6 g | 11.2 N | 40.0 N | 11.2 N |
+| 5 mm | 27.0 g | 21.875 N | 62.5 N | 21.875 N |
+
+Open the CSV in pandas for comparisons and plots. The calculation uses a linear-elastic
+beam, an ideal clamp, and a static point load. It omits connection compliance, fatigue,
+local stress concentrations and temperature effects.
+
+Run the catalog-backed screening example separately.
+
+```powershell
+python -m metron .\cases\support_arm_6061_t6_10mm.json --catalog .\metron\data\materials_catalog.json
+```
+
+The 10 mm candidate reports nominal results and exits 1 with
+`lacks_applicable_evidence`. Only one matching, bounded yield record with a source note and
+a stated value basis can support a catalog-backed selection. Verify product form, temper
+and thickness against the controlling specification or material certificate before using
+an alloy value for design.
 
 Optional console-script installation:
 

@@ -1,0 +1,80 @@
+"""Compute a teaching load envelope for a rectangular cantilever case."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+import sys
+from dataclasses import astuple, dataclass, fields
+
+from .case import Case, load_case_file
+from .solver import evaluate_case
+
+
+@dataclass(frozen=True)
+class LoadLimit:
+    material_id: str
+    thickness_mm: float
+    mass_g: float
+    deflection_limit_n: float
+    yield_limit_n: float
+    governing_limit_n: float
+    governing_constraint: str
+    load_reserve_ratio: float
+
+
+def load_envelope(case: Case) -> tuple[LoadLimit, ...]:
+    """Invert the two linear load responses for inline teaching inputs."""
+    if any(material.catalog_id is not None for material in case.materials):
+        raise ValueError("The teaching envelope requires inline properties without catalog IDs.")
+
+    rows = []
+    reference_load = case.beam.tip_force_n
+    for candidate in evaluate_case(case).candidates:
+        deflection_limit = reference_load * (
+            case.constraints.max_tip_deflection_m / candidate.tip_deflection_m
+        )
+        yield_limit = reference_load * (
+            candidate.yield_safety_factor / case.constraints.min_yield_safety_factor
+        )
+        if not all(math.isfinite(load) and load > 0 for load in (deflection_limit, yield_limit)):
+            raise ValueError("A calculated load limit is outside the model's numerical range.")
+
+        governing_load = min(deflection_limit, yield_limit)
+        if math.isclose(deflection_limit, yield_limit, rel_tol=1e-12):
+            governing = "both"
+        elif deflection_limit < yield_limit:
+            governing = "deflection"
+        else:
+            governing = "yield"
+        rows.append(
+            LoadLimit(
+                material_id=candidate.material.material_id,
+                thickness_mm=candidate.thickness_m * 1000,
+                mass_g=candidate.mass_kg * 1000,
+                deflection_limit_n=deflection_limit,
+                yield_limit_n=yield_limit,
+                governing_limit_n=governing_load,
+                governing_constraint=governing,
+                load_reserve_ratio=governing_load / reference_load,
+            )
+        )
+    return tuple(rows)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("case_file", help="Metron JSON case using inline teaching properties")
+    args = parser.parse_args()
+    try:
+        rows = load_envelope(load_case_file(args.case_file))
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(field.name for field in fields(LoadLimit))
+    writer.writerows(astuple(row) for row in rows)
+
+
+if __name__ == "__main__":
+    main()

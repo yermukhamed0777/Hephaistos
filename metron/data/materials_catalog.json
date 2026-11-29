@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "notes": "Curated material records from primary metal producers with public technical sheets. Each record specifies alloy/grade, temper/condition, product form, and applicable dimensions. Values marked 'typical' represent average production stock; 'minimum' values are standard guarantees per the governing specification. Thickness intervals use the notation (a-b] for exclusive lower bound, [a-b] for inclusive, (a-b) for exclusive both, unless stated otherwise.",
+  "notes": "Screening values and source references. A null thickness interval records missing applicability evidence. A minimum needs a governing specification and an applicable product form, temper and thickness.",
   "materials": [
     {
       "id": "AL-6061-T6",
@@ -27,7 +27,7 @@
           "value_kg_m3": 2700.0,
           "value_g_cm3": 2.7,
           "typical_or_minimum": "typical",
-          "unit": "kg/m\u0412\u0456",
+          "unit": "kg/m^3",
           "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-6061-T6-B221, Rev A (2026-04-07)",
           "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf",
           "page_table_row": "Section 4: Physical Properties, Density row",
@@ -79,7 +79,7 @@
           "value_kg_m3": 2810.0,
           "value_g_cm3": 2.81,
           "typical_or_minimum": "typical",
-          "unit": "kg/m\u0412\u0456",
+          "unit": "kg/m^3",
           "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-7075-T6-QQA250, Rev A (2026-04-07)",
           "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-7075-T6-QQA250_RevA.pdf",
           "page_table_row": "Section 4: Physical Properties, Density row",
@@ -99,9 +99,9 @@
           "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-7075-T6-QQA250_RevA.pdf",
           "page_table_row": "Section 3: Mechanical Properties, 0.2% yield strength row; typical T6 values",
           "temperature_c": 20,
-          "thickness_interval_mm": "(0, 100]",
-          "condition_or_form": "T6 temper; thickness-dependent minimums specified in source",
-          "source_applicability": "Yield is typical for T6 temper. Minimum values are form- and thickness-dependent. T651 plate 6.35\u0432\u0402\u201c12.7 mm: min 462 MPa. T651 plate 3.001\u0432\u0402\u201c3.50 mm: min 490 MPa. Extruded bar: min 241 MPa. Cite at property level when minimum is needed for a specific form.",
+          "thickness_interval_mm": null,
+          "condition_or_form": "T6 temper; the cited row is a screening value without a product thickness range",
+          "source_applicability": "VTECH Rev A, page 2, gives approximate 0.2% yield. Applicability to a given stock thickness requires separate evidence.",
           "is_typical_for_product_form": true
         }
       ]
@@ -131,7 +131,7 @@
           "value_kg_m3": 2680.0,
           "value_g_cm3": 2.68,
           "typical_or_minimum": "typical",
-          "unit": "kg/m\u0412\u0456",
+          "unit": "kg/m^3",
           "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-5052-H32-B209, Rev A (2026-04-07); AluCAD OS",
           "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-5052-H32-B221_RevA.pdf",
           "page_table_row": "Section 4: Physical Properties, Density row",
@@ -151,9 +151,9 @@
           "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-5052-H32-B221_RevA.pdf",
           "page_table_row": "Section 3: Mechanical Properties, 0.2% yield strength row; H32 temper",
           "temperature_c": 20,
-          "thickness_interval_mm": "(0, 3]",
-          "condition_or_form": "H32 temper; extruded profiles and sheet",
-          "source_applicability": "Yield is typical for H32 temper; normative minimum 193 MPa for extruded profiles (t \u0432\u2030\u00a4 5 mm). Thicker gauges, plate products (EN 485), and specific tempers follow dedicated standard sub-clauses. Cite at property level when minimum is needed.",
+          "thickness_interval_mm": null,
+          "condition_or_form": "H32 temper; product form and thickness range require verification",
+          "source_applicability": "The cited link and document identifier disagree. The nominal value is retained for screening.",
           "is_typical_for_product_form": true
         }
       ]
