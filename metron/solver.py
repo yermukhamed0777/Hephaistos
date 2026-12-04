@@ -19,6 +19,7 @@ STATUS_NO_FEASIBLE_CANDIDATE = "no_feasible_candidate"
 
 DEFLECTION_REJECTION = "tip_deflection_exceeds_limit"
 STRENGTH_REJECTION = "yield_safety_below_minimum"
+EVIDENCE_REJECTION = "lacks_applicable_evidence"
 
 TIE_BREAK_RULE = (
     "Lowest mass_kg. Exact ties are resolved by material_id in ascending "
@@ -26,21 +27,20 @@ TIE_BREAK_RULE = (
 )
 
 
-def _parse_interval(ti: str) -> tuple[float, float, bool, bool] | None:
-    """Parse thickness interval notation (a-b], [a-b], (a-b), [a-b].
-
-    Returns (lo, hi, left_inclusive, right_inclusive) or None if unparseable.
-    """
-    try:
-        inner = ti.strip("()[]")
-        lo_str, hi_str = inner.split(",")
-        lo = float(lo_str.strip())
-        hi = float(hi_str.strip().rstrip("]"))
-        left_incl = ti.startswith("[")
-        right_incl = ti.endswith("]")
-        return lo, hi, left_incl, right_incl
-    except (ValueError, IndexError):
+def _parse_interval(value: object) -> tuple[float, float, bool, bool] | None:
+    """Parse a documented nonnegative thickness interval in millimetres."""
+    if not isinstance(value, str):
         return None
+    interval = value.strip()
+    if len(interval) < 5 or interval[0] not in "([" or interval[-1] not in ")]":
+        return None
+    try:
+        lo, hi = (float(bound.strip()) for bound in interval[1:-1].split(","))
+    except ValueError:
+        return None
+    if not math.isfinite(lo) or not math.isfinite(hi) or not 0 <= lo < hi:
+        return None
+    return lo, hi, interval[0] == "[", interval[-1] == "]"
 
 
 def _is_within_interval(
@@ -67,89 +67,43 @@ def _resolve_yield_from_catalog(
     thickness_m: float,
     catalog: dict | None,
 ) -> tuple[float, str, str | None, bool]:
-    """Resolve the yield strength for a given thickness using the material catalog.
+    """Return sourced yield only for a uniquely applicable thickness record.
 
-    Returns (yield_pa, typical_or_minimum, source_note, interval_applies).
-    interval_applies is True only when thickness_m (in metres) falls within the
-    documented thickness interval (in millimetres) for the yield value. If outside
-    the interval, the nominal yield is returned with interval_applies=False,
-    indicating the value is extrapolated beyond its validated range.
-
-    If no catalog or no thickness-dependent data, returns the material's
-    nominal yield_strength_pa with label 'typical' and None source_note,
-    and interval_applies=False.
+    The inline nominal value remains useful for a screening calculation when
+    evidence is missing. The false applicability flag prevents selection.
     """
-    typical_or_minimum = "typical"
-    yield_pa = material.yield_strength_pa
-    source_note = None
-    interval_applies = False
+    nominal = material.yield_strength_pa, "typical", None, False
+    if material.catalog_id is None or catalog is None:
+        return nominal
 
-    catalog_id = None
-    sp = getattr(material, "_source_property", None) or {}
-    if sp and isinstance(sp, dict):
-        catalog_id = sp.get("catalog_id")
+    selected = next(
+        (record for record in catalog.get("materials", []) if record.get("id") == material.catalog_id),
+        None,
+    )
+    if selected is None:
+        return nominal
 
-    if not catalog_id or catalog is None:
-        return yield_pa, typical_or_minimum, source_note, interval_applies
-
-    # Convert thickness from metres to millimetres for interval comparison
     thickness_mm = thickness_m * 1e3
+    applicable = []
+    for prop in selected.get("properties", []):
+        if prop.get("property") != "yield_strength_mpa":
+            continue
+        interval = _parse_interval(prop.get("thickness_interval_mm"))
+        if interval is None or not _is_within_interval(*interval, thickness_mm):
+            continue
+        value = prop.get("value_mpa")
+        basis = prop.get("typical_or_minimum")
+        note = prop.get("source_applicability")
+        if (
+            not isinstance(value, (float, int)) or isinstance(value, bool)
+            or not math.isfinite(value) or value <= 0
+            or basis not in ("typical", "minimum")
+            or not isinstance(note, str) or not note.strip()
+        ):
+            continue
+        applicable.append((value * 1e6, basis, note, True))
 
-    # Look up the material record in the catalog
-    mat_record = catalog.get("materials", [])
-    selected_mat = None
-    for m in mat_record:
-        if m.get("id") == catalog_id:
-            selected_mat = m
-            break
-
-    if selected_mat is None:
-        # Catalog ID not found; use nominal value, mark as typical
-        return yield_pa, typical_or_minimum, source_note, interval_applies
-
-    # Resolve yield from catalog properties
-    for prop in selected_mat.get("properties", []):
-        if prop.get("property") == "yield_strength_mpa":
-            ti = prop.get("thickness_interval_mm")
-            if ti is not None:
-                parsed = _parse_interval(ti)
-                if parsed is not None:
-                    lo, hi, left_incl, right_incl = parsed
-                    if _is_within_interval(lo, hi, left_incl, right_incl, thickness_mm):
-                        # Thickness within documented interval (both in mm)
-                        resolved_mpa = prop.get("value_mpa")
-                        if resolved_mpa is not None:
-                            yield_pa = resolved_mpa * 1e6
-                        else:
-                            typical_or_minimum = prop.get(
-                                "typical_or_minimum", "typical"
-                            )
-                        source_note = prop.get("source_applicability", None)
-                        interval_applies = True
-                else:
-                    # Unparseable interval; treat as applying broadly
-                    resolved_mpa = prop.get("value_mpa")
-                    if resolved_mpa is not None:
-                        yield_pa = resolved_mpa * 1e6
-                    typical_or_minimum = prop.get("typical_or_minimum", "typical")
-                    source_note = prop.get("source_applicability", None)
-                    interval_applies = True
-            else:
-                # No thickness interval specified; value applies broadly
-                resolved_mpa = prop.get("value_mpa")
-                if resolved_mpa is not None:
-                    yield_pa = resolved_mpa * 1e6
-                typical_or_minimum = prop.get("typical_or_minimum", "typical")
-                source_note = prop.get("source_applicability", None)
-                interval_applies = True
-
-    # If interval does not apply, use the material's nominal yield strength
-    if not interval_applies:
-        yield_pa = material.yield_strength_pa
-        typical_or_minimum = "typical"
-        source_note = None
-
-    return yield_pa, typical_or_minimum, source_note, interval_applies
+    return applicable[0] if len(applicable) == 1 else nominal
 
 
 def _resolve_property_from_catalog(
@@ -410,8 +364,11 @@ def evaluate_case(
             elif has_catalog_ref and interval_applies and source_note is not None:
                 # Passes and uses catalog-referenced data within applicability
                 outcome_category = "passes under the stated assumptions"
-                governing_property = "yield_safety_factor (from catalog)"
-                governing_source = source_note
+                if deflection / limits.max_tip_deflection_m >= limits.min_yield_safety_factor / safety:
+                    governing_property = "tip_deflection"
+                else:
+                    governing_property = "yield_safety_factor (from catalog)"
+                    governing_source = source_note
                 uses_typical = typical_or_minimum == "typical"
             elif has_catalog_ref and not interval_applies:
                 # Passes but uses catalog yield outside its documented thickness range
@@ -433,7 +390,7 @@ def evaluate_case(
             # A catalog-backed candidate with thickness outside its documented
             # interval is ineligible, even if the nominal yield would pass.
             if has_catalog_ref and not interval_applies:
-                rejection_codes.append("lacks_applicable_evidence")
+                rejection_codes.append(EVIDENCE_REJECTION)
 
             # Build a reference note for the output
             reference_note: str | None = None

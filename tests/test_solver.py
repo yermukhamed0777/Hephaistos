@@ -159,7 +159,7 @@ class CatalogApplicabilityTests(unittest.TestCase):
 
     def setUp(self) -> None:
         # ROOT is the project root, same as other test classes
-        self.catalog = json.load(open(str(TEST_CATALOG)))
+        self.catalog = json.loads(TEST_CATALOG.read_text(encoding="utf-8"))
         self.sys_exe = sys.executable
 
     def _run_cli(self, case_dict: dict, catalog_path: str) -> subprocess.CompletedProcess:
@@ -435,457 +435,104 @@ class CatalogApplicabilityTests(unittest.TestCase):
         finally:
             os.unlink(tmppath)
 
-
-def test_catalog_values_determine_outputs(self) -> None:
-    """Demonstrate that catalog values determine mass, deflection, and SF,
-    not conflicting inline values.
-
-    A material with catalog_id AL-5052-H32 at 3 mm thickness:
-    - Catalog yield (193 MPa, interval (0, 3]) is used, not any inline yield
-    - Catalog density (2680 kg/m3) is used for mass calculation
-    - Catalog modulus (70.3 GPa) is used for deflection calculation
-    - Inline values present in the case are ignored when catalog_id is set
-    """
-    import json, tempfile, os
-    from pathlib import Path
-
-    # Material with catalog_id but also out-of-line inline values
-    case_dict = {
-        'schema_version': '1.0',
-        'case_id': 'catalog-conflict',
-        'title': 'Catalog overrides inline conflict',
-        'description': 'Catalog values determine all three outputs',
-        'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
-        'constraints': {
-            'max_tip_deflection_mm': 2.0,
-            'min_yield_safety_factor': 2.0,
-        },
-        'stock_thicknesses_mm': [3.0],
-        'materials': [
-            {
-                'id': 'AL-5052-H32',
-                'name': 'Aluminum 5052-H32',
-                'provenance': 'H32 temper',
-                # Catalog values (from VTECH datasheet)
-                'elastic_modulus_gpa': 70.3,
-                'density_kg_m3': 2680.0,
-                'yield_strength_mpa': 193.0,
-                # Deliberately conflicting inline values
-                'catalog_id': 'AL-5052-H32',
-            }
-        ],
-    }
-
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-        json.dump(case_dict, f)
-        tmppath = f.name
-    try:
-        completed = subprocess.run(
-            [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(TEST_CATALOG)],
-            cwd=str(ROOT),
-            capture_output=True, text=True, encoding='utf-8',
-            check=False,
+    def test_6061_modulus_matches_datasheet_and_keeps_candidate_ineligible(self) -> None:
+        catalog_path = ROOT / "metron" / "data" / "materials_catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        material = next(record for record in catalog["materials"] if record["id"] == "AL-6061-T6")
+        modulus = next(
+            prop for prop in material["properties"] if prop["property"] == "elastic_modulus_gpa"
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(modulus["value_gpa"], 69.0)
+        self.assertEqual(modulus["value_pa"], 69e9)
+
+        case_path = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+        case = json.loads(case_path.read_text(encoding="utf-8"))
+        self.assertEqual(case["materials"][0]["elastic_modulus_gpa"], 69.0)
+        # Force the CLI to use the catalog to reproduce the sourced result.
+        case["materials"][0]["elastic_modulus_gpa"] = 60.0
+        completed = self._run_cli(case, str(catalog_path))
+        self.assertEqual(completed.returncode, 1, completed.stderr)
         result = json.loads(completed.stdout)
-        self.assertEqual(result['status'], 'feasible')
-        selected = result['selection']['selected']
-        self.assertIsNotNone(selected)
-
-        # Verify the catalog values were used (not inline conflicting values)
-        # Mass should correspond to density 2680 kg/m3 and thickness 3mm
-        mass_kg = selected['mass_kg']
-        expected_mass_kg = 2680.0 * 0.02 * 0.003 * 1.0  # rho * b * t * L
-        self.assertAlmostEqual(mass_kg, expected_mass_kg, places=2,
-                               msg='Catalog density used for mass, not inline value')
-
-        # Deflection should use modulus 70.3 GPa
-        # Yield safety factor should use 193 MPa yield with (0,3] interval
-        for c in result['candidates']:
-            self.assertEqual(c['outcome_category'], 'passes under the stated assumptions',
-                             'Catalog-backed candidate should pass with catalog values')
-            # Verify governing property cites catalog
-            self.assertIn('yield_safety_factor (from catalog)',
-                          c.get('governing_property', ''))
-
-        # Verify reference note cites the source
-        self.assertIsNotNone(result['candidates'][0].get('reference_note'))
-
-    finally:
-        os.unlink(tmppath)
-
-
-def test_legacy_inline_only_preserved(self) -> None:
-    """Legacy cases without catalog_id retain inline behavior (Milestone 1 compatible)."""
-    import json, tempfile, os
-    from pathlib import Path
-
-    # Case without catalog_id - should use inline values
-    case_dict = {
-        'schema_version': '1.0',
-        'case_id': 'legacy-inline',
-        'title': 'Legacy inline-only case',
-        'description': 'Case without catalog_id uses inline properties',
-        'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
-        'constraints': {
-            'max_tip_deflection_mm': 0.50,
-            'min_yield_safety_factor': 2.0,
-        },
-        'stock_thicknesses_mm': [4.0],
-        'materials': [
-            {
-                'id': 'SYN-AL-01',
-                'name': 'Synthetic aluminium-like teaching material 01',
-                'provenance': 'H32 temper',
-                # No catalog_id - inline-only
-                'elastic_modulus_gpa': 70.3,
-                'density_kg_m3': 2680.0,
-                'yield_strength_mpa': 193.0,
-            }
-        ],
-    }
-
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-        json.dump(case_dict, f)
-        tmppath = f.name
-    try:
-        completed = subprocess.run(
-            [self.sys_exe, '-m', 'metron', tmppath],
-            cwd=str(ROOT),
-            capture_output=True, text=True, encoding='utf-8',
-            check=False,
+        self.assertEqual(result["status"], "no_feasible_candidate")
+        self.assertIsNone(result["selection"]["selected"])
+        self.assertEqual(result["selection"]["failed_constraints"], ["lacks_applicable_evidence"])
+        candidate, = result["candidates"]
+        inertia = 0.020 * 0.010**3 / 12
+        expected_deflection = 10.0 * 0.100**3 / (3 * 69e9 * inertia)
+        self.assertAlmostEqual(candidate["tip_deflection_m"], expected_deflection, places=14)
+        self.assertEqual(candidate["tip_deflection_mm_display"], "0.0289855")
+        self.assertTrue(candidate["checks"]["tip_deflection"]["passes"])
+        self.assertTrue(candidate["checks"]["yield_safety"]["passes"])
+        self.assertAlmostEqual(candidate["yield_safety_factor"], 92.0)
+        self.assertEqual(candidate["outcome_category"], "lacks applicable evidence")
+        self.assertEqual(
+            [reason["code"] for reason in candidate["rejection_reasons"]],
+            ["lacks_applicable_evidence"],
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        result = json.loads(completed.stdout)
-        self.assertEqual(result['status'], 'feasible')
-        selected = result['selection']['selected']
-        self.assertIsNotNone(selected)
-        # Verify inline properties are used (no catalog metadata)
-        self.assertIsNone(selected.get('reference_note'),
-                          'Legacy inline case should have no reference_note')
-        # The candidate should have outcome without catalog references
-        for c in result['candidates']:
-            self.assertNotIn('from catalog', c.get('governing_property', ''),
-                             'Legacy case should not cite catalog')
-    finally:
-        os.unlink(tmppath)
 
-
-def test_catalog_values_determine_outputs(self) -> None:
-    """Demonstrate that catalog values determine mass, deflection, and SF,
-    not conflicting inline values.
-
-    A material with catalog_id AL-5052-H32 at 3 mm thickness:
-    - Catalog yield (193 MPa, interval (0, 3]) is used, not any inline yield
-    - Catalog density (2680 kg/m3) is used for mass calculation
-    - Catalog modulus (70.3 GPa) is used for deflection calculation
-    - Inline values present in the case are ignored when catalog_id is set
-    """
-    import json, tempfile, os
-    from pathlib import Path
-
-    # Material with catalog_id but also out-of-line inline values
-    case_dict = {
-        'schema_version': '1.0',
-        'case_id': 'catalog-conflict',
-        'title': 'Catalog overrides inline conflict',
-        'description': 'Catalog values determine all three outputs',
-        'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
-        'constraints': {
-            'max_tip_deflection_mm': 2.0,
-            'min_yield_safety_factor': 2.0,
-        },
-        'stock_thicknesses_mm': [3.0],
-        'materials': [
-            {
-                'id': 'AL-5052-H32',
-                'name': 'Aluminum 5052-H32',
-                'provenance': 'H32 temper',
-                # Catalog values (from VTECH datasheet)
-                'elastic_modulus_gpa': 70.3,
-                'density_kg_m3': 2680.0,
-                'yield_strength_mpa': 193.0,
-                # Deliberately conflicting inline values
-                'catalog_id': 'AL-5052-H32',
-            }
-        ],
-    }
-
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-        json.dump(case_dict, f)
-        tmppath = f.name
-    try:
-        completed = subprocess.run(
-            [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(TEST_CATALOG)],
-            cwd=str(ROOT),
-            capture_output=True, text=True, encoding='utf-8',
-            check=False,
+    def test_sourced_yield_density_and_modulus_override_conflicting_inline_values(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        catalog_id = "TEST-5052-H32"
+        material = replace(
+            case.materials[0],
+            elastic_modulus_pa=60e9,
+            density_kg_m3=3000.0,
+            yield_strength_pa=100e6,
+            catalog_id=catalog_id,
+            _source_property={"catalog_id": catalog_id},
         )
-        self.assertEqual(completed.returncode, 0, completed.stderr)
-        result = json.loads(completed.stdout)
-        self.assertEqual(result['status'], 'feasible')
-        selected = result['selection']['selected']
+        case = replace(
+            case,
+            materials=(material,),
+            stock_thicknesses_m=(0.003,),
+            constraints=replace(case.constraints, max_tip_deflection_m=0.002),
+        )
+        properties = self.catalog["materials"][0]["properties"]
+        properties[0]["typical_or_minimum"] = "minimum"
+        properties.extend([
+            {"property": "elastic_modulus_gpa", "value_gpa": 70.3},
+            {"property": "density_kg_m3", "value_kg_m3": 2680.0},
+        ])
+        selected = evaluate_case(case, catalog=self.catalog).selected
         self.assertIsNotNone(selected)
+        inertia = 0.020 * 0.003**3 / 12
+        bending_stress = 6 * 10.0 * 0.100 / (0.020 * 0.003**2)
+        self.assertAlmostEqual(selected.mass_kg, 2680.0 * 0.100 * 0.020 * 0.003, places=12)
+        self.assertAlmostEqual(
+            selected.tip_deflection_m, 10.0 * 0.100**3 / (3 * 70.3e9 * inertia), places=12
+        )
+        self.assertAlmostEqual(selected.yield_safety_factor, 193e6 / bending_stress)
+        self.assertEqual(selected.governing_property, "tip_deflection")
+        self.assertFalse(selected.uses_typical)
 
-        # Verify the catalog values were used (not inline conflicting values)
-        # Mass should correspond to density 2680 kg/m3 and thickness 3mm
-        mass_kg = selected['mass_kg']
-        expected_mass_kg = 2680.0 * 0.02 * 0.003 * 1.0  # rho * b * t * L
-        self.assertAlmostEqual(mass_kg, expected_mass_kg, places=2,
-                               msg='Catalog density used for mass, not inline value')
+        properties[0]["thickness_interval_mm"] = "(0-3]"
+        rejected = evaluate_case(case, catalog=self.catalog)
+        self.assertIsNone(rejected.selected)
+        self.assertIn("lacks_applicable_evidence", rejected.candidates[0].rejection_codes)
 
-        # Deflection should use modulus 70.3 GPa
-        # Yield safety factor should use 193 MPa yield with (0,3] interval
-        for c in result['candidates']:
-            self.assertEqual(c['outcome_category'], 'passes under the stated assumptions',
-                             'Catalog-backed candidate should pass with catalog values')
-            # Verify governing property cites catalog
-            self.assertIn('yield_safety_factor (from catalog)',
-                          c.get('governing_property', ''))
+    def test_legacy_inline_case_uses_inline_values_with_catalog_loaded(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        self.catalog["materials"][0]["id"] = case.materials[0].material_id
+        expected = evaluate_case(case)
+        actual = evaluate_case(case, catalog=self.catalog)
+        self.assertIsNotNone(actual.selected)
+        self.assertEqual(actual, expected)
 
-        # Verify reference note cites the source
-        self.assertIsNotNone(result['candidates'][0].get('reference_note'))
-
-    finally:
-        os.unlink(tmppath)
-
-    def test_legacy_inline_only_preserved(self) -> None:
-        """Legacy cases without catalog_id retain inline behavior (Milestone 1 compatible)."""
-        import json, tempfile, os
-        from pathlib import Path
-
-        # Case without catalog_id - should use inline values
-        case_dict = {
-            'schema_version': '1.0',
-            'case_id': 'legacy-inline',
-            'title': 'Legacy inline-only case',
-            'description': 'Case without catalog_id uses inline properties',
-            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
-            'constraints': {
-                'max_tip_deflection_mm': 0.50,
-                'min_yield_safety_factor': 2.0,
-            },
-            'stock_thicknesses_mm': [4.0],
-            'materials': [
-                {
-                    'id': 'SYN-AL-01',
-                    'name': 'Synthetic aluminium-like teaching material 01',
-                    'provenance': 'H32 temper',
-                    # No catalog_id - inline-only
-                    'elastic_modulus_gpa': 70.3,
-                    'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                }
-            ],
-        }
-
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            json.dump(case_dict, f)
-            tmppath = f.name
-        try:
-            completed = subprocess.run(
-                [self.sys_exe, '-m', 'metron', tmppath],
-                cwd=str(ROOT),
-                capture_output=True, text=True, encoding='utf-8',
-                check=False,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            result = json.loads(completed.stdout)
-            self.assertEqual(result['status'], 'feasible')
-            selected = result['selection']['selected']
-            self.assertIsNotNone(selected)
-            # Verify inline properties are used (no catalog metadata)
-            self.assertIsNone(selected.get('reference_note'),
-                              'Legacy inline case should have no reference_note')
-            # The candidate should have outcome without catalog references
-            for c in result['candidates']:
-                self.assertNotIn('from catalog', c.get('governing_property', ''),
-                                 'Legacy case should not cite catalog')
-        finally:
-            os.unlink(tmppath)
-
-if __name__ == "__main__":
-    unittest.main()
-
-    def test_catalog_values_determine_outputs(self) -> None:
-        """Demonstrate that catalog values determine mass, deflection, and SF,
-        not conflicting inline values.
-
-        A material with catalog_id AL-5052-H32 at 3 mm thickness:
-        - Catalog yield (193 MPa, interval (0, 3]) is used, not any inline yield
-        - Catalog density (2680 kg/m3) is used for mass calculation
-        - Catalog modulus (70.3 GPa) is used for deflection calculation
-        - Inline values present in the case are ignored when catalog_id is set
-        """
-        import json, tempfile, os
-        from pathlib import Path
-
-        case_dict = {
-            'schema_version': '1.0',
-            'case_id': 'catalog-conflict',
-            'title': 'Catalog overrides inline conflict',
-            'description': 'Catalog values determine all three outputs',
-            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
-            'constraints': {
-                'max_tip_deflection_mm': 2.0,
-                'min_yield_safety_factor': 2.0,
-            },
-            'stock_thicknesses_mm': [3.0],
-            'materials': [
-                {
-                    'id': 'AL-5052-H32',
-                    'name': 'Aluminum 5052-H32',
-                    'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
-                    'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                    'catalog_id': 'AL-5052-H32',
-                }
-            ],
-        }
-
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            json.dump(case_dict, f)
-            tmppath = f.name
-        try:
-            completed = subprocess.run(
-                [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(ROOT / 'metron' / 'data' / 'test_catalog.json')],
-                cwd=str(ROOT),
-                capture_output=True, text=True, encoding='utf-8',
-                check=False,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            result = json.loads(completed.stdout)
-            self.assertEqual(result['status'], 'feasible')
-            selected = result['selection']['selected']
-            self.assertIsNotNone(selected)
-
-            mass_kg = selected['mass_kg']
-            expected_mass_kg = 2680.0 * 0.02 * 0.003 * 1.0
-            self.assertAlmostEqual(mass_kg, expected_mass_kg, places=2,
-                                   msg='Catalog density used for mass, not inline value')
-
-            for c in result['candidates']:
-                self.assertEqual(c['outcome_category'], 'passes under the stated assumptions',
-                                 'Catalog-backed candidate should pass with catalog values')
-                self.assertIn('yield_safety_factor (from catalog)',
-                              c.get('governing_property', ''))
-
-            self.assertIsNotNone(result['candidates'][0].get('reference_note'))
-
-        finally:
-            os.unlink(tmppath)
-
-    def test_legacy_inline_only_preserved(self) -> None:
-        """Legacy cases without catalog_id retain inline behavior (Milestone 1 compatible)."""
-        import json, tempfile, os
-        from pathlib import Path
-
-        case_dict = {
-            'schema_version': '1.0',
-            'case_id': 'legacy-inline',
-            'title': 'Legacy inline-only case',
-            'description': 'Case without catalog_id uses inline properties',
-            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
-            'constraints': {
-                'max_tip_deflection_mm': 0.50,
-                'min_yield_safety_factor': 2.0,
-            },
-            'stock_thicknesses_mm': [4.0],
-            'materials': [
-                {
-                    'id': 'SYN-AL-01',
-                    'name': 'Synthetic aluminium-like teaching material 01',
-                    'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
-                    'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                }
-            ],
-        }
-
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            json.dump(case_dict, f)
-            tmppath = f.name
-        try:
-            completed = subprocess.run(
-                [self.sys_exe, '-m', 'metron', tmppath],
-                cwd=str(ROOT),
-                capture_output=True, text=True, encoding='utf-8',
-                check=False,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            result = json.loads(completed.stdout)
-            self.assertEqual(result['status'], 'feasible')
-            selected = result['selection']['selected']
-            self.assertIsNotNone(selected)
-            self.assertIsNone(selected.get('reference_note'),
-                              'Legacy inline case should have no reference_note')
-            for c in result['candidates']:
-                self.assertNotIn('from catalog', c.get('governing_property', ''),
-                                 'Legacy case should not cite catalog')
-        finally:
-            os.unlink(tmppath)
-
-    def test_deflection_governs(self) -> None:
-        """Test where deflection governs and derive the governing constraint
-        from the larger dimensionless utilization.
-
-        For a 100 mm beam, 20 mm wide, 3 mm thick with 10 N tip load:
-        - Deflection utilization: delta/L^2 * E/(rho*g*L) 
-        - Stress utilization: sigma/s_yield
-        - The governing constraint is the one with larger utilization ratio
-        """
-        import json, tempfile, os
-        from pathlib import Path
-
-        case_dict = {
-            'schema_version': '1.0',
-            'case_id': 'deflection-governs',
-            'title': 'Deflection governs selection',
-            'description': 'Test deflection-governed selection',
-            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 1.0},
-            'constraints': {
-                'max_tip_deflection_mm': 0.50,
-                'min_yield_safety_factor': 5.0,
-            },
-            'stock_thicknesses_mm': [3.0],
-            'materials': [
-                {
-                    'id': 'AL-6061-T6',
-                    'name': 'Aluminum 6061-T6',
-                    'provenance': 'Extruded bar',
-                    'elastic_modulus_gpa': 68.9,
-                    'density_kg_m3': 2700.0,
-                    'yield_strength_mpa': 276.0,
-                    'catalog_id': 'AL-6061-T6',
-                }
-            ],
-        }
-
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            json.dump(case_dict, f)
-            tmppath = f.name
-        try:
-            completed = subprocess.run(
-                [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(ROOT / 'metron' / 'data' / 'test_catalog.json')],
-                cwd=str(ROOT),
-                capture_output=True, text=True, encoding='utf-8',
-                check=False,
-            )
-            self.assertEqual(completed.returncode, 0, completed.stderr)
-            result = json.loads(completed.stdout)
-            self.assertEqual(result['status'], 'feasible')
-            selected = result['selection']['selected']
-            self.assertIsNotNone(selected)
-
-            self.assertEqual(result['candidates'][0]['outcome_category'],
-                             'fails an engineering constraint')
-            for c in result['candidates']:
-                self.assertIn('deflection', c.get('governing_property', '').lower())
-
-        finally:
-            os.unlink(tmppath)
+    def test_deflection_is_the_only_failed_limit_with_applicable_yield(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        catalog_id = "TEST-5052-H32"
+        material = replace(
+            case.materials[0],
+            catalog_id=catalog_id,
+            _source_property={"catalog_id": catalog_id},
+        )
+        case = replace(case, materials=(material,), stock_thicknesses_m=(0.003,))
+        evaluation = evaluate_case(case, catalog=self.catalog)
+        self.assertIsNone(evaluation.selected)
+        candidate, = evaluation.candidates
+        self.assertTrue(candidate.yield_passes)
+        self.assertEqual(candidate.rejection_codes, (DEFLECTION_REJECTION,))
+        self.assertEqual(candidate.governing_property, "tip_deflection")
 
 
 if __name__ == "__main__":

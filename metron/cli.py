@@ -34,7 +34,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--catalog",
-        help="path to a materials catalog JSON file for catalog-aware evaluation",
+        help="path to a materials catalog JSON file (required for cases with catalog IDs)",
     )
     parser.add_argument(
         "--version",
@@ -104,10 +104,38 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return EXIT_INVALID_INPUT
 
-    try:
-        result = report_dict(
-            evaluate_case(case, catalog=None if catalog_path is None else json.load(open(catalog_path)))
+    if catalog_path is None and any(material.catalog_id for material in case.materials):
+        _emit(
+            _invalid_payload(args.case_file, [ValidationIssue(
+                path="$.catalog", code="catalog_required",
+                message="A material references a catalog ID. Supply its catalog with --catalog.",
+            )]),
+            args.compact,
         )
+        return EXIT_INVALID_INPUT
+
+    catalog = None
+    if catalog_path is not None:
+        try:
+            catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8-sig"))
+            if not isinstance(catalog, dict) or not isinstance(catalog.get("materials"), list):
+                raise ValueError("Expected an object with a materials array.")
+            for record in catalog["materials"]:
+                if not isinstance(record, dict) or not isinstance(record.get("properties"), list):
+                    raise ValueError("Each material must have a properties array.")
+                if any(not isinstance(prop, dict) for prop in record["properties"]):
+                    raise ValueError("Each property must be an object.")
+        except (OSError, ValueError) as exc:
+            _emit(
+                _invalid_payload(args.case_file, [ValidationIssue(
+                    path="$.catalog", code="invalid_catalog", message=str(exc),
+                )]),
+                args.compact,
+            )
+            return EXIT_INVALID_INPUT
+
+    try:
+        result = report_dict(evaluate_case(case, catalog=catalog))
     except NumericalRangeError as exc:
         _emit(
             _invalid_payload(

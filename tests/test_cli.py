@@ -41,6 +41,23 @@ def temporary_case(document: dict) -> Path:
 
 
 class CommandLineTests(unittest.TestCase):
+    def test_catalog_reference_requires_an_explicit_catalog(self) -> None:
+        result = run_cli(str(REFERENCE_CASE.with_name("support_arm_6061_t6_10mm.json")))
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["errors"][0]["code"], "catalog_required")
+
+    def test_unreadable_or_malformed_catalog_returns_structured_error(self) -> None:
+        path = temporary_case({"materials": [{"properties": [None]}]})
+        try:
+            for catalog in (path, path.with_suffix(".missing")):
+                with self.subTest(catalog=catalog):
+                    result = run_cli(str(REFERENCE_CASE), "--catalog", str(catalog))
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(json.loads(result.stdout)["errors"][0]["code"], "invalid_catalog")
+                    self.assertEqual(result.stderr, "")
+        finally:
+            path.unlink()
+
     def test_reference_command_exits_zero_and_emits_json(self) -> None:
         completed = run_cli(str(REFERENCE_CASE))
         self.assertEqual(completed.returncode, 0, completed.stderr)
