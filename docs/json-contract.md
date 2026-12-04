@@ -77,6 +77,7 @@ Every material needs all six fields.
 | `elastic_modulus_gpa` | GPa | Finite and > 0. |
 | `density_kg_m3` | kg/m³ | Finite and > 0. |
 | `yield_strength_mpa` | MPa | Finite and > 0. |
+| `catalog_id` (optional) | string | Connects the material to a record in the supplied catalog. |
 
 There is no generic `units` field, no unit-bearing string such as `"10 N"`, and no inferred unit. Unknown fields are rejected. Use explicit suffixes exactly as listed. This prevents an ambiguous or silently mixed-unit case.
 
@@ -238,15 +239,18 @@ Stable rejection codes:
 
 - `tip_deflection_exceeds_limit`
 - `yield_safety_below_minimum`
+- `lacks_applicable_evidence` when a material references a catalog and the candidate lacks a uniquely applicable yield record.
 
-Both may appear for one candidate, in that order.
+The CLI requires `--catalog` if any material sets `catalog_id`. Omitting it produces `invalid_input` with error code `catalog_required`.
+
+Multiple codes may appear for a candidate in the order listed above.
 
 ### No-feasible selection fields
 
 For `no_feasible_candidate`:
 
 - `selection.selected` is `null`.
-- `selection.failed_constraints` lists each constraint that at least one candidate failed, in the order `tip_deflection`, `yield_safety`.
+- `selection.failed_constraints` lists failures seen among the candidates in the order `tip_deflection`, `yield_safety`, `lacks_applicable_evidence`.
 - `selection.failure_counts` counts candidates failing each constraint and at least one constraint.
 - `selection.reason` is a human-readable summary.
 

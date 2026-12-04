@@ -7,6 +7,7 @@ from .case import Case, Material
 from .solver import (
     CandidateResult,
     DEFLECTION_REJECTION,
+    EVIDENCE_REJECTION,
     Evaluation,
     STRENGTH_REJECTION,
     TIE_BREAK_RULE,
@@ -135,6 +136,16 @@ def _rejection_dicts(
                 ),
             }
         )
+    if EVIDENCE_REJECTION in candidate.rejection_codes:
+        reasons.append(
+            {
+                "code": EVIDENCE_REJECTION,
+                "message": (
+                    "Applicable catalog yield evidence is required at "
+                    f"{_display(candidate.thickness_m * M_TO_MM)} mm."
+                ),
+            }
+        )
     return reasons
 
 
@@ -170,6 +181,12 @@ def _candidate_dict(candidate: CandidateResult, case: Case) -> dict[str, object]
         },
         "meets_all_constraints": candidate.meets_all_constraints,
         "rejection_reasons": _rejection_dicts(candidate, case),
+        # Catalog-aware metadata
+        "outcome_category": candidate.outcome_category,
+        "governing_property": candidate.governing_property,
+        "governing_source": candidate.governing_source,
+        "uses_typical": candidate.uses_typical,
+        "reference_note": candidate.reference_note,
     }
 
 
@@ -187,18 +204,30 @@ def report_dict(evaluation: Evaluation) -> dict[str, object]:
     any_failure = sum(
         1 for candidate in evaluation.candidates if not candidate.meets_all_constraints
     )
+    evidence_failure = any(
+        EVIDENCE_REJECTION in candidate.rejection_codes
+        for candidate in evaluation.candidates
+    )
     failed_constraints: list[str] = []
     if selected is None:
         if deflection_failures:
             failed_constraints.append("tip_deflection")
         if yield_failures:
             failed_constraints.append("yield_safety")
+        if evidence_failure:
+            failed_constraints.append(EVIDENCE_REJECTION)
 
     if selected is None:
         selected_dict: dict[str, object] | None = None
-        no_selection_reason = (
-            "No supplied material/thickness pair satisfies both constraints."
-        )
+        if evidence_failure:
+            no_selection_reason = (
+                "No supplied material/thickness pair meets the engineering limits "
+                "and the applicable yield evidence requirement."
+            )
+        else:
+            no_selection_reason = (
+                "No supplied material/thickness pair satisfies both constraints."
+            )
     else:
         selected_dict = {
             "material_id": selected.material.material_id,

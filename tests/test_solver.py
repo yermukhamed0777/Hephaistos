@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -18,6 +21,7 @@ from metron.solver import (
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_CASE = ROOT / "cases" / "support_arm_reference.json"
 MATERIAL_CASE = ROOT / "cases" / "support_arm_material_choice.json"
+TEST_CATALOG = ROOT / "metron" / "data" / "test_catalog.json"
 
 
 def candidate_at(evaluation, thickness_mm: float):
@@ -148,6 +152,387 @@ class NoFeasibleCandidateTests(unittest.TestCase):
         for candidate in evaluation.candidates:
             self.assertFalse(candidate.meets_all_constraints)
             self.assertTrue(candidate.rejection_codes)
+
+
+class CatalogApplicabilityTests(unittest.TestCase):
+    """End-to-end tests for catalog-backed material selection."""
+
+    def setUp(self) -> None:
+        # ROOT is the project root, same as other test classes
+        self.catalog = json.loads(TEST_CATALOG.read_text(encoding="utf-8"))
+        self.sys_exe = sys.executable
+
+    def _run_cli(self, case_dict: dict, catalog_path: str) -> subprocess.CompletedProcess:
+        import json, tempfile, os
+        from pathlib import Path
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(case_dict, f)
+            tmppath = f.name
+        try:
+            return subprocess.run(
+                [self.sys_exe, '-m', 'metron', tmppath, '--catalog', catalog_path],
+                cwd=str(ROOT),
+                capture_output=True, text=True, encoding='utf-8',
+                check=False,
+            )
+        finally:
+            os.unlink(tmppath)
+
+    def test_3mm_selectable_with_catalog(self) -> None:
+        """3 mm within (0, 3] must win; 3.001 mm, 5 mm and unknown ID must lose."""
+        case_dict = {
+            'schema_version': '1.0',
+            'case_id': 'catalog-test-select-3mm',
+            'title': 'Catalog selection test',
+            'description': 'Test that 3 mm wins with catalog interval (0, 3]',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [3.0],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'TEST-5052-H32',
+                }
+            ],
+        }
+
+        # Test 3 mm: should be selected
+        completed = self._run_cli(case_dict, str(TEST_CATALOG))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result['status'], 'feasible')
+        selected = result['selection'].get('selected')
+        self.assertIsNotNone(selected, '3 mm candidate must be selected')
+        self.assertEqual(selected['thickness_mm_display'], '3')
+
+        # Verify outcome category
+        self.assertEqual(result['candidates'][0]['outcome_category'],
+                         'passes under the stated assumptions')
+
+        # Test 3.001 mm: should be ineligible (exit 1, no selection)
+        case_3001 = {
+            'schema_version': '1.0',
+            'case_id': 'catalog-test-3001',
+            'title': 'Catalog test: 3.001 mm',
+            'description': 'Test interval not applicable at 3.001 mm',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [3.001],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'TEST-5052-H32',
+                }
+            ],
+        }
+        completed = self._run_cli(case_3001, str(TEST_CATALOG))
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result['status'], 'no_feasible_candidate')
+        self.assertIsNone(result['selection'].get('selected'))
+
+        # Test 5 mm: should be ineligible (exit 1, no selection)
+        case_5mm = {
+            'schema_version': '1.0',
+            'case_id': 'catalog-test-5mm',
+            'title': 'Catalog test: 5 mm',
+            'description': 'Test interval not applicable at 5 mm',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [5.0],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'TEST-5052-H32',
+                }
+            ],
+        }
+        completed = self._run_cli(case_5mm, str(TEST_CATALOG))
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result['status'], 'no_feasible_candidate')
+        self.assertIsNone(result['selection'].get('selected'))
+
+        # Test unknown catalog ID: should be ineligible (exit 1, no selection)
+        case_unknown = {
+            'schema_version': '1.0',
+            'case_id': 'catalog-test-unknown-id',
+            'title': 'Catalog test: unknown ID',
+            'description': 'Test unknown catalog ID makes candidate ineligible',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [3.0],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'UNKNOWN-ID',
+                }
+            ],
+        }
+        completed = self._run_cli(case_unknown, str(TEST_CATALOG))
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result['status'], 'no_feasible_candidate')
+        self.assertIsNone(result['selection'].get('selected'))
+
+    def test_out_of_range_and_unknown_id_return_ineligible(self) -> None:
+        """At 3.001 mm, 5 mm and unknown ID: null selection and exit 1."""
+        import json, tempfile, os
+        from pathlib import Path
+
+        # Test 3.001 mm: out of range for (0, 3] → exit 1, null selection
+        case_3001 = {
+            'schema_version': '1.0',
+            'case_id': 'oorr-3001',
+            'title': 'Out of range: 3.001 mm',
+            'description': 'Catalog interval (0, 3] does not include 3.001 mm',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [3.001],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'TEST-5052-H32',
+                }
+            ],
+        }
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(case_3001, f)
+            tmppath = f.name
+        try:
+            completed = subprocess.run(
+                [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(TEST_CATALOG)],
+                cwd=str(ROOT),
+                capture_output=True, text=True, encoding='utf-8',
+                check=False,
+            )
+            self.assertEqual(completed.returncode, 1, completed.stderr)
+            result = json.loads(completed.stdout)
+            self.assertEqual(result['status'], 'no_feasible_candidate')
+            self.assertIsNone(result['selection'].get('selected'))
+        finally:
+            os.unlink(tmppath)
+
+        # Test 5 mm: out of range for (0, 3] → exit 1, null selection
+        case_5mm = {
+            'schema_version': '1.0',
+            'case_id': 'oorr-5mm',
+            'title': 'Out of range: 5 mm',
+            'description': 'Catalog interval (0, 3] does not include 5 mm',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [5.0],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'TEST-5052-H32',
+                }
+            ],
+        }
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(case_5mm, f)
+            tmppath = f.name
+        try:
+            completed = subprocess.run(
+                [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(TEST_CATALOG)],
+                cwd=str(ROOT),
+                capture_output=True, text=True, encoding='utf-8',
+                check=False,
+            )
+            self.assertEqual(completed.returncode, 1, completed.stderr)
+            result = json.loads(completed.stdout)
+            self.assertEqual(result['status'], 'no_feasible_candidate')
+            self.assertIsNone(result['selection'].get('selected'))
+        finally:
+            os.unlink(tmppath)
+
+        # Test unknown catalog ID: exit 1, null selection
+        case_unknown = {
+            'schema_version': '1.0',
+            'case_id': 'oorr-unknown-id',
+            'title': 'Out of range: unknown ID',
+            'description': 'Unknown catalog ID makes candidate ineligible',
+            'beam': {'length_mm': 100.0, 'width_mm': 20.0, 'tip_force_n': 10.0},
+            'constraints': {
+                'max_tip_deflection_mm': 2.0,
+                'min_yield_safety_factor': 2.0,
+            },
+            'stock_thicknesses_mm': [3.0],
+            'materials': [
+                {
+                    'id': 'TEST-5052-H32',
+                    'name': 'Aluminum 5052-H32',
+                    'provenance': 'H32 temper',
+                    'elastic_modulus_gpa': 70.3,
+                    'density_kg_m3': 2680.0,
+                    'yield_strength_mpa': 193.0,
+                    'catalog_id': 'UNKNOWN-ID',
+                }
+            ],
+        }
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump(case_unknown, f)
+            tmppath = f.name
+        try:
+            completed = subprocess.run(
+                [self.sys_exe, '-m', 'metron', tmppath, '--catalog', str(TEST_CATALOG)],
+                cwd=str(ROOT),
+                capture_output=True, text=True, encoding='utf-8',
+                check=False,
+            )
+            self.assertEqual(completed.returncode, 1, completed.stderr)
+            result = json.loads(completed.stdout)
+            self.assertEqual(result['status'], 'no_feasible_candidate')
+            self.assertIsNone(result['selection'].get('selected'))
+        finally:
+            os.unlink(tmppath)
+
+    def test_6061_modulus_matches_datasheet_and_keeps_candidate_ineligible(self) -> None:
+        catalog_path = ROOT / "metron" / "data" / "materials_catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        material = next(record for record in catalog["materials"] if record["id"] == "AL-6061-T6")
+        modulus = next(
+            prop for prop in material["properties"] if prop["property"] == "elastic_modulus_gpa"
+        )
+        self.assertEqual(modulus["value_gpa"], 69.0)
+        self.assertEqual(modulus["value_pa"], 69e9)
+
+        case_path = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+        case = json.loads(case_path.read_text(encoding="utf-8"))
+        self.assertEqual(case["materials"][0]["elastic_modulus_gpa"], 69.0)
+        # Force the CLI to use the catalog to reproduce the sourced result.
+        case["materials"][0]["elastic_modulus_gpa"] = 60.0
+        completed = self._run_cli(case, str(catalog_path))
+        self.assertEqual(completed.returncode, 1, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["status"], "no_feasible_candidate")
+        self.assertIsNone(result["selection"]["selected"])
+        self.assertEqual(result["selection"]["failed_constraints"], ["lacks_applicable_evidence"])
+        candidate, = result["candidates"]
+        inertia = 0.020 * 0.010**3 / 12
+        expected_deflection = 10.0 * 0.100**3 / (3 * 69e9 * inertia)
+        self.assertAlmostEqual(candidate["tip_deflection_m"], expected_deflection, places=14)
+        self.assertEqual(candidate["tip_deflection_mm_display"], "0.0289855")
+        self.assertTrue(candidate["checks"]["tip_deflection"]["passes"])
+        self.assertTrue(candidate["checks"]["yield_safety"]["passes"])
+        self.assertAlmostEqual(candidate["yield_safety_factor"], 92.0)
+        self.assertEqual(candidate["outcome_category"], "lacks applicable evidence")
+        self.assertEqual(
+            [reason["code"] for reason in candidate["rejection_reasons"]],
+            ["lacks_applicable_evidence"],
+        )
+
+    def test_sourced_yield_density_and_modulus_override_conflicting_inline_values(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        catalog_id = "TEST-5052-H32"
+        material = replace(
+            case.materials[0],
+            elastic_modulus_pa=60e9,
+            density_kg_m3=3000.0,
+            yield_strength_pa=100e6,
+            catalog_id=catalog_id,
+            _source_property={"catalog_id": catalog_id},
+        )
+        case = replace(
+            case,
+            materials=(material,),
+            stock_thicknesses_m=(0.003,),
+            constraints=replace(case.constraints, max_tip_deflection_m=0.002),
+        )
+        properties = self.catalog["materials"][0]["properties"]
+        properties[0]["typical_or_minimum"] = "minimum"
+        properties.extend([
+            {"property": "elastic_modulus_gpa", "value_gpa": 70.3},
+            {"property": "density_kg_m3", "value_kg_m3": 2680.0},
+        ])
+        selected = evaluate_case(case, catalog=self.catalog).selected
+        self.assertIsNotNone(selected)
+        inertia = 0.020 * 0.003**3 / 12
+        bending_stress = 6 * 10.0 * 0.100 / (0.020 * 0.003**2)
+        self.assertAlmostEqual(selected.mass_kg, 2680.0 * 0.100 * 0.020 * 0.003, places=12)
+        self.assertAlmostEqual(
+            selected.tip_deflection_m, 10.0 * 0.100**3 / (3 * 70.3e9 * inertia), places=12
+        )
+        self.assertAlmostEqual(selected.yield_safety_factor, 193e6 / bending_stress)
+        self.assertEqual(selected.governing_property, "tip_deflection")
+        self.assertFalse(selected.uses_typical)
+
+        properties[0]["thickness_interval_mm"] = "(0-3]"
+        rejected = evaluate_case(case, catalog=self.catalog)
+        self.assertIsNone(rejected.selected)
+        self.assertIn("lacks_applicable_evidence", rejected.candidates[0].rejection_codes)
+
+    def test_legacy_inline_case_uses_inline_values_with_catalog_loaded(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        self.catalog["materials"][0]["id"] = case.materials[0].material_id
+        expected = evaluate_case(case)
+        actual = evaluate_case(case, catalog=self.catalog)
+        self.assertIsNotNone(actual.selected)
+        self.assertEqual(actual, expected)
+
+    def test_deflection_is_the_only_failed_limit_with_applicable_yield(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        catalog_id = "TEST-5052-H32"
+        material = replace(
+            case.materials[0],
+            catalog_id=catalog_id,
+            _source_property={"catalog_id": catalog_id},
+        )
+        case = replace(case, materials=(material,), stock_thicknesses_m=(0.003,))
+        evaluation = evaluate_case(case, catalog=self.catalog)
+        self.assertIsNone(evaluation.selected)
+        candidate, = evaluation.candidates
+        self.assertTrue(candidate.yield_passes)
+        self.assertEqual(candidate.rejection_codes, (DEFLECTION_REJECTION,))
+        self.assertEqual(candidate.governing_property, "tip_deflection")
 
 
 if __name__ == "__main__":

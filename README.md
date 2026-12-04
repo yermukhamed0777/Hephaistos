@@ -1,6 +1,6 @@
 # Hephaistos: Metron
 
-**Milestone 1 — a transparent material and stock-thickness selector for a static cantilever.**
+**Metron — a transparent material and stock-thickness selector for a static cantilever.**
 
 Metron answers one engineering question:
 
@@ -8,7 +8,9 @@ Metron answers one engineering question:
 
 It is a small, offline Python tool. It opens a unit-explicit JSON case, evaluates every supplied material/thickness pair, reports every rejection reason, and returns the lightest feasible option. The decision is reproducible and can be checked by hand.
 
-> **Fixture warning.** Every material in the bundled cases is a **synthetic teaching fixture**. The IDs, names and provenance labels say so explicitly. They are not alloy grades, not manufacturer data, and must not be used for design.
+The reference and two-material cases use synthetic teaching inputs. The 6061-T6 example
+shows how to report nominal calculations while withholding a selection when the catalog
+lacks a yield record applicable to the requested stock thickness.
 
 ---
 
@@ -37,6 +39,20 @@ Run the two-material example:
 ```powershell
 python -m metron .\cases\support_arm_material_choice.json
 ```
+
+Run the catalog-backed screening example separately.
+
+```powershell
+python -m metron .\cases\support_arm_6061_t6_10mm.json --catalog .\metron\data\materials_catalog.json
+```
+
+The 10 mm candidate uses a typical elastic modulus of **69 GPa** and predicts a nominal
+tip deflection of **0.0289855 mm**. [VTECH TDS-AL-6061-T6-B221 Rev A, page 2, section 4, Elastic modulus row](https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf#page=2)
+
+The CLI exits 1 with `lacks_applicable_evidence`. Only one matching, bounded yield record with a source note and
+a stated value basis can support a catalog-backed selection. Verify product form, temper
+and thickness against the controlling specification or material certificate before using
+an alloy value for design.
 
 Optional console-script installation:
 
@@ -210,6 +226,7 @@ The CLI prints JSON to stdout in both success and validation-failure cases. For 
 ---
 
 ## Verification
+
 
 The suite uses only Python's standard library and does not call the solver to derive its expected physics values.
 

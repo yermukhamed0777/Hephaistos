@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0",
+  "notes": "Screening values and source references. Thickness intervals use comma-separated bounds in mm, for example (0, 3]. A null interval cannot establish yield applicability. A minimum needs a governing specification and an applicable product form, temper and thickness.",
+  "materials": [
+    {
+      "id": "AL-6061-T6",
+      "name": "Aluminum 6061-T6",
+      "provenance": "Primary metal producer data; sourced from VTECH TDS, ASM MatWeb, and Aluminum Association.",
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": 69.0,
+          "value_pa": 69000000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "GPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-6061-T6-B221, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf",
+          "page_table_row": "Page 2, Section 4: Physical Properties, Elastic modulus row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "6061-T6, UNS A96061; datasheet lists extrusions, plate, bar and sheet by product specification",
+          "source_applicability": "Typical screening modulus from the VTECH physical properties table. The modulus row gives no test temperature or thickness range.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": 2700.0,
+          "value_g_cm3": 2.7,
+          "typical_or_minimum": "typical",
+          "unit": "kg/m^3",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-6061-T6-B221, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf",
+          "page_table_row": "Section 4: Physical Properties, Density row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "T6 temper; flat product forms",
+          "source_applicability": "Density is an intrinsic property of the alloy; reported as typical average for T6 temper.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 276.0,
+          "value_pa": 276000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "MPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-6061-T6-B221, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf",
+          "page_table_row": "Page 2, Section 3: Mechanical Properties, 0.2% yield strength row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "T6 temper; the cited row gives no specific form or thickness range",
+          "source_applicability": "Yield value from VTECH TDS-AL-6061-T6-B221 Rev A, page 2, sections 3-4; thickness applicability not established in source. Screening example only.",
+          "is_typical_for_product_form": true
+        }
+      ]
+    },
+    {
+      "id": "AL-7075-T6",
+      "name": "Aluminum 7075-T6",
+      "provenance": "Primary metal producer data; sourced from VTECH TDS, ASM MatWeb, and Kaiser Aluminum.",
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": 71.7,
+          "value_pa": 71700000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "GPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-7075-T6-QQA250, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-7075-T6-QQA250_RevA.pdf",
+          "page_table_row": "Section 4: Physical Properties, Elastic modulus row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "T6 temper; plate, sheet, bar, forging stock per AMS-QQ-A-250/12 and ASTM B209",
+          "source_applicability": "Modulus is an intrinsic property of the alloy composition; does not vary with temper or thickness. Cited at property level.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": 2810.0,
+          "value_g_cm3": 2.81,
+          "typical_or_minimum": "typical",
+          "unit": "kg/m^3",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-7075-T6-QQA250, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-7075-T6-QQA250_RevA.pdf",
+          "page_table_row": "Section 4: Physical Properties, Density row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "T6 temper; flat product forms",
+          "source_applicability": "Density is an intrinsic property of the alloy; reported as typical average for T6 temper.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 503.0,
+          "value_pa": 503000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "MPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-7075-T6-QQA250, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-7075-T6-QQA250_RevA.pdf",
+          "page_table_row": "Section 3: Mechanical Properties, 0.2% yield strength row; typical T6 values",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "T6 temper; the cited row is a screening value without a product thickness range",
+          "source_applicability": "VTECH Rev A, page 2, gives approximate 0.2% yield. Applicability to a given stock thickness requires separate evidence.",
+          "is_typical_for_product_form": true
+        }
+      ]
+    },
+    {
+      "id": "AL-5052-H32",
+      "name": "Aluminum 5052-H32",
+      "provenance": "Typical screening data from the VTECH 5052-H32 technical data sheet.",
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": 70.0,
+          "value_pa": 70000000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "GPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-5052-H32-B209, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-5052-H32-B209_RevA.pdf",
+          "page_table_row": "Page 2, Section 4: Physical Properties, Elastic modulus row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "H32 temper; non-heat-treatable, strength by strain hardening",
+          "source_applicability": "Typical screening modulus. The row does not state a temperature or thickness range.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": 2680.0,
+          "value_g_cm3": 2.68,
+          "typical_or_minimum": "typical",
+          "unit": "kg/m^3",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-5052-H32-B209, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-5052-H32-B209_RevA.pdf",
+          "page_table_row": "Page 2, Section 4: Physical Properties, Density row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "H32 temper; sheet and plate as listed in the datasheet",
+          "source_applicability": "Typical screening density. The row does not state a temperature or thickness range.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 193.0,
+          "value_pa": 193000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "MPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-5052-H32-B209, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-5052-H32-B209_RevA.pdf",
+          "page_table_row": "Page 2, Section 3: Mechanical Properties, 0.2% yield strength row; H32 temper",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "H32 temper; product form and thickness range require verification",
+          "source_applicability": "Approximate screening value without a governing minimum or a thickness interval. Obtain applicable stock evidence before selecting a load-bearing candidate.",
+          "is_typical_for_product_form": true
+        }
+      ]
+    }
+  ]
+}

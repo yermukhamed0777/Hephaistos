@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "case_id": "support-arm-6061-t6-10mm",
+  "title": "Screening example: AL-6061-T6 bar at 10 mm",
+  "description": "Teaching case for nominal bending at 69 GPa. The cited typical yield strength does not establish applicability to the proposed 10 mm stock.",
+  "beam": {
+    "length_mm": 100.0,
+    "width_mm": 20.0,
+    "tip_force_n": 10.0
+  },
+  "constraints": {
+    "max_tip_deflection_mm": 2.0,
+    "min_yield_safety_factor": 2.0
+  },
+  "stock_thicknesses_mm": [
+    10.0
+  ],
+  "materials": [
+    {
+      "id": "AL-6061-T6",
+      "name": "Aluminum 6061-T6",
+      "provenance": "Modulus from VTECH TDS-AL-6061-T6-B221 Rev A, page 2, section 4. The bundled catalog lacks verified yield strength for the proposed 10 mm stock.",
+      "elastic_modulus_gpa": 69.0,
+      "density_kg_m3": 2700.0,
+      "yield_strength_mpa": 276.0,
+      "catalog_id": "AL-6061-T6"
+    }
+  ]
+}

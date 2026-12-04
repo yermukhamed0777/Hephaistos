@@ -105,3 +105,35 @@ No check could not be run from this environment: the full suite, the CLI entry p
 ## Unresolved issues
 
 None at the close of this milestone. Extreme finite inputs, BOM-prefixed case files and numeric-range failures were all handled and regression-tested before this milestone was closed.
+
+## 6061-T6 catalog follow-up
+
+For PR #2, the modulus was checked against VTECH Materials Library document
+`TDS-AL-6061-T6-B221`, Rev A, issued 2026-04-07. Page 2, section 4 lists
+**69 GPa** in the Elastic modulus row without a test temperature or thickness range.
+The catalog stores `69.0 GPa` and `69,000,000,000 Pa` as a typical screening value.
+[VTECH technical data sheet, page 2](https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf#page=2)
+
+SHA-256 of the PDF inspected on 2026-11-30 is
+`cce6369ed043450e74e974b48fee1aacf98acfdd7814d75818d0d7baa930385d`.
+
+The 10 mm cantilever has `I = 1.6666667e-9 m^4`. At 10 N and a length of
+100 mm, `FL^3/(3EI)` gives `2.8985507e-5 m`, or about `0.0289855 mm`.
+The CLI reports that deflection, a mass of 54 g, and a nominal yield safety factor of 92.
+The 276 MPa screening yield value has no documented interval for the 10 mm stock.
+The candidate remains ineligible and the CLI exits 1 with `lacks_applicable_evidence`.
+
+## 5052-H32 catalog follow-up
+
+VTECH's actual `TDS-AL-5052-H32-B209`, Rev A, identifies sheet and plate on page 1.
+Page 2 lists **70 GPa** elastic modulus, **2.68 g/cm³** density and an approximate
+**193 MPa** 0.2% yield strength. All three catalog links identify that document. These rows do not
+identify a temperature or give a minimum with a thickness interval. The
+yield value therefore stays a screening input, and the missing-applicability gate remains in effect.
+[VTECH technical data sheet](https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-5052-H32-B209_RevA.pdf)
+
+Hulamin separately publishes product-specific **160 MPa** minimum proof stress
+for 5052-H32 across three listed thickness bands spanning **0.4–6.3 mm**.
+That evidence is a lead for a Hulamin stock record. Before binding it to a
+candidate, verify the actual product identity and governing purchase or material
+test documentation. [Hulamin rolled-products data sheet](https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf)
