@@ -138,12 +138,8 @@ def _resolve_property_from_catalog(
     float
         The resolved property value in SI units.
     """
-    catalog_id = None
-    sp = getattr(material, "_source_property", None) or {}
-    if sp and isinstance(sp, dict):
-        catalog_id = sp.get("catalog_id")
-
-    if not catalog_id or catalog is None:
+    catalog_id = material.catalog_id
+    if catalog_id is None or catalog is None:
         return default_value
 
     # Convert thickness from metres to millimetres for interval comparison
@@ -289,8 +285,7 @@ def evaluate_case(
     candidates: list[CandidateResult] = []
 
     for material in case.materials:
-        sp = getattr(material, "_source_property", None) or {}
-        has_catalog_ref = sp.get("catalog_id") is not None
+        has_catalog_ref = material.catalog_id is not None
         for thickness_m in case.stock_thicknesses_m:
             try:
                 inertia = second_moment_of_area(beam.width_m, thickness_m)
@@ -387,8 +382,8 @@ def evaluate_case(
                 rejection_codes.append(DEFLECTION_REJECTION)
             if not yield_passes:
                 rejection_codes.append(STRENGTH_REJECTION)
-            # A catalog-backed candidate with thickness outside its documented
-            # interval is ineligible, even if the nominal yield would pass.
+            # A catalog-backed candidate needs applicable yield evidence even
+            # when the nominal calculation passes both limits.
             if has_catalog_ref and not interval_applies:
                 rejection_codes.append(EVIDENCE_REJECTION)
 
