@@ -9,9 +9,10 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from metron.case import Constraints, Material, load_case_file
+from metron.case import Case, Constraints, Material, load_case_file
 from metron.solver import (
     DEFLECTION_REJECTION,
+    EVIDENCE_REJECTION,
     STATUS_FEASIBLE,
     STATUS_NO_FEASIBLE_CANDIDATE,
     NumericalRangeError,
@@ -533,6 +534,85 @@ class CatalogApplicabilityTests(unittest.TestCase):
         self.assertTrue(candidate.yield_passes)
         self.assertEqual(candidate.rejection_codes, (DEFLECTION_REJECTION,))
         self.assertEqual(candidate.governing_property, "tip_deflection")
+
+
+class DirectCatalogEvidenceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.loaded_case = load_case_file(ROOT / "cases" / "support_arm_6061_t6_10mm.json")
+        source, = self.loaded_case.materials
+        self.material = Material(
+            material_id=source.material_id,
+            name=source.name,
+            provenance=source.provenance,
+            elastic_modulus_pa=source.elastic_modulus_pa,
+            density_kg_m3=source.density_kg_m3,
+            yield_strength_pa=source.yield_strength_pa,
+            catalog_id=source.catalog_id,
+        )
+        self.case = replace(self.loaded_case, materials=(self.material,))
+
+    def yield_catalog(self, *, interval: str = "(0, 10]", source: str = "Test yield source") -> dict:
+        return {"materials": [{
+            "id": self.material.catalog_id,
+            "properties": [{
+                "property": "yield_strength_mpa",
+                "value_mpa": 250.0,
+                "typical_or_minimum": "minimum",
+                "thickness_interval_mm": interval,
+                "source_applicability": source,
+            }],
+        }]}
+
+    def assert_missing_evidence(self, case: Case, catalog: dict | None) -> None:
+        evaluation = evaluate_case(case, catalog=catalog)
+        self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+        self.assertIsNone(evaluation.selected)
+        candidate = candidate_at(evaluation, 10.0)
+        self.assertTrue(candidate.deflection_passes)
+        self.assertTrue(candidate.yield_passes)
+        self.assertEqual(candidate.rejection_codes, (EVIDENCE_REJECTION,))
+
+    def test_6061_direct_api_rejects_missing_evidence_like_loaded_case(self) -> None:
+        catalog_path = ROOT / "metron" / "data" / "materials_catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+
+        self.assert_missing_evidence(self.loaded_case, catalog)
+        self.assert_missing_evidence(self.case, catalog)
+
+    def test_direct_catalog_reference_without_catalog_is_ineligible(self) -> None:
+        self.assert_missing_evidence(self.case, None)
+
+    def test_direct_catalog_reference_rejects_out_of_range_or_unsourced_yield(self) -> None:
+        for evidence in (self.yield_catalog(interval="(0, 9]"), self.yield_catalog(source="")):
+            with self.subTest(evidence=evidence):
+                self.assert_missing_evidence(self.case, evidence)
+
+    def test_direct_catalog_reference_uses_applicable_sourced_properties(self) -> None:
+        catalog = self.yield_catalog()
+        catalog["materials"][0]["properties"].extend([
+            {"property": "elastic_modulus_gpa", "value_gpa": 70.0},
+            {"property": "density_kg_m3", "value_kg_m3": 2680.0},
+        ])
+        loaded = evaluate_case(self.loaded_case, catalog=catalog)
+        direct = evaluate_case(self.case, catalog=catalog)
+
+        self.assertEqual(direct.status, STATUS_FEASIBLE)
+        self.assertIsNotNone(direct.selected)
+        self.assertIsNotNone(loaded.selected)
+        self.assertEqual(direct.selected.tip_deflection_m, loaded.selected.tip_deflection_m)
+        self.assertEqual(direct.selected.mass_kg, loaded.selected.mass_kg)
+        self.assertEqual(direct.selected.yield_safety_factor, loaded.selected.yield_safety_factor)
+        self.assertAlmostEqual(
+            direct.selected.yield_safety_factor, 250e6 / direct.selected.max_bending_stress_pa
+        )
+        self.assertFalse(direct.selected.uses_typical)
+
+    def test_direct_inline_material_remains_eligible(self) -> None:
+        inline = replace(self.material, catalog_id=None)
+        result = evaluate_case(replace(self.case, materials=(inline,)), catalog=self.yield_catalog())
+        self.assertEqual(result.status, STATUS_FEASIBLE)
+        self.assertIsNotNone(result.selected)
+        self.assertEqual(candidate_at(result, 10.0).rejection_codes, ())
 
 
 if __name__ == "__main__":
