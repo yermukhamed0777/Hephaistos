@@ -89,6 +89,11 @@ class Material:
     catalog_id: str | None = None
     _source_property: dict[str, Any] | None = None
 
+    def __post_init__(self) -> None:
+        """Normalize optional catalog references from either entry point."""
+        if isinstance(self.catalog_id, str):
+            object.__setattr__(self, "catalog_id", self.catalog_id.strip() or None)
+
 
 @dataclass(frozen=True)
 class Case:
@@ -449,7 +454,7 @@ def parse_case_document(document: Any) -> Case:
                         elastic_modulus_pa=modulus_pa,
                         density_kg_m3=density,
                         yield_strength_pa=yield_pa,
-                        catalog_id=catalog_id if catalog_id else None,
+                        catalog_id=catalog_id,
                         _source_property={"catalog_id": catalog_id} if catalog_id else None,
                     )
                 )

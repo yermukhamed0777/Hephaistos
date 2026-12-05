@@ -9,7 +9,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from metron.case import Case, Constraints, Material, load_case_file
+from metron.case import Case, Constraints, Material, load_case_file, parse_case_document
 from metron.solver import (
     DEFLECTION_REJECTION,
     EVIDENCE_REJECTION,
@@ -579,8 +579,31 @@ class DirectCatalogEvidenceTests(unittest.TestCase):
         self.assert_missing_evidence(self.loaded_case, catalog)
         self.assert_missing_evidence(self.case, catalog)
 
+    def test_direct_inline_catalog_id_matches_json_selection(self) -> None:
+        case = load_case_file(REFERENCE_CASE)
+        material, = case.materials
+        document = json.loads(REFERENCE_CASE.read_text(encoding="utf-8"))
+        material_json, = document["materials"]
+
+        for catalog_id in (None, "", " \t "):
+            with self.subTest(catalog_id=catalog_id):
+                if catalog_id is None:
+                    material_json.pop("catalog_id", None)
+                else:
+                    material_json["catalog_id"] = catalog_id
+                loaded = evaluate_case(parse_case_document(document))
+                direct_material = replace(material, catalog_id=catalog_id)
+                direct = evaluate_case(replace(case, materials=(direct_material,)))
+
+                self.assertEqual(loaded.status, STATUS_FEASIBLE)
+                self.assertIsNotNone(loaded.selected)
+                self.assertEqual(direct.selected, loaded.selected)
+
     def test_direct_catalog_reference_without_catalog_is_ineligible(self) -> None:
-        self.assert_missing_evidence(self.case, None)
+        padded = replace(self.material, catalog_id=f" {self.material.catalog_id} ")
+        for material in (self.material, padded):
+            with self.subTest(material=material):
+                self.assert_missing_evidence(replace(self.case, materials=(material,)), None)
 
     def test_direct_catalog_reference_rejects_out_of_range_or_unsourced_yield(self) -> None:
         for evidence in (self.yield_catalog(interval="(0, 9]"), self.yield_catalog(source="")):
@@ -594,7 +617,8 @@ class DirectCatalogEvidenceTests(unittest.TestCase):
             {"property": "density_kg_m3", "value_kg_m3": 2680.0},
         ])
         loaded = evaluate_case(self.loaded_case, catalog=catalog)
-        direct = evaluate_case(self.case, catalog=catalog)
+        padded = replace(self.material, catalog_id=f" {self.material.catalog_id} ")
+        direct = evaluate_case(replace(self.case, materials=(padded,)), catalog=catalog)
 
         self.assertEqual(direct.status, STATUS_FEASIBLE)
         self.assertIsNotNone(direct.selected)
