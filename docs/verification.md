@@ -206,6 +206,6 @@ python -m unittest discover -s tests -t .
 `Ran 78 tests`, `OK`, exit code `0`. The suite remains standard-library only.
 
 Remote CI on pull request
-[#4 — First traceable selection: 6061-T6 extruded stock](https://github.com/yermukhamed0777/Hephaistos/pull/4),
-head `c3b10df`: **pass** on Python 3.10 and Python 3.13 (runs
-`47651132346` / `47651146227`), and the `Gitar` review check also **pass**.
+[#4 — First traceable selection: 6061-T6 extruded stock](https://github.com/yermukhamed0777/Hephaistos/pull/4)
+passes on each pushed head: Python 3.10 and Python 3.13 in the `tests` workflow, plus the
+`Gitar` review check. This includes the head after the citation and documentation review.
