@@ -8,9 +8,10 @@ Metron answers one engineering question:
 
 It is a small, offline Python tool. It opens a unit-explicit JSON case, evaluates every supplied material/thickness pair, reports every rejection reason, and returns the lightest feasible option. The decision is reproducible and can be checked by hand.
 
-The reference and two-material cases use synthetic teaching inputs. The 6061-T6 example
-shows how to report nominal calculations while withholding a selection when the catalog
-lacks a yield record applicable to the requested stock thickness.
+The reference and two-material cases use synthetic teaching inputs. The 6061-T6 examples
+show how to report nominal calculations while withholding a selection when the catalog
+lacks yield evidence applicable to the requested stock thickness, and how a sourced
+6061-T6 extrusion record makes a traceable selection.
 
 ---
 
@@ -49,10 +50,19 @@ python -m metron .\cases\support_arm_6061_t6_10mm.json --catalog .\metron\data\m
 The 10 mm candidate uses a typical elastic modulus of **69 GPa** and predicts a nominal
 tip deflection of **0.0289855 mm**. [VTECH TDS-AL-6061-T6-B221 Rev A, page 2, section 4, Elastic modulus row](https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf#page=2)
 
-The CLI exits 1 with `lacks_applicable_evidence`. Only one matching, bounded yield record with a source note and
-a stated value basis can support a catalog-backed selection. Verify product form, temper
-and thickness against the controlling specification or material certificate before using
-an alloy value for design.
+The CLI exits 1 with `lacks_applicable_evidence`. Only one matching, bounded yield record with a source note,
+a stated value basis and a matching product form can support a catalog-backed selection.
+Verify product form, temper and thickness against the controlling specification or
+material certificate before using an alloy value for design.
+
+Run the first traceable selection using Hydro's 6061-T6 extrusion minimum yield:
+
+```powershell
+python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json
+```
+
+It selects 4 mm at 21.6 g. The worked case, source table and rejection checks are in
+[`docs/6061-t6-extrusion-selection.md`](docs/6061-t6-extrusion-selection.md).
 
 Optional console-script installation:
 
@@ -204,13 +214,15 @@ A case is one JSON object. **Units live in the field names; there is no generic 
 | `materials[].elastic_modulus_gpa` | GPa | Young's modulus `E` |
 | `materials[].density_kg_m3` | kg/m³ | Density `ρ` |
 | `materials[].yield_strength_mpa` | MPa | Yield strength `S_y` |
+| `materials[].catalog_id` (optional) | — | Catalog record used for applicable yield evidence |
+| `materials[].product_form` (optional) | — | Stock form such as `extrusion` or `plate`; must match a catalog yield record that names a form |
 
 The parser rejects unknown fields (including ambiguous `length` or `units`), numeric strings, booleans, non-finite values, non-positive dimensions, out-of-range unit conversions and duplicate IDs/thicknesses. All conversions to SI happen at this one input boundary. A finite input whose calculation cannot be represented is reported as structured invalid input (`numerical_range`, exit code `2`), not as a crash or a false "no feasible candidate". UTF-8 case files with or without a byte-order mark are accepted. See [`docs/json-contract.md`](docs/json-contract.md) for the full schema and output fields.
 
 The CLI is one entry point:
 
 ```text
-python -m metron CASE_FILE [--compact]
+python -m metron CASE_FILE [--compact] [--catalog CATALOG_FILE]
 ```
 
 Exit codes:
@@ -227,8 +239,12 @@ The CLI prints JSON to stdout in both success and validation-failure cases. For 
 
 ## Verification
 
+The [FreeCAD and CalculiX cantilever benchmark](benchmarks/cantilever/README.md) is a numerical
+solid-model study. The [published load–deflection comparison](benchmarks/cantilever/measured-comparison.md)
+uses readings recorded by a lab report's authors, not a Hephaistos bench test; an in-house
+repeat is pending. Both check tip stiffness only, not yield strength.
 
-The suite uses only Python's standard library and does not call the solver to derive its expected physics values.
+The suite uses only Python's standard library. Its expected physics values are computed independently rather than read from the solver's output.
 
 ```powershell
 python -m unittest discover -s tests -t . -v
@@ -243,7 +259,9 @@ Coverage includes:
 - missing properties, invalid dimensions, ambiguous units, non-finite values and booleans;
 - out-of-range conversions, overflow/underflow numeric failures and UTF-8 BOM input;
 - selection across materials, exact-mass tie-breaking and no-feasible-candidate outcomes;
-- the normal CLI entry point, all three exit codes and machine-readable validation errors.
+- the normal CLI entry point, all three exit codes and machine-readable validation errors;
+- the sourced 6061-T6 extrusion selection, product-form and thickness rejection, and Python/CLI agreement;
+- recorded cantilever deflection measurements and the FreeCAD/CalculiX mesh study.
 
 The local result and exact commands are recorded in [`docs/verification.md`](docs/verification.md). GitHub Actions runs the same tests on push and pull request via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
@@ -271,10 +289,15 @@ Deferred beyond this milestone: real material databases, model adapters, Hermes/
 
 ```text
 Hephaistos/
+├── benchmarks/
+│   └── cantilever/                      # measured loads and FreeCAD/CalculiX mesh study
 ├── cases/
 │   ├── support_arm_reference.json       # 3/4/5 mm reference case
-│   └── support_arm_material_choice.json # two-material comparison
+│   ├── support_arm_material_choice.json # two-material comparison
+│   ├── support_arm_6061_t6_10mm.json    # unsourced 10 mm rejection example
+│   └── support_arm_6061_t6_extrusion.json # sourced extrusion selection
 ├── docs/
+│   ├── 6061-t6-extrusion-selection.md   # worked traceable selection
 │   ├── json-contract.md
 │   └── verification.md
 ├── metron/
@@ -292,4 +315,4 @@ Hephaistos/
 
 ## Next milestone
 
-Replace the synthetic fixtures with a small, curated collection of **grade-, temper-, and product-form-specific material records**, each backed by a manufacturer datasheet or recognized handbook and carrying a traceable source citation, product form, thickness range, and the conditions under which `E`, `ρ` and `S_y` apply. Add provenance tests and a reviewable source table; keep the existing calculation contract stable.
+The first traceable selection is in place: one Hydro-backed 6061-T6 extrusion record, a worked case, published-data and numerical stiffness comparisons, and rejection tests. An in-house bench repeat of the cantilever test is still pending. Before a UI or Hermes integration, extend the curated set of **grade-, temper- and product-form-specific records** with reviewable source tables, and repeat the traceability checks for each new stock form. Keep the existing calculation contract stable.

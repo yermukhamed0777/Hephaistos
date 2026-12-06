@@ -96,6 +96,7 @@ def _material_dict(material: Material) -> dict[str, object]:
         "id": material.material_id,
         "name": material.name,
         "provenance": material.provenance,
+        "product_form": material.product_form,
         "elastic_modulus_pa": material.elastic_modulus_pa,
         "elastic_modulus_gpa_display": _display(
             material.elastic_modulus_pa * PA_TO_MPA / 1000.0
@@ -137,15 +138,13 @@ def _rejection_dicts(
             }
         )
     if EVIDENCE_REJECTION in candidate.rejection_codes:
-        reasons.append(
-            {
-                "code": EVIDENCE_REJECTION,
-                "message": (
-                    "Applicable catalog yield evidence is required at "
-                    f"{_display(candidate.thickness_m * M_TO_MM)} mm."
-                ),
-            }
+        message = (
+            "Applicable catalog yield evidence is required at "
+            f"{_display(candidate.thickness_m * M_TO_MM)} mm."
         )
+        if candidate.governing_source:
+            message = f"{message} {candidate.governing_source}"
+        reasons.append({"code": EVIDENCE_REJECTION, "message": message})
     return reasons
 
 

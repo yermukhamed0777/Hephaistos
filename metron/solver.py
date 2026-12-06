@@ -62,17 +62,66 @@ class NumericalRangeError(ValueError):
     """Finite inputs produced a result outside the representable float range."""
 
 
+_PRODUCT_FORM_ALIASES = {
+    "extrusion": "extrusion",
+    "extrusions": "extrusion",
+    "extruded": "extrusion",
+    "extruded profile": "extrusion",
+    "extruded profiles": "extrusion",
+    "extruded shape": "extrusion",
+    "extruded shapes": "extrusion",
+    "extruded stock": "extrusion",
+}
+
+
+def _canonical_product_form(value: str) -> str:
+    """Normalize a product-form label for comparison."""
+    key = " ".join(value.strip().lower().replace("-", " ").split())
+    return _PRODUCT_FORM_ALIASES.get(key, key)
+
+
+def _product_form_matches(material: Material, prop: dict) -> bool:
+    """A catalog record without a product_form imposes no form restriction."""
+    required = prop.get("product_form")
+    if not isinstance(required, str) or not required.strip():
+        return True
+    declared = material.product_form
+    if not isinstance(declared, str) or not declared.strip():
+        return False
+    return _canonical_product_form(declared) == _canonical_product_form(required)
+
+
+def _catalog_yield_forms(material: Material, catalog: dict | None) -> tuple[str, ...]:
+    """Product forms required by the referenced catalog's yield records."""
+    if material.catalog_id is None or catalog is None:
+        return ()
+    selected = next(
+        (record for record in catalog.get("materials", []) if record.get("id") == material.catalog_id),
+        None,
+    )
+    if selected is None:
+        return ()
+    forms = set()
+    for prop in selected.get("properties", []):
+        form = prop.get("product_form") if prop.get("property") == "yield_strength_mpa" else None
+        if isinstance(form, str) and form.strip():
+            forms.add(_canonical_product_form(form))
+    return tuple(sorted(forms))
+
+
 def _resolve_yield_from_catalog(
     material: Material,
     thickness_m: float,
     catalog: dict | None,
-) -> tuple[float, str, str | None, bool]:
-    """Return sourced yield only for a uniquely applicable thickness record.
+) -> tuple[float, str, str | None, bool, bool]:
+    """Return sourced yield only for a uniquely applicable stock record.
 
     The inline nominal value remains useful for a screening calculation when
-    evidence is missing. The false applicability flag prevents selection.
+    evidence is missing. The false applicability flag prevents selection. The
+    fifth flag records a product-form mismatch so the rejection can be
+    explained without changing the stable rejection code.
     """
-    nominal = material.yield_strength_pa, "typical", None, False
+    nominal = (material.yield_strength_pa, "typical", None, False, False)
     if material.catalog_id is None or catalog is None:
         return nominal
 
@@ -85,11 +134,15 @@ def _resolve_yield_from_catalog(
 
     thickness_mm = thickness_m * 1e3
     applicable = []
+    form_mismatch = False
     for prop in selected.get("properties", []):
         if prop.get("property") != "yield_strength_mpa":
             continue
         interval = _parse_interval(prop.get("thickness_interval_mm"))
         if interval is None or not _is_within_interval(*interval, thickness_mm):
+            continue
+        if not _product_form_matches(material, prop):
+            form_mismatch = True
             continue
         value = prop.get("value_mpa")
         basis = prop.get("typical_or_minimum")
@@ -101,9 +154,9 @@ def _resolve_yield_from_catalog(
             or not isinstance(note, str) or not note.strip()
         ):
             continue
-        applicable.append((value * 1e6, basis, note, True))
+        applicable.append((value * 1e6, basis, note, True, False))
 
-    return applicable[0] if len(applicable) == 1 else nominal
+    return applicable[0] if len(applicable) == 1 else nominal[:3] + (False, form_mismatch)
 
 
 def _resolve_property_from_catalog(
@@ -286,6 +339,18 @@ def evaluate_case(
 
     for material in case.materials:
         has_catalog_ref = material.catalog_id is not None
+        required_forms = _catalog_yield_forms(material, catalog)
+        declared_form = (
+            _canonical_product_form(material.product_form)
+            if isinstance(material.product_form, str) and material.product_form.strip()
+            else None
+        )
+        form_note = None
+        if required_forms and declared_form not in required_forms:
+            form_note = (
+                f"catalog yield evidence requires product form "
+                f"{'/'.join(required_forms)}; case declares {material.product_form or 'none'}"
+            )
         for thickness_m in case.stock_thicknesses_m:
             try:
                 inertia = second_moment_of_area(beam.width_m, thickness_m)
@@ -316,7 +381,7 @@ def evaluate_case(
                     beam.length_m,
                 )
                 # Resolve yield considering thickness and catalog
-                yield_pa, typical_or_minimum, source_note, interval_applies = (
+                yield_pa, typical_or_minimum, source_note, interval_applies, form_mismatch = (
                     _resolve_yield_from_catalog(material, thickness_m, catalog)
                 )
                 safety = yield_safety_factor(yield_pa, stress)
@@ -366,12 +431,14 @@ def evaluate_case(
                     governing_source = source_note
                 uses_typical = typical_or_minimum == "typical"
             elif has_catalog_ref and not interval_applies:
-                # Passes but uses catalog yield outside its documented thickness range
+                # Passes nominally but has no applicable yield evidence: the
+                # stock form does not match the record, or the thickness does.
                 outcome_category = "lacks applicable evidence"
                 governing_property = "yield_safety_factor (extrapolated)"
                 governing_source = (
-                    f"yield from catalog interval not applicable at "
-                    f"{thickness_m * 1.0e3:g} mm"
+                    form_note if form_mismatch and form_note is not None
+                    else f"yield from catalog interval not applicable at "
+                         f"{thickness_m * 1.0e3:g} mm"
                 )
                 uses_typical = typical_or_minimum == "typical"
             else:
@@ -402,7 +469,7 @@ def evaluate_case(
                     "interval applies"
                 )
             elif has_catalog_ref and not interval_applies:
-                reference_note = (
+                reference_note = governing_source or (
                     f"using typical yield ({typical_or_minimum}) from catalog, "
                     "interval not applicable at %s mm"
                     % (thickness_m * 1.0e3)

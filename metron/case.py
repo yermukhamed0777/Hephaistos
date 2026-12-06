@@ -31,7 +31,7 @@ _MATERIAL_REQUIRED = (
     "density_kg_m3",
     "yield_strength_mpa",
 )
-_MATERIAL_OPTIONAL = ("catalog_id",)
+_MATERIAL_OPTIONAL = ("catalog_id", "product_form")
 _UNIT_HINT = (
     "Use an explicit unit suffix such as _mm, _gpa, _mpa or _kg_m3. "
     "A generic units field is not accepted."
@@ -87,12 +87,15 @@ class Material:
     density_kg_m3: float
     yield_strength_pa: float
     catalog_id: str | None = None
+    product_form: str | None = None
     _source_property: dict[str, Any] | None = None
 
     def __post_init__(self) -> None:
         """Normalize optional catalog references from either entry point."""
         if isinstance(self.catalog_id, str):
             object.__setattr__(self, "catalog_id", self.catalog_id.strip() or None)
+        if isinstance(self.product_form, str):
+            object.__setattr__(self, "product_form", self.product_form.strip() or None)
 
 
 @dataclass(frozen=True)
@@ -444,6 +447,12 @@ def parse_case_document(document: Any) -> Case:
                 issues,
                 allow_empty=True,
             )
+            product_form = _string(
+                material_obj.get("product_form", ""),
+                f"{base_path}.product_form",
+                issues,
+                allow_empty=True,
+            )
 
             if None not in (modulus_pa, density, yield_pa):
                 materials.append(
@@ -455,6 +464,7 @@ def parse_case_document(document: Any) -> Case:
                         density_kg_m3=density,
                         yield_strength_pa=yield_pa,
                         catalog_id=catalog_id,
+                        product_form=product_form,
                         _source_property={"catalog_id": catalog_id} if catalog_id else None,
                     )
                 )
