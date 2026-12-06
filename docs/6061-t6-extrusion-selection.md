@@ -70,14 +70,17 @@ All of these keep `status = "no_feasible_candidate"` (or `feasible` for the boun
 the stable `lacks_applicable_evidence` rejection code where evidence is missing. The
 machine-readable `governing_source` explains whether the gap is product form or thickness.
 
-## Stiffness check on a physical cantilever
+## Stiffness evidence: published readings and numerical model, no in-house test
 
 See [`benchmarks/cantilever/measured-comparison.md`](../benchmarks/cantilever/measured-comparison.md)
-for five indicator readings on a published rectangular aluminum cantilever. Metron's
-predictions are within 0.164 mm of all five; the measured slope is 3.46% higher than the
-predicted slope. See [`benchmarks/cantilever/README.md`](../benchmarks/cantilever/README.md)
-for the FreeCAD/CalculiX solid-model mesh study of the 4 mm teaching arm, which converges
-to within about 2% of Metron's 0.446429 mm. Neither comparison tests yield strength.
+for five indicator readings **recorded by the authors of a published 2013 lab report** on a
+rectangular aluminum cantilever. Metron's predictions are within 0.164 mm of all five; the
+measured slope is 3.46% higher than the predicted slope. These are not measurements of the
+Hephaistos arm; an in-house bench repeat is still pending. See
+[`benchmarks/cantilever/README.md`](../benchmarks/cantilever/README.md) for a FreeCAD/CalculiX
+solid-model mesh study of the 4 mm teaching arm, which converges to within about 2% of
+Metron's 0.446429 mm. That study is numerical, not physical. None of these checks tests
+yield strength.
 
 Before using this record for a real part, confirm the temper, product form, wall thickness
 and governing specification against the purchase order or material certificate. The

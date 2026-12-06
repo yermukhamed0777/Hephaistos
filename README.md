@@ -239,9 +239,10 @@ The CLI prints JSON to stdout in both success and validation-failure cases. For 
 
 ## Verification
 
-The [FreeCAD and CalculiX cantilever benchmark](benchmarks/cantilever/README.md) and the
-[published load–deflection comparison](benchmarks/cantilever/measured-comparison.md) check
-tip stiffness against a solid model and measured readings. They do not check yield strength.
+The [FreeCAD and CalculiX cantilever benchmark](benchmarks/cantilever/README.md) is a numerical
+solid-model study. The [published load–deflection comparison](benchmarks/cantilever/measured-comparison.md)
+uses readings recorded by a lab report's authors, not a Hephaistos bench test; an in-house
+repeat is pending. Both check tip stiffness only, not yield strength.
 
 The suite uses only Python's standard library. Its expected physics values are computed independently rather than read from the solver's output.
 
@@ -314,4 +315,4 @@ Hephaistos/
 
 ## Next milestone
 
-The first traceable selection is in place: one Hydro-backed 6061-T6 extrusion record, a worked case, a physical stiffness comparison and rejection tests. Before a UI or Hermes integration, extend the curated set of **grade-, temper- and product-form-specific records** with reviewable source tables, and repeat the traceability checks for each new stock form. Keep the existing calculation contract stable.
+The first traceable selection is in place: one Hydro-backed 6061-T6 extrusion record, a worked case, published-data and numerical stiffness comparisons, and rejection tests. An in-house bench repeat of the cantilever test is still pending. Before a UI or Hermes integration, extend the curated set of **grade-, temper- and product-form-specific records** with reviewable source tables, and repeat the traceability checks for each new stock form. Keep the existing calculation contract stable.

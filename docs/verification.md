@@ -185,16 +185,17 @@ Direct `evaluate_case` results and the CLI JSON were compared for status, select
 thickness and mass, every candidate's rejection codes, outcome category, governing
 property, `uses_typical` and reported product form. They agree. The CLI prints no stderr.
 
-### Physical cantilever check
+### Deflection comparison using published readings (not an in-house test)
 
-Five published indicator readings on a 3.08 mm × 18.99 mm aluminum cantilever, loaded at
-200 mm, were tared against the 3.48 mm zero reading and compared with Metron's
-Euler–Bernoulli predictions at `E = 69 GPa`. The largest residual is 0.164 mm, RMSE is
-0.099 mm and the measured load–deflection slope is 3.46% higher than predicted. A separate
-FreeCAD 1.1.4 / CalculiX 2.22 mesh study of the 4 mm teaching arm converges from −2.71% to
-−1.93% of Metron's 0.446429 mm and balances the 10 N load. Both checks address stiffness
-only; neither tests yield strength. Raw values and reproduction commands are in
-[`benchmarks/cantilever/`](../benchmarks/cantilever/).
+Five indicator readings recorded by the authors of a published lab report, on a 3.08 mm ×
+18.99 mm aluminum cantilever loaded at 200 mm, were tared against the 3.48 mm zero reading
+and compared with Metron's Euler–Bernoulli predictions at `E = 69 GPa`. The largest residual
+is 0.164 mm, RMSE is 0.099 mm and the measured load–deflection slope is 3.46% higher than
+predicted. These readings are not from a Hephaistos arm; no in-house bench test has been run.
+A separate FreeCAD 1.1.4 / CalculiX 2.22 mesh study of the 4 mm teaching arm converges from
+−2.71% to −1.93% of Metron's 0.446429 mm and balances the 10 N load; that study is numerical,
+not physical. Both checks address stiffness only; neither tests yield strength. Raw values
+and reproduction commands are in [`benchmarks/cantilever/`](../benchmarks/cantilever/).
 
 ### Tests
 

@@ -19,7 +19,7 @@ FreeCAD 1.1.4 and CalculiX 2.22 on Windows. Positive values below give the magni
 | 40 × 8 × 4 | 1,280 | 0.436635 | −2.19% |
 | 80 × 16 × 8 | 10,240 | 0.437814 | −1.93% |
 
-The last refinement changes the predicted displacement by 0.27%. The summed vertical support reaction is 10 N in each run. The comparison checks tip displacement and force balance for an idealized arm. It does not check peak stress, yield, or a physical clamp. The [CSV](mesh-study.csv) records the numerical results.
+The last refinement changes the predicted displacement by 0.27%. The summed vertical support reaction is 10 N in each run. This is a numerical model comparison, not a bench measurement. It checks tip displacement and force balance for an idealized arm. It does not check peak stress, yield, or a physical clamp, and it uses a different geometry from the [published load–deflection readings](measured-comparison.md). The [CSV](mesh-study.csv) records the numerical results.
 
 ## Reproduce
 
