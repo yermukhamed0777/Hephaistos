@@ -78,6 +78,7 @@ Every material needs all six fields.
 | `density_kg_m3` | kg/m³ | Finite and > 0. |
 | `yield_strength_mpa` | MPa | Finite and > 0. |
 | `catalog_id` (optional) | string | Connects the material to a record in the supplied catalog. |
+| `product_form` (optional) | string | Declares the stock form, for example `extrusion` or `plate`. A catalog yield record that specifies `product_form` only supports a case that declares the same form. |
 
 There is no generic `units` field, no unit-bearing string such as `"10 N"`, and no inferred unit. Unknown fields are rejected. Use explicit suffixes exactly as listed. This prevents an ambiguous or silently mixed-unit case.
 
@@ -240,6 +241,12 @@ Stable rejection codes:
 - `tip_deflection_exceeds_limit`
 - `yield_safety_below_minimum`
 - `lacks_applicable_evidence` when a material references a catalog and the candidate lacks a uniquely applicable yield record.
+
+A yield record is applicable only when its documented thickness interval contains the
+candidate thickness and, if it names a `product_form`, the case material declares the same
+form. A missing form declaration is a mismatch. The rejection reason's `governing_source`
+states which condition failed. The same rule applies to direct `evaluate_case` calls and
+to the CLI; both require the caller to supply the catalog.
 
 The CLI requires `--catalog` if any material sets `catalog_id`. Omitting it produces `invalid_input` with error code `catalog_required`.
 

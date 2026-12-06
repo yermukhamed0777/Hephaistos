@@ -137,3 +137,69 @@ for 5052-H32 across three listed thickness bands spanning **0.4–6.3 mm**.
 That evidence is a lead for a Hulamin stock record. Before binding it to a
 candidate, verify the actual product identity and governing purchase or material
 test documentation. [Hulamin rolled-products data sheet](https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf)
+
+## First traceable selection (PR #3 follow-up)
+
+**Milestone:** first real stock selection on top of the merged yield-evidence fix
+**Recorded:** 2026-12-06
+**Base:** `origin/main` at merge commit `2445a5f` (PR #3 merged)
+
+### Source and worked case
+
+Hydro's *Alloy 6061* datasheet, rev. 2019/01 (2/2019), page 2 gives a **240 MPa minimum**
+0.2% offset yield for T6/T6511 extrusions up to 6.30 mm wall thickness. The catalog record
+`AL-6061-T6-EXTRUSION` scopes that value to `product_form = "extrusion"` and
+`(0, 6.30]`. The bundled 10 mm case still references the generic `AL-6061-T6` typical
+yield row, which has no interval, and remains ineligible. See
+[`docs/6061-t6-extrusion-selection.md`](6061-t6-extrusion-selection.md) for the source
+table and hand arithmetic.
+
+```powershell
+python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json
+```
+
+Exit code `0`. Observed decision data:
+
+| t (mm) | Mass (g) | Stress (MPa) | SF | Deflection (mm) | Decision |
+|---:|---:|---:|---:|---:|---|
+| 3 | 16.2 | 33.3333 | 7.2 | 1.07354 | rejected — `tip_deflection_exceeds_limit` |
+| 4 | **21.6** | **18.75** | **12.8** | **0.452899** | **selected** |
+| 5 | 27.0 | 12 | 20 | 0.231884 | feasible, heavier |
+
+Selected: `AL-6061-T6-EXTRUSION`, 4 mm, `mass_kg = 0.0216`. `uses_typical` is false and
+the reference note cites Hydro. The synthetic reference case still selects 4 mm at 21.6 g.
+
+### Evidence-gate checks
+
+| Variation | Status | Result |
+|---|---|---|
+| `product_form = "plate"` | `no_feasible_candidate` | `lacks_applicable_evidence`; `governing_source` names extrusion vs plate |
+| no `product_form` | `no_feasible_candidate` | `lacks_applicable_evidence` |
+| 10 mm on the extrusion record | `no_feasible_candidate` | `lacks_applicable_evidence`; thickness outside `(0, 6.30]` |
+| 6.30 mm on the extrusion record | `feasible` | inclusive upper bound |
+| bundled 10 mm generic case | `no_feasible_candidate` | unchanged rejection |
+
+### Python and CLI agreement
+
+Direct `evaluate_case` results and the CLI JSON were compared for status, selected
+thickness and mass, every candidate's rejection codes, outcome category, governing
+property, `uses_typical` and reported product form. They agree. The CLI prints no stderr.
+
+### Physical cantilever check
+
+Five published indicator readings on a 3.08 mm × 18.99 mm aluminum cantilever, loaded at
+200 mm, were tared against the 3.48 mm zero reading and compared with Metron's
+Euler–Bernoulli predictions at `E = 69 GPa`. The largest residual is 0.164 mm, RMSE is
+0.099 mm and the measured load–deflection slope is 3.46% higher than predicted. A separate
+FreeCAD 1.1.4 / CalculiX 2.22 mesh study of the 4 mm teaching arm converges from −2.71% to
+−1.93% of Metron's 0.446429 mm and balances the 10 N load. Both checks address stiffness
+only; neither tests yield strength. Raw values and reproduction commands are in
+[`benchmarks/cantilever/`](../benchmarks/cantilever/).
+
+### Tests
+
+```powershell
+python -m unittest discover -s tests -t .
+```
+
+`Ran 78 tests`, `OK`, exit code `0`. The suite remains standard-library only.

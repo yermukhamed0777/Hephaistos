@@ -639,5 +639,149 @@ class DirectCatalogEvidenceTests(unittest.TestCase):
         self.assertEqual(candidate_at(result, 10.0).rejection_codes, ())
 
 
+EXTRUSION_CASE = ROOT / "cases" / "support_arm_6061_t6_extrusion.json"
+MATERIALS_CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
+
+
+class ExtrudedStockSelectionTests(unittest.TestCase):
+    """First traceable selection: Hydro extrusion yield evidence end to end."""
+
+    def setUp(self) -> None:
+        self.catalog = json.loads(MATERIALS_CATALOG.read_text(encoding="utf-8"))
+        self.case = load_case_file(EXTRUSION_CASE)
+        self.record = next(
+            record for record in self.catalog["materials"]
+            if record["id"] == "AL-6061-T6-EXTRUSION"
+        )
+
+    def test_catalog_record_is_scoped_to_thin_extruded_stock(self) -> None:
+        yield_rows = [
+            prop for prop in self.record["properties"]
+            if prop["property"] == "yield_strength_mpa"
+        ]
+        self.assertEqual(len(yield_rows), 1)
+        row, = yield_rows
+        self.assertEqual(row["typical_or_minimum"], "minimum")
+        self.assertEqual(row["value_mpa"], 240.0)
+        self.assertEqual(row["thickness_interval_mm"], "(0, 6.30]")
+        self.assertEqual(row["product_form"], "extrusion")
+        self.assertIn("hydro.com", row["url"])
+        self.assertIn("T6", row["page_table_row"])
+        self.assertEqual(self.case.materials[0].catalog_id, "AL-6061-T6-EXTRUSION")
+        self.assertEqual(self.case.materials[0].product_form, "extrusion")
+
+    def test_worked_case_selects_lightest_qualifying_stock(self) -> None:
+        evaluation = evaluate_case(self.case, catalog=self.catalog)
+        self.assertEqual(evaluation.status, STATUS_FEASIBLE)
+        self.assertEqual(len(evaluation.candidates), 3)
+        selected = evaluation.selected
+        self.assertIsNotNone(selected)
+        self.assertEqual(selected.thickness_m, 0.004)
+        self.assertAlmostEqual(selected.mass_kg, 0.0216, places=12)
+        self.assertAlmostEqual(
+            selected.tip_deflection_m,
+            4 * 10.0 * 0.100**3 / (69e9 * 0.020 * 0.004**3),
+            places=14,
+        )
+        self.assertAlmostEqual(selected.yield_safety_factor, 240e6 / 18.75e6, places=12)
+        self.assertFalse(selected.uses_typical)
+        self.assertIn("Hydro", selected.reference_note)
+        self.assertEqual(
+            [candidate.rejection_codes for candidate in evaluation.candidates],
+            [(DEFLECTION_REJECTION,), (), ()],
+        )
+
+        thin = candidate_at(evaluation, 3.0)
+        self.assertTrue(thin.yield_passes)
+        self.assertFalse(thin.deflection_passes)
+        thick = candidate_at(evaluation, 5.0)
+        self.assertTrue(thick.meets_all_constraints)
+        self.assertGreater(thick.mass_kg, selected.mass_kg)
+
+    def test_wrong_product_form_is_rejected(self) -> None:
+        material = replace(self.case.materials[0], product_form="plate")
+        case = replace(self.case, materials=(material,))
+        evaluation = evaluate_case(case, catalog=self.catalog)
+        self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+        self.assertIsNone(evaluation.selected)
+        for candidate in evaluation.candidates:
+            self.assertIn(EVIDENCE_REJECTION, candidate.rejection_codes)
+        candidate = candidate_at(evaluation, 4.0)
+        self.assertTrue(candidate.deflection_passes)
+        self.assertTrue(candidate.yield_passes)
+        self.assertEqual(
+            candidate.governing_source,
+            "catalog yield evidence requires product form extrusion; case declares plate",
+        )
+
+    def test_missing_product_form_is_rejected(self) -> None:
+        material = replace(self.case.materials[0], product_form=None)
+        evaluation = evaluate_case(
+            replace(self.case, materials=(material,)), catalog=self.catalog
+        )
+        self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+        self.assertIn(EVIDENCE_REJECTION, candidate_at(evaluation, 4.0).rejection_codes)
+
+    def test_out_of_range_thickness_is_rejected(self) -> None:
+        case = replace(self.case, stock_thicknesses_m=(0.010,))
+        evaluation = evaluate_case(case, catalog=self.catalog)
+        self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+        candidate, = evaluation.candidates
+        self.assertEqual(candidate.rejection_codes, (EVIDENCE_REJECTION,))
+        self.assertTrue(candidate.deflection_passes)
+        self.assertTrue(candidate.yield_passes)
+        self.assertEqual(
+            candidate.governing_source,
+            "yield from catalog interval not applicable at 10 mm",
+        )
+
+    def test_interval_upper_bound_is_inclusive(self) -> None:
+        case = replace(self.case, stock_thicknesses_m=(0.0063,))
+        evaluation = evaluate_case(case, catalog=self.catalog)
+        self.assertEqual(evaluation.status, STATUS_FEASIBLE)
+        self.assertIsNotNone(evaluation.selected)
+        self.assertEqual(candidate_at(evaluation, 6.3).rejection_codes, ())
+
+    def test_original_10mm_example_remains_a_rejection(self) -> None:
+        case = load_case_file(ROOT / "cases" / "support_arm_6061_t6_10mm.json")
+        evaluation = evaluate_case(case, catalog=self.catalog)
+        self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+        self.assertEqual(
+            candidate_at(evaluation, 10.0).rejection_codes, (EVIDENCE_REJECTION,)
+        )
+
+    def test_python_and_cli_agree(self) -> None:
+        completed = subprocess.run(
+            [sys.executable, "-m", "metron", str(EXTRUSION_CASE),
+             "--catalog", str(MATERIALS_CATALOG)],
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(completed.stderr, "")
+        result = json.loads(completed.stdout)
+        evaluation = evaluate_case(self.case, catalog=self.catalog)
+        self.assertEqual(result["status"], evaluation.status)
+        self.assertIsNotNone(evaluation.selected)
+        selected = result["selection"]["selected"]
+        self.assertEqual(selected["thickness_m"], evaluation.selected.thickness_m)
+        self.assertAlmostEqual(selected["mass_kg"], evaluation.selected.mass_kg, places=12)
+        for raw, candidate in zip(result["candidates"], evaluation.candidates):
+            self.assertEqual(
+                [reason["code"] for reason in raw["rejection_reasons"]],
+                list(candidate.rejection_codes),
+            )
+            self.assertEqual(raw["outcome_category"], candidate.outcome_category)
+            self.assertEqual(raw["governing_property"], candidate.governing_property)
+            self.assertEqual(raw["uses_typical"], candidate.uses_typical)
+        self.assertEqual(result["materials"][0]["product_form"], "extrusion")
+
+    def test_synthetic_reference_still_selects_21_6_g(self) -> None:
+        evaluation = evaluate_case(load_case_file(REFERENCE_CASE))
+        self.assertEqual(evaluation.status, STATUS_FEASIBLE)
+        self.assertIsNotNone(evaluation.selected)
+        self.assertEqual(evaluation.selected.thickness_m, 0.004)
+        self.assertAlmostEqual(evaluation.selected.mass_kg, 0.0216, places=12)
+
+
 if __name__ == "__main__":
     unittest.main()

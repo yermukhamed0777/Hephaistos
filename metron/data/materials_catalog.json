@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "notes": "Screening values and source references. Thickness intervals use comma-separated bounds in mm, for example (0, 3]. A null interval cannot establish yield applicability. A minimum needs a governing specification and an applicable product form, temper and thickness.",
+  "notes": "Screening values and source references. Thickness intervals use comma-separated bounds in mm, for example (0, 3]. A null interval cannot establish yield applicability. A yield record may carry a product_form that must match the case material's product_form. A minimum needs a governing specification and an applicable product form, temper and thickness.",
   "materials": [
     {
       "id": "AL-6061-T6",
@@ -51,6 +51,59 @@
           "condition_or_form": "T6 temper; the cited row gives no specific form or thickness range",
           "source_applicability": "Yield value from VTECH TDS-AL-6061-T6-B221 Rev A, page 2, sections 3-4; thickness applicability not established in source. Screening example only.",
           "is_typical_for_product_form": true
+        }
+      ]
+    },
+    {
+      "id": "AL-6061-T6-EXTRUSION",
+      "name": "Aluminum 6061-T6 extruded stock",
+      "provenance": "Hydro Extrusion North America 'Alloy 6061' datasheet, revision 2019/01 (2/2019), for the minimum yield; typical modulus and density from VTECH TDS-AL-6061-T6-B221 Rev A.",
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": 69.0,
+          "value_pa": 69000000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "GPa",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-6061-T6-B221, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf",
+          "page_table_row": "Page 2, Section 4: Physical Properties, Elastic modulus row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "6061-T6 extrusion; intrinsic alloy modulus",
+          "source_applicability": "Typical screening modulus used with the extrusion yield record. The cited row gives no test temperature or thickness range.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": 2700.0,
+          "value_g_cm3": 2.7,
+          "typical_or_minimum": "typical",
+          "unit": "kg/m^3",
+          "document_identity": "VTECH MATERIALS LIBRARY, TDS-AL-6061-T6-B221, Rev A (2026-04-07)",
+          "url": "https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf",
+          "page_table_row": "Section 4: Physical Properties, Density row",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "6061-T6 extrusion; intrinsic alloy density",
+          "source_applicability": "Typical screening density used with the extrusion yield record.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 240.0,
+          "value_pa": 240000000.0,
+          "typical_or_minimum": "minimum",
+          "unit": "MPa",
+          "document_identity": "Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019)",
+          "url": "https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf",
+          "page_table_row": "Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa)",
+          "temperature_c": null,
+          "thickness_interval_mm": "(0, 6.30]",
+          "product_form": "extrusion",
+          "condition_or_form": "6061-T6 or T6511 extruded shape, rod or bar; the wall thickness of the section holding the tension specimen determines applicability",
+          "source_applicability": "Hydro guarantees a 35.0 ksi (240 MPa) minimum 0.2% offset yield for T6/T6511 extrusions up to 6.30 mm wall thickness. Deliberately scoped to thin extruded stock: rolled plate and thicker stock need separate applicable evidence.",
+          "is_typical_for_product_form": false
         }
       ]
     },
