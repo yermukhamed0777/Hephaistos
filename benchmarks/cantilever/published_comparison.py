@@ -60,6 +60,16 @@ def summarize() -> tuple[list[tuple[float, float, float, float]], dict[str, floa
     return list(zip(LOADS_N, measured, predicted, residuals)), summary
 
 
+def _normalize_svg(path: Path) -> None:
+    """Write LF line endings with no trailing whitespace, so reruns diff cleanly."""
+    text = path.read_text(encoding="utf-8")
+    lines = [line.rstrip() for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while lines and not lines[-1]:
+        lines.pop()
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write("\n".join(lines) + "\n")
+
+
 def plot(rows, summary, svg: Path, png: Path | None) -> None:
     try:
         import matplotlib
@@ -68,6 +78,8 @@ def plot(rows, summary, svg: Path, png: Path | None) -> None:
         return
 
     matplotlib.use("Agg")
+    matplotlib.rcParams["svg.hashsalt"] = "metron-cantilever"
+    matplotlib.rcParams["svg.fonttype"] = "none"
     import matplotlib.pyplot as plt
 
     loads = [row[0] for row in rows]
@@ -100,9 +112,10 @@ def plot(rows, summary, svg: Path, png: Path | None) -> None:
     axes.set_xlim(0, loads[-1] + 0.2)
     axes.set_ylim(0, measured[-1] + 0.3)
     figure.tight_layout()
-    figure.savefig(svg)
+    figure.savefig(svg, metadata={"Date": None})
+    _normalize_svg(svg)
     if png is not None:
-        figure.savefig(png)
+        figure.savefig(png, metadata={"Software": None})
     print(f"Wrote {svg}" + (f" and {png}" if png else ""))
 
 

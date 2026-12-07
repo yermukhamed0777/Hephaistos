@@ -57,8 +57,8 @@ Expected: exit code `1`, `status = "no_feasible_candidate"`, rejection
 **0.0289855 mm**, mass 54 g, nominal safety factor 92. The nominal numbers are not a
 selection, because no yield record applies at 10 mm.
 
-A second evidence-backed stock decision covers rolled sheet instead of extrusion, using
-Hulamin's banded 5052-H32 minimum yield:
+A second evidence-backed stock decision covers sheet instead of extrusion, using
+Hulamin's banded 5052-H32 minimum yield for rolled products:
 
 ```powershell
 python -m metron .\cases\support_arm_5052_h32_sheet.json --catalog .\metron\data\materials_catalog.json

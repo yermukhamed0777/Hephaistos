@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "case_id": "support-arm-5052-h32-sheet",
   "title": "Robocon support arm: 5052-H32 rolled sheet selection",
-  "description": "Evidence-backed selection for a non-safety-critical arm. The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit and a minimum yield safety factor of 2.0. Stock options are common inch sheet sizes: 0.100 in (2.54 mm), 0.125 in (3.175 mm), 0.1875 in (4.7625 mm) and 0.250 in (6.35 mm). Hulamin's 5052 data sheet gives a 160 MPa minimum 0.2% offset yield for H32 rolled sheet in the 1.2-6.3 mm band; the 0.250 in option is outside every documented band and must be rejected.",
+  "description": "Evidence-backed selection for a non-safety-critical arm. The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit and a minimum yield safety factor of 2.0. Stock options are common inch sheet sizes: 0.100 in (2.54 mm), 0.125 in (3.175 mm), 0.1875 in (4.7625 mm) and 0.250 in (6.35 mm). The Hulamin 5052 data sheet gives a 160 MPa minimum 0.2% offset yield for H32 rolled products in the 1.2-6.3 mm band; the 0.250 in option is outside every documented band and must be rejected.",
   "beam": {
     "length_mm": 100.0,
     "width_mm": 20.0,
@@ -17,7 +17,7 @@
     {
       "id": "AL-5052-H32-SHEET",
       "name": "Aluminum 5052-H32 rolled sheet",
-      "provenance": "Hulamin 5052 Data Sheet (rolled products): H32, YS Rp0.2 = 160 MPa minimum by thickness band, E = 70 GPa, density 2.68 g/cm3. Obtainable as ASTM B209 sheet (for example 1/8 in from OnlineMetals). The mill certificate for the actual sheet governs. Verify product form and thickness before design use.",
+      "provenance": "Hulamin 5052 Data Sheet (rolled products): H32, YS Rp0.2 = 160 MPa minimum by thickness band, E = 70 GPa, density 2.68 g/cm3. This is Hulamin's published minimum for its rolled products, applied here to sheet stock only. 5052-H32 sheet is commercially obtainable (for example ASTM B209 sheet at OnlineMetals), but that listing is not asserted to be Hulamin product; the mill certificate of the actual sheet must meet or exceed the cited minimum. Verify product form, thickness and certificate before design use.",
       "elastic_modulus_gpa": 70.0,
       "density_kg_m3": 2680.0,
       "yield_strength_mpa": 160.0,

@@ -243,19 +243,21 @@ Metron's analytical value is 0.446429 mm. The finest mesh is 1.93% below it.
 wrote `published-load-deflection.svg` and `.png`. These readings were taken by the
 published report's authors, not in-house.
 
-### 5052-H32 rolled sheet stock evidence
+### 5052-H32 sheet stock evidence
 
 Source: [Hulamin, *5052 Data Sheet* (rolled products)](https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf),
 one page, SHA-256 `f25dd4db1e694db51944a81883f7a6c056b8a31b686a7343b328cab70b0d0c0f`.
 
 | Item | Recorded |
 | --- | --- |
-| Supplier | Hulamin (rolled products); obtainable as ASTM B209 sheet, e.g. 1/8 in from [OnlineMetals](https://www.onlinemetals.com/en/buy/aluminum/0-125-aluminum-sheet-5052-h32/pid/4786) |
+| Source / manufacturer | Hulamin, rolled products |
 | Alloy / temper | 5052 / H32 |
-| Product form | Rolled sheet |
+| Product form | Sheet is the form used in the case; the datasheet covers rolled products and does not print a form per band |
 | Thickness applicability | Printed bands 0.4–0.63, 0.63–1.2 and 1.2–6.3 mm |
 | Property value and basis | 160 MPa minimum 0.2% offset yield (`YS, Rp0.2`); the note says single numbers are minimum values |
 | Exact source location | Page 1, Mechanical Properties table, H32 rows; E = 70 GPa and density 2.68 g/cm³ from the same page's Physical Properties |
+| Obtainability example | ASTM B209 5052-H32 sheet, e.g. 1/8 in from [OnlineMetals](https://www.onlinemetals.com/en/buy/aluminum/0-125-aluminum-sheet-5052-h32/pid/4786); not asserted to be Hulamin product |
+| Needed for a purchased piece | A mill certificate meeting the 160 MPa minimum at its thickness |
 
 Boundary inclusivity is not printed. The bands are recorded as `[0.4, 0.63)`, `[0.63, 1.2)`
 and `[1.2, 6.3]` so exactly one applies at any thickness. The shared boundary value is

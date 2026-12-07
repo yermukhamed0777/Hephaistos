@@ -797,7 +797,7 @@ class RolledSheetEvidenceTests(unittest.TestCase):
             if record["id"] == "AL-5052-H32-SHEET"
         )
 
-    def test_catalog_record_has_banded_minimums_for_rolled_sheet(self) -> None:
+    def test_catalog_record_has_banded_minimums_for_sheet_stock(self) -> None:
         yield_rows = [
             prop for prop in self.record["properties"]
             if prop["property"] == "yield_strength_mpa"
