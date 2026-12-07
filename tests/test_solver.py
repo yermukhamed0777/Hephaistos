@@ -783,5 +783,148 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(evaluation.selected.mass_kg, 0.0216, places=12)
 
 
+SHEET_CASE = ROOT / "cases" / "support_arm_5052_h32_sheet.json"
+
+
+class RolledSheetEvidenceTests(unittest.TestCase):
+    """Hulamin 5052-H32 sheet: banded minimum yield for one product form."""
+
+    def setUp(self) -> None:
+        self.catalog = json.loads(MATERIALS_CATALOG.read_text(encoding="utf-8"))
+        self.case = load_case_file(SHEET_CASE)
+        self.record = next(
+            record for record in self.catalog["materials"]
+            if record["id"] == "AL-5052-H32-SHEET"
+        )
+
+    def test_catalog_record_has_banded_minimums_for_rolled_sheet(self) -> None:
+        yield_rows = [
+            prop for prop in self.record["properties"]
+            if prop["property"] == "yield_strength_mpa"
+        ]
+        self.assertEqual(
+            [row["thickness_interval_mm"] for row in yield_rows],
+            ["[0.4, 0.63)", "[0.63, 1.2)", "[1.2, 6.3]"],
+        )
+        for row in yield_rows:
+            self.assertEqual(row["value_mpa"], 160.0)
+            self.assertEqual(row["typical_or_minimum"], "minimum")
+            self.assertEqual(row["product_form"], "sheet")
+            self.assertIn("hulamin.com", row["url"])
+        self.assertEqual(self.case.materials[0].catalog_id, "AL-5052-H32-SHEET")
+        self.assertEqual(self.case.materials[0].product_form, "sheet")
+
+    def test_worked_case_selects_lightest_qualifying_sheet(self) -> None:
+        evaluation = evaluate_case(self.case, catalog=self.catalog)
+        self.assertEqual(evaluation.status, STATUS_FEASIBLE)
+        self.assertIsNotNone(evaluation.selected)
+        self.assertEqual(evaluation.selected.thickness_m, 0.0047625)
+        self.assertAlmostEqual(evaluation.selected.mass_kg, 0.025527, places=12)
+        self.assertAlmostEqual(
+            evaluation.selected.tip_deflection_m,
+            4 * 10.0 * 0.100**3 / (70e9 * 0.020 * 0.0047625**3),
+            places=14,
+        )
+        bending_stress = 6 * 10.0 * 0.100 / (0.020 * 0.0047625**2)
+        self.assertAlmostEqual(
+            evaluation.selected.yield_safety_factor, 160e6 / bending_stress, places=12
+        )
+        self.assertFalse(evaluation.selected.uses_typical)
+
+        self.assertEqual(
+            candidate_at(evaluation, 2.54).rejection_codes, (DEFLECTION_REJECTION,)
+        )
+        self.assertEqual(
+            candidate_at(evaluation, 3.175).rejection_codes, (DEFLECTION_REJECTION,)
+        )
+        self.assertEqual(candidate_at(evaluation, 4.7625).rejection_codes, ())
+        thick = candidate_at(evaluation, 6.35)
+        self.assertEqual(thick.rejection_codes, (EVIDENCE_REJECTION,))
+        self.assertTrue(thick.deflection_passes)
+        self.assertTrue(thick.yield_passes)
+
+    def test_wrong_or_missing_product_form_is_rejected(self) -> None:
+        for form in ("plate", "extrusion", None):
+            with self.subTest(product_form=form):
+                material = replace(self.case.materials[0], product_form=form)
+                evaluation = evaluate_case(
+                    replace(self.case, materials=(material,)), catalog=self.catalog
+                )
+                self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+                self.assertIn(
+                    EVIDENCE_REJECTION, candidate_at(evaluation, 4.7625).rejection_codes
+                )
+
+    def test_thickness_outside_every_band_is_rejected(self) -> None:
+        for thickness_mm in (0.3, 6.31):
+            with self.subTest(thickness_mm=thickness_mm):
+                case = replace(self.case, stock_thicknesses_m=(thickness_mm / 1000,))
+                evaluation = evaluate_case(case, catalog=self.catalog)
+                self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+                self.assertIn(
+                    EVIDENCE_REJECTION, evaluation.candidates[0].rejection_codes
+                )
+
+    def test_band_boundaries_resolve_to_exactly_one_record(self) -> None:
+        for thickness_mm in (0.4, 0.63, 1.2, 6.3):
+            with self.subTest(thickness_mm=thickness_mm):
+                case = replace(self.case, stock_thicknesses_m=(thickness_mm / 1000,))
+                candidate = evaluate_case(case, catalog=self.catalog).candidates[0]
+                self.assertNotIn(EVIDENCE_REJECTION, candidate.rejection_codes)
+
+    def test_malformed_or_ambiguous_band_cannot_support_selection(self) -> None:
+        yield_row = next(
+            prop for prop in self.record["properties"]
+            if prop["property"] == "yield_strength_mpa"
+            and prop["thickness_interval_mm"] == "[1.2, 6.3]"
+        )
+        original_interval = yield_row["thickness_interval_mm"]
+        yield_row["thickness_interval_mm"] = "[1.2, 4.0]"
+        try:
+            evaluation = evaluate_case(self.case, catalog=self.catalog)
+            self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+            self.assertIn(
+                EVIDENCE_REJECTION, candidate_at(evaluation, 4.7625).rejection_codes
+            )
+        finally:
+            yield_row["thickness_interval_mm"] = original_interval
+
+        self.record["properties"].append(dict(yield_row))
+        try:
+            evaluation = evaluate_case(self.case, catalog=self.catalog)
+            self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+            self.assertIn(
+                EVIDENCE_REJECTION, candidate_at(evaluation, 4.7625).rejection_codes
+            )
+        finally:
+            self.record["properties"].pop()
+
+    def test_python_and_cli_agree(self) -> None:
+        completed = subprocess.run(
+            [sys.executable, "-m", "metron", str(SHEET_CASE),
+             "--catalog", str(MATERIALS_CATALOG)],
+            cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        evaluation = evaluate_case(self.case, catalog=self.catalog)
+        self.assertEqual(result["status"], evaluation.status)
+        self.assertEqual(
+            result["selection"]["selected"]["thickness_m"],
+            evaluation.selected.thickness_m,
+        )
+        self.assertAlmostEqual(
+            result["selection"]["selected"]["mass_kg"],
+            evaluation.selected.mass_kg,
+            places=12,
+        )
+        for raw, candidate in zip(result["candidates"], evaluation.candidates):
+            self.assertEqual(
+                [reason["code"] for reason in raw["rejection_reasons"]],
+                list(candidate.rejection_codes),
+            )
+        self.assertEqual(result["materials"][0]["product_form"], "sheet")
+
+
 if __name__ == "__main__":
     unittest.main()
