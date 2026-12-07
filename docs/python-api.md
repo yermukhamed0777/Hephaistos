@@ -29,6 +29,28 @@ python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\d
 
 Both produce the same result envelope; the API returns it as a Python dict.
 
+## Installed use (outside the checkout)
+
+After `pip install .`, run from any directory. Give an explicit path to the case JSON and
+locate the packaged catalog with `importlib.resources` instead of a repository path:
+
+```python
+import json
+from importlib import resources
+
+from hephaistos import Metron
+
+case_path = r"C:\work\my_case.json"  # explicit path to a Metron case JSON
+catalog_resource = resources.files("metron").joinpath("data/materials_catalog.json")
+catalog = json.loads(catalog_resource.read_text(encoding="utf-8"))
+
+result = Metron.from_file(case_path, catalog=catalog).report()
+print(result["status"], result["selection"]["selected"]["mass_g_display"])
+```
+
+If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields one inside a
+`with` block while the resource is open. Both forms work for directory and zipped installs.
+
 ## Entry points
 
 | Call | Use |

@@ -165,6 +165,16 @@ class SchemaVersionTests(unittest.TestCase):
             Metron.from_file(REFERENCE_CASE).report(),
         )
 
+    def test_from_dict_accepts_any_top_level_mapping(self) -> None:
+        from types import MappingProxyType
+
+        proxy = MappingProxyType(self.document)
+        self.assertNotIsInstance(proxy, dict)
+        self.assertEqual(
+            Metron.from_dict(proxy).report(),
+            Metron.from_dict(self.document).report(),
+        )
+
     def test_unsupported_schema_version_is_rejected(self) -> None:
         self.document["schema_version"] = "2.0"
         with self.assertRaises(CaseValidationError) as context:

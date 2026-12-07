@@ -104,8 +104,12 @@ class Metron:
         *,
         catalog: str | Path | Mapping[str, Any] | None = None,
     ) -> "Metron":
-        """Validate an already-parsed case document."""
-        return cls(parse_case_document(document), catalog)
+        """Validate an already-parsed case document.
+
+        Any top-level mapping is accepted and normalized to a dict; the case
+        parser still applies the strict schema and field validation.
+        """
+        return cls(parse_case_document(dict(document)), catalog)
 
     @property
     def case(self) -> Case:
