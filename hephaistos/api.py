@@ -100,16 +100,20 @@ class Metron:
     @classmethod
     def from_dict(
         cls,
-        document: Mapping[str, Any],
+        document: Any,
         *,
         catalog: str | Path | Mapping[str, Any] | None = None,
     ) -> "Metron":
         """Validate an already-parsed case document.
 
-        Any top-level mapping is accepted and normalized to a dict; the case
-        parser still applies the strict schema and field validation.
+        A top-level mapping is normalized to a dict. Any other value is passed
+        through unchanged so the case parser reports its structured
+        ``wrong_type`` error, and the strict schema and field validation always
+        applies.
         """
-        return cls(parse_case_document(dict(document)), catalog)
+        if isinstance(document, Mapping):
+            document = dict(document)
+        return cls(parse_case_document(document), catalog)
 
     @property
     def case(self) -> Case:

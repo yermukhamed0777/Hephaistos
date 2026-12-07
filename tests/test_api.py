@@ -175,6 +175,14 @@ class SchemaVersionTests(unittest.TestCase):
             Metron.from_dict(self.document).report(),
         )
 
+    def test_from_dict_rejects_non_mappings_with_structured_errors(self) -> None:
+        for document in (None, [("schema_version", "1.0")]):
+            with self.subTest(document=document):
+                with self.assertRaises(CaseValidationError) as context:
+                    Metron.from_dict(document)
+                self.assertEqual(issue_codes(context.exception), {"wrong_type"})
+                self.assertEqual(context.exception.issues[0].path, "$")
+
     def test_unsupported_schema_version_is_rejected(self) -> None:
         self.document["schema_version"] = "2.0"
         with self.assertRaises(CaseValidationError) as context:
