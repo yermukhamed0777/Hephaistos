@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .beam import (
     beam_mass,
@@ -109,31 +109,77 @@ def _catalog_yield_forms(material: Material, catalog: dict | None) -> tuple[str,
     return tuple(sorted(forms))
 
 
+@dataclass(frozen=True)
+class YieldEvidence:
+    """The yield value actually used for one candidate and where it came from.
+
+    Built by the solver's resolution step, so a report never has to infer it
+    from a material ID or parse a human-readable note.
+    """
+
+    value_pa: float
+    basis: str                        # "minimum", "typical" or "inline"
+    from_catalog: bool
+    applies: bool
+    catalog_id: str | None = None
+    document_identity: str | None = None
+    source_note: str | None = None
+    product_form: str | None = None
+    thickness_interval_mm: str | None = None
+    missing: str | None = None        # stable code when applies is False
+    reason: str | None = None          # human-readable explanation
+
+    @property
+    def is_nominal(self) -> bool:
+        """True when a catalog-backed case fell back to its inline value."""
+        return self.catalog_id is not None and not self.applies
+
+
 def _resolve_yield_from_catalog(
     material: Material,
     thickness_m: float,
     catalog: dict | None,
-) -> tuple[float, str, str | None, bool, bool]:
-    """Return sourced yield only for a uniquely applicable stock record.
+) -> YieldEvidence:
+    """Return the yield used and the structured evidence behind it.
 
-    The inline nominal value remains useful for a screening calculation when
-    evidence is missing. The false applicability flag prevents selection. The
-    fifth flag records a product-form mismatch so the rejection can be
-    explained without changing the stable rejection code.
+    A uniquely applicable catalog record is used when its thickness interval
+    contains the candidate and its product form matches. Otherwise the inline
+    nominal value is kept for the screening calculation, ``applies`` is false
+    for catalog-backed materials, and the reason prevents selection.
     """
-    nominal = (material.yield_strength_pa, "typical", None, False, False)
-    if material.catalog_id is None or catalog is None:
-        return nominal
+    inline = YieldEvidence(
+        value_pa=material.yield_strength_pa,
+        basis="inline",
+        from_catalog=False,
+        applies=True,
+    )
+    if material.catalog_id is None:
+        return inline
+    if catalog is None:
+        return replace(
+            inline,
+            catalog_id=material.catalog_id,
+            applies=False,
+            missing="catalog_missing",
+            reason="catalog not supplied",
+        )
 
     selected = next(
         (record for record in catalog.get("materials", []) if record.get("id") == material.catalog_id),
         None,
     )
     if selected is None:
-        return nominal
+        return replace(
+            inline,
+            catalog_id=material.catalog_id,
+            applies=False,
+            missing="catalog_record_missing",
+            reason="catalog record not found",
+        )
 
     thickness_mm = thickness_m * 1e3
     applicable = []
+    interval_matched = False
     form_mismatch = False
     for prop in selected.get("properties", []):
         if prop.get("property") != "yield_strength_mpa":
@@ -141,6 +187,7 @@ def _resolve_yield_from_catalog(
         interval = _parse_interval(prop.get("thickness_interval_mm"))
         if interval is None or not _is_within_interval(*interval, thickness_mm):
             continue
+        interval_matched = True
         if not _product_form_matches(material, prop):
             form_mismatch = True
             continue
@@ -154,9 +201,44 @@ def _resolve_yield_from_catalog(
             or not isinstance(note, str) or not note.strip()
         ):
             continue
-        applicable.append((value * 1e6, basis, note, True, False))
+        applicable.append(prop)
 
-    return applicable[0] if len(applicable) == 1 else nominal[:3] + (False, form_mismatch)
+    if len(applicable) == 1:
+        prop = applicable[0]
+        return YieldEvidence(
+            value_pa=prop["value_mpa"] * 1e6,
+            basis=prop["typical_or_minimum"],
+            from_catalog=True,
+            applies=True,
+            catalog_id=material.catalog_id,
+            document_identity=prop.get("document_identity"),
+            source_note=prop.get("source_applicability"),
+            product_form=prop.get("product_form"),
+            thickness_interval_mm=prop.get("thickness_interval_mm"),
+        )
+
+    if len(applicable) > 1:
+        missing = "ambiguous_record"
+        reason = "multiple catalog yield records apply to this stock"
+    elif form_mismatch:
+        missing = "product_form_mismatch"
+        reason = (
+            f"product form {material.product_form or 'none'} does not match the catalog "
+            "yield record"
+        )
+    elif interval_matched:
+        missing = "incomplete_record"
+        reason = "the catalog yield record is incomplete"
+    else:
+        missing = "thickness_out_of_range"
+        reason = f"no catalog yield interval contains {thickness_mm:g} mm"
+    return replace(
+        inline,
+        catalog_id=material.catalog_id,
+        applies=False,
+        missing=missing,
+        reason=reason,
+    )
 
 
 def _resolve_property_from_catalog(
@@ -284,6 +366,7 @@ class CandidateResult:
     governing_source: str | None
     uses_typical: bool
     reference_note: str | None
+    yield_evidence: YieldEvidence | None = None
 
     @property
     def meets_all_constraints(self) -> bool:
@@ -381,9 +464,11 @@ def evaluate_case(
                     beam.length_m,
                 )
                 # Resolve yield considering thickness and catalog
-                yield_pa, typical_or_minimum, source_note, interval_applies, form_mismatch = (
-                    _resolve_yield_from_catalog(material, thickness_m, catalog)
-                )
+                yield_evidence = _resolve_yield_from_catalog(material, thickness_m, catalog)
+                yield_pa = yield_evidence.value_pa
+                typical_or_minimum = yield_evidence.basis
+                source_note = yield_evidence.source_note
+                interval_applies = yield_evidence.applies
                 safety = yield_safety_factor(yield_pa, stress)
             except (ArithmeticError, ValueError) as exc:
                 raise NumericalRangeError(
@@ -436,13 +521,19 @@ def evaluate_case(
                 outcome_category = "lacks applicable evidence"
                 governing_property = "yield_safety_factor (extrapolated)"
                 governing_source = (
-                    form_note if form_mismatch and form_note is not None
+                    form_note
+                    if yield_evidence.missing == "product_form_mismatch" and form_note is not None
                     else f"yield from catalog interval not applicable at "
                          f"{thickness_m * 1.0e3:g} mm"
                 )
                 uses_typical = typical_or_minimum == "typical"
             else:
                 outcome_category = "passes under the stated assumptions"
+                # Both limits pass: report which one has the smaller margin.
+                if deflection / limits.max_tip_deflection_m >= limits.min_yield_safety_factor / safety:
+                    governing_property = "tip_deflection"
+                else:
+                    governing_property = "yield_safety_factor"
 
             rejection_codes: list[str] = []
             if not deflection_passes:
@@ -495,6 +586,7 @@ def evaluate_case(
                     governing_source=governing_source,
                     uses_typical=uses_typical,
                     reference_note=reference_note,
+                    yield_evidence=yield_evidence,
                 )
             )
 

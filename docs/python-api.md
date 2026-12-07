@@ -95,7 +95,7 @@ the `*_display` fields only for presentation.
 | Identity | `schema_version`, `tool`, `tool_version`, `status`, `case_id`, `title`, `description` |
 | Inputs | `inputs.beam` (`length_m`, `width_m`, `tip_force_n`), `inputs.constraints`, `inputs.stock_thicknesses_m` |
 | Materials | `materials[].id`, `name`, `provenance`, `product_form`, `elastic_modulus_pa`, `density_kg_m3`, `yield_strength_pa` and their `*_display` values |
-| Candidates | `material_id`, `thickness_m`, `second_moment_m4`, `max_bending_stress_pa`, `tip_deflection_m`, `mass_kg`, `yield_safety_factor`, `checks.tip_deflection`, `checks.yield_safety`, `meets_all_constraints`, `rejection_reasons[].code/message`, `outcome_category`, `governing_property`, `governing_source`, `uses_typical`, `reference_note` |
+| Candidates | `material_id`, `thickness_m`, `second_moment_m4`, `max_bending_stress_pa`, `tip_deflection_m`, `mass_kg`, `yield_safety_factor`, `checks.tip_deflection`, `checks.yield_safety`, `meets_all_constraints`, `rejection_reasons[].code/message`, `outcome_category`, `governing_property`, `governing_source`, `uses_typical`, `reference_note`, `yield_evidence` (value, basis, applies, catalog source, product form, thickness interval, missing reason, nominal flag) |
 | Selection | `selection.selected` (`material_id`, `material_name`, `thickness_m`, `mass_kg`), `rule`, `evaluated_count`, `feasible_count`, `failure_counts`, `failed_constraints`, `reason` |
 | Context | `assumptions` and `units`, which a report should reproduce rather than restate |
 

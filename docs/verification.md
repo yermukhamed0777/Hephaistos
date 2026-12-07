@@ -331,3 +331,61 @@ python -m venv .venv
 selection. The generated `metron.exe` launcher is blocked by this machine's Application
 Control policy, so the module form is the verified entry point. The wheel now includes
 `metron/data/*.json` via `[tool.setuptools.package-data]`; it previously omitted them.
+
+## Markdown report and structured yield evidence
+
+**Recorded:** 2026-12-07 (Asia/Shanghai)
+**Base:** `origin/main` at `24816f0` (PR #7 merged), branch `codex/metron-markdown-report`
+**Environment:** Windows, PowerShell, Python 3.14.6
+
+### Contract addition
+
+`CandidateResult.yield_evidence` is now built by the solver's resolution step and emitted as
+`candidates[].yield_evidence`. It records the value used, the basis (`minimum`, `typical` or
+`inline`), whether it came from the catalog and applies, the catalog ID, source document,
+source note, product form, thickness interval, and a stable missing-evidence code with a
+reason. The field is additive: `schema_version` stays `"1.0"` and the existing fields are
+unchanged. Two semantic clarifications follow from it: an inline value now reports basis
+`inline` (so `uses_typical` is false), and `governing_property` is filled by margin
+comparison for inline candidates that pass both limits (previously null).
+
+### Report command
+
+```powershell
+python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
+python -m metron.report_markdown result.json -o report.md
+```
+
+The installed console script is `metron-report result.json -o report.md`. Exit code `0`
+writes Markdown, including for an `invalid_input` envelope; exit code `2` covers an
+unreadable file, invalid JSON or an unsupported result `schema_version`. Rendering is
+deterministic: no timestamp, path or environment data, and identical JSON gives identical
+Markdown.
+
+### Acceptance cases
+
+| Case | Observed in the report |
+| --- | --- |
+| 6061-T6 extrusion, 4 mm selected | Governing constraint `tip_deflection`; yield evidence 240 MPa, basis minimum, catalog `AL-6061-T6-EXTRUSION`, Hydro source, product form extrusion, interval `(0, 6.30]` |
+| 6061-T6 10 mm withheld | Deflection and nominal yield checks pass; `lacks_applicable_evidence`; basis inline; `thickness_out_of_range`; "No candidate qualified" |
+| Synthetic reference (inline) | 150 MPa, basis inline, teaching-input note, no catalog citation |
+
+The worked example is
+[`docs/examples/support_arm_6061_t6_extrusion.report.md`](examples/support_arm_6061_t6_extrusion.report.md),
+and a test keeps it equal to a fresh render.
+
+### CLI smoke checks
+
+| Case | Exit | Status / selection |
+| --- | ---: | --- |
+| reference | 0 | feasible, 4 mm, 21.6 g |
+| two-material choice | 0 | feasible, 5 mm, 18 g |
+| 6061-T6 extrusion | 0 | feasible, 4 mm, 21.6 g |
+| 5052-H32 sheet | 0 | feasible, 4.7625 mm, 25.527 g |
+| 6061-T6 10 mm | 1 | no feasible candidate, `lacks_applicable_evidence` |
+
+### Tests
+
+`python -m unittest discover -s tests -t .` ran **118 tests**, `OK`, exit code 0
+(105 before this branch; 13 new in `tests/test_report_markdown.py`). `git diff --check`
+exits 0.

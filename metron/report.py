@@ -11,6 +11,7 @@ from .solver import (
     Evaluation,
     STRENGTH_REJECTION,
     TIE_BREAK_RULE,
+    YieldEvidence,
 )
 from .units import KG_TO_G, M_TO_MM, PA_TO_MPA
 
@@ -148,6 +149,26 @@ def _rejection_dicts(
     return reasons
 
 
+def _yield_evidence_dict(evidence: YieldEvidence | None) -> dict[str, object] | None:
+    if evidence is None:
+        return None
+    return {
+        "value_pa": evidence.value_pa,
+        "value_mpa_display": _display(evidence.value_pa * PA_TO_MPA),
+        "basis": evidence.basis,
+        "from_catalog": evidence.from_catalog,
+        "applies": evidence.applies,
+        "catalog_id": evidence.catalog_id,
+        "document_identity": evidence.document_identity,
+        "source_note": evidence.source_note,
+        "product_form": evidence.product_form,
+        "thickness_interval_mm": evidence.thickness_interval_mm,
+        "missing": evidence.missing,
+        "reason": evidence.reason,
+        "nominal": evidence.is_nominal,
+    }
+
+
 def _candidate_dict(candidate: CandidateResult, case: Case) -> dict[str, object]:
     return {
         "material_id": candidate.material.material_id,
@@ -186,6 +207,7 @@ def _candidate_dict(candidate: CandidateResult, case: Case) -> dict[str, object]
         "governing_source": candidate.governing_source,
         "uses_typical": candidate.uses_typical,
         "reference_note": candidate.reference_note,
+        "yield_evidence": _yield_evidence_dict(candidate.yield_evidence),
     }
 
 

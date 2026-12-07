@@ -1,0 +1,199 @@
+"""Deterministic Markdown rendering of saved Metron result envelopes."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from hephaistos import Metron
+from metron.report_markdown import UnsupportedResultError, render_markdown
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
+REFERENCE_CASE = ROOT / "cases" / "support_arm_reference.json"
+EXTRUSION_CASE = ROOT / "cases" / "support_arm_6061_t6_extrusion.json"
+WITHHELD_CASE = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+BUNDLED_CASES = (
+    REFERENCE_CASE,
+    ROOT / "cases" / "support_arm_material_choice.json",
+    EXTRUSION_CASE,
+    ROOT / "cases" / "support_arm_5052_h32_sheet.json",
+    WITHHELD_CASE,
+)
+
+
+def report_for(case: Path, catalog: Path | None = None) -> dict:
+    return Metron.from_file(case, catalog=catalog).report()
+
+
+def run_report_cli(*arguments: str) -> subprocess.CompletedProcess[str]:
+    environment = os.environ.copy()
+    environment["PYTHONUTF8"] = "1"
+    return subprocess.run(
+        [sys.executable, "-m", "metron.report_markdown", *arguments],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=environment,
+        check=False,
+    )
+
+
+CATALOG_FOR_CASE = {
+    REFERENCE_CASE.name: None,
+    "support_arm_material_choice.json": None,
+}
+
+
+class DeterminismTests(unittest.TestCase):
+    def test_identical_json_gives_identical_markdown(self) -> None:
+        for case in BUNDLED_CASES:
+            catalog = CATALOG_FOR_CASE.get(case.name, CATALOG)
+            with self.subTest(case=case.name):
+                report = report_for(case, catalog)
+                first = render_markdown(report)
+                second = render_markdown(json.loads(json.dumps(report)))
+                self.assertEqual(first, second)
+
+    def test_committed_example_matches_the_renderer(self) -> None:
+        example = ROOT / "docs" / "examples" / "support_arm_6061_t6_extrusion.report.md"
+        self.assertEqual(
+            example.read_text(encoding="utf-8"),
+            render_markdown(report_for(EXTRUSION_CASE, CATALOG)),
+        )
+
+    def test_report_uses_envelope_evidence_only(self) -> None:
+        report = report_for(EXTRUSION_CASE, CATALOG)
+        evidence = report["candidates"][1]["yield_evidence"]
+        evidence["value_mpa_display"] = "999"
+        evidence["catalog_id"] = "MUTATED-BY-TEST"
+        markdown = render_markdown(report)
+        self.assertIn("999 MPa", markdown)
+        self.assertIn("`MUTATED-BY-TEST`", markdown)
+
+
+class AcceptanceCaseTests(unittest.TestCase):
+    def test_deflection_governs_with_sourced_minimum_yield(self) -> None:
+        markdown = render_markdown(report_for(EXTRUSION_CASE, CATALOG))
+        self.assertIn("**Governing constraint:** tip deflection (`tip_deflection`)", markdown)
+        self.assertIn("| Value used | 240 MPa |", markdown)
+        self.assertIn("| Basis | minimum |", markdown)
+        self.assertIn("| Catalog record | `AL-6061-T6-EXTRUSION` |", markdown)
+        self.assertIn("| Product form | extrusion |", markdown)
+        self.assertIn("| Thickness interval | (0, 6.30] mm |", markdown)
+        self.assertIn("Hydro Extrusion North America", markdown)
+        self.assertIn("**Decision:** selected", markdown)
+
+    def test_withheld_10mm_is_nominal_and_rejected(self) -> None:
+        markdown = render_markdown(report_for(WITHHELD_CASE, CATALOG))
+        self.assertIn("**No candidate qualified.**", markdown)
+        self.assertIn("`lacks_applicable_evidence`", markdown)
+        self.assertIn("0.0289855 mm", markdown)
+        self.assertIn("| Yield check (nominal) |", markdown)
+        self.assertIn("**nominal**", markdown)
+        self.assertIn("| Basis | inline |", markdown)
+        self.assertIn("`thickness_out_of_range`", markdown)
+        self.assertNotIn("| Selected material |", markdown)
+
+    def test_inline_teaching_case_has_input_basis_and_no_catalog(self) -> None:
+        markdown = render_markdown(report_for(REFERENCE_CASE))
+        self.assertIn("| Value used | 150 MPa |", markdown)
+        self.assertIn("| Basis | inline |", markdown)
+        self.assertIn("Inline teaching input. No catalog citation applies to this value.", markdown)
+        self.assertNotIn("| Catalog record |", markdown)
+        self.assertNotIn("Hydro", markdown)
+        self.assertNotIn("Hulamin", markdown)
+
+    def test_governing_constraint_and_yield_evidence_are_separate_fields(self) -> None:
+        markdown = render_markdown(report_for(EXTRUSION_CASE, CATALOG))
+        for block in markdown.split("### Candidate ")[1:]:
+            self.assertIn("**Governing constraint:**", block)
+            self.assertIn("**Yield evidence**", block)
+
+
+class EscapingTests(unittest.TestCase):
+    def test_case_text_cannot_break_tables_or_headings(self) -> None:
+        document = json.loads(REFERENCE_CASE.read_text(encoding="utf-8"))
+        document["title"] = "# not a heading"
+        document["description"] = "row | break\n## injected heading"
+        document["materials"][0]["name"] = "name | with pipe"
+        markdown = render_markdown(Metron.from_dict(document).report())
+        lines = markdown.splitlines()
+        self.assertNotIn("## injected heading", lines)
+        self.assertNotIn("# not a heading", lines)
+        self.assertIn("row \\| break ## injected heading", markdown)
+        self.assertIn("name \\| with pipe", markdown)
+
+
+class EnvelopeContractTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.report = report_for(REFERENCE_CASE)
+
+    def test_unsupported_result_version_is_rejected(self) -> None:
+        for version in ("2.0", None):
+            with self.subTest(version=version):
+                report = dict(self.report, schema_version=version)
+                with self.assertRaises(UnsupportedResultError):
+                    render_markdown(report)
+
+    def test_non_object_is_rejected(self) -> None:
+        with self.assertRaises(UnsupportedResultError):
+            render_markdown([1, 2, 3])  # type: ignore[arg-type]
+
+    def test_invalid_input_envelope_renders_validation_errors(self) -> None:
+        envelope = {
+            "schema_version": "1.0",
+            "tool": "metron",
+            "tool_version": "0.1.0",
+            "status": "invalid_input",
+            "case_file": "broken.json",
+            "errors": [
+                {"path": "$.beam.length_mm", "code": "not_positive",
+                 "message": "Number must be greater than zero."}
+            ],
+        }
+        markdown = render_markdown(envelope)
+        self.assertIn("# Metron report: invalid input", markdown)
+        self.assertIn("`$.beam.length_mm`", markdown)
+        self.assertIn("`not_positive`", markdown)
+        self.assertNotIn("## Selection", markdown)
+
+    def test_cli_writes_file_and_reports_versions(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "result.json"
+            output = Path(directory) / "report.md"
+            source.write_text(json.dumps(self.report), encoding="utf-8")
+            completed = run_report_cli(str(source), "-o", str(output))
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(
+                output.read_text(encoding="utf-8"), render_markdown(self.report)
+            )
+
+            broken = dict(self.report, schema_version="2.0")
+            source.write_text(json.dumps(broken), encoding="utf-8")
+            completed = run_report_cli(str(source))
+            self.assertEqual(completed.returncode, 2)
+            self.assertIn("Unsupported result schema_version", completed.stderr)
+
+    def test_cli_renders_invalid_input_envelope(self) -> None:
+        envelope = {
+            "schema_version": "1.0", "tool": "metron", "tool_version": "0.1.0",
+            "status": "invalid_input", "case_file": "broken.json",
+            "errors": [{"path": "$", "code": "invalid_json", "message": "bad"}],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "result.json"
+            source.write_text(json.dumps(envelope), encoding="utf-8")
+            completed = run_report_cli(str(source))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("# Metron report: invalid input", completed.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

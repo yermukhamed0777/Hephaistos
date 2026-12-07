@@ -249,7 +249,24 @@ Every candidate, feasible or rejected, includes:
 - full-precision raw values plus `_display` strings;
 - explicit `checks.tip_deflection` and `checks.yield_safety` objects with the raw value, limit and boolean;
 - `meets_all_constraints`;
-- `rejection_reasons`, a list of `{"code", "message"}`.
+- `rejection_reasons`, a list of `{"code", "message"}`;
+- `yield_evidence`, the structured record of the yield actually used (see below).
+
+`yield_evidence` is produced by the solver's resolution step, not inferred from a material ID or a note:
+
+| Field | Meaning |
+|---|---|
+| `value_pa`, `value_mpa_display` | Yield used for the safety factor. |
+| `basis` | `minimum`, `typical` or `inline` (the case's own teaching value). |
+| `from_catalog` | Whether a catalog record supplied the value. |
+| `applies` | Whether that record applies to this stock. |
+| `catalog_id` | Referenced catalog record, if any. |
+| `document_identity`, `source_note` | Source of an applicable record. |
+| `product_form`, `thickness_interval_mm` | Stock conditions the record covers. |
+| `missing`, `reason` | Stable code and explanation when `applies` is false. |
+| `nominal` | True when a catalog-backed case fell back to its inline value. |
+
+This is an additive field: `schema_version` stays `"1.0"` and existing fields are unchanged.
 
 Stable rejection codes:
 
