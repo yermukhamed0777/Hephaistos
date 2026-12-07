@@ -282,3 +282,52 @@ produce a selection. The 6061-T6 10 mm case remains a rejection.
 
 `python -m unittest discover -s tests -t .` ran 85 tests, `OK`, exit code 0, using only the
 standard library. matplotlib is needed only to draw the plot.
+
+## Public API and cantilever exchange format
+
+**Recorded:** 2026-12-07 (Asia/Shanghai)
+**Base:** `origin/main` at `2a33858` (PR #6 merged), branch `codex/hephaistos-api`
+**Environment:** Windows, PowerShell, Python 3.14.6
+
+### Format decision
+
+No change to the case format. The existing `schema_version = "1.0"` JSON already carries
+the beam, constraints, stock options and material evidence references, so it is the
+versioned exchange contract. `docs/json-contract.md` now states the compatibility rules.
+Every bundled case still runs through the CLI and the API.
+
+### API and CLI parity
+
+`from hephaistos import Metron` loads (`from_file`/`from_dict`) through the existing
+validation path and runs the existing solver. `catalog` accepts a path, a loaded mapping
+or `None`. Tests compare the full result envelope from `Metron.report()` with the parsed
+CLI JSON for all five bundled cases: reference (4 mm, 21.6 g), material choice,
+6061-T6 extrusion (4 mm, 21.6 g, sourced minimum), 5052-H32 sheet (4.7625 mm, 25.527 g)
+and the withheld 10 mm 6061-T6 case (`no_feasible_candidate`,
+`lacks_applicable_evidence`). They are identical.
+
+Catalog-backed case with no catalog: the API raises `CaseValidationError` with code
+`catalog_required` at `$.catalog`; the CLI exits 2 with the same code. Invalid case
+documents, malformed JSON, missing files, unknown fields, unsupported schema versions and
+malformed catalogs produce the same stable codes through both entry points.
+
+### Tests
+
+`python -m unittest discover -s tests -t .` ran **103 tests**, `OK`, exit code 0
+(85 before this branch; 18 new in `tests/test_api.py`).
+
+### Installed build
+
+In a fresh virtual environment with no repository on the path:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install .
+.venv\Scripts\python -c "from hephaistos import Metron; ..."
+```
+
+`hephaistos` imported from `site-packages`, and the documented example returned
+`feasible 4 21.6`. `python -m metron` in the same environment returned the reference
+selection. The generated `metron.exe` launcher is blocked by this machine's Application
+Control policy, so the module form is the verified entry point. The wheel now includes
+`metron/data/*.json` via `[tool.setuptools.package-data]`; it previously omitted them.

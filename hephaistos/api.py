@@ -1,0 +1,128 @@
+"""Small public facade over the validated Metron case and solver pipeline."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Mapping
+
+from metron.case import (
+    SCHEMA_VERSION,
+    Case,
+    CaseValidationError,
+    ValidationIssue,
+    load_case_file,
+    parse_case_document,
+)
+from metron.catalog import load_catalog_file, validate_catalog
+from metron.report import report_dict
+from metron.solver import CandidateResult, Evaluation, evaluate_case
+
+
+def _catalog_issue(code: str, message: str) -> CaseValidationError:
+    return CaseValidationError([ValidationIssue(path="$.catalog", code=code, message=message)])
+
+
+def _resolve_catalog(
+    catalog: str | Path | Mapping[str, Any] | None,
+    case: Case,
+) -> dict[str, Any] | None:
+    """Normalize an explicit catalog input and enforce the evidence contract."""
+    if catalog is None:
+        if any(material.catalog_id for material in case.materials):
+            raise _catalog_issue(
+                "catalog_required",
+                "A material references a catalog ID. Supply its catalog explicitly.",
+            )
+        return None
+    if isinstance(catalog, (str, Path)):
+        try:
+            return load_catalog_file(catalog)
+        except (OSError, ValueError) as exc:
+            raise _catalog_issue("invalid_catalog", str(exc)) from exc
+    if isinstance(catalog, Mapping):
+        try:
+            return validate_catalog(dict(catalog))
+        except ValueError as exc:
+            raise _catalog_issue("invalid_catalog", str(exc)) from exc
+    raise TypeError("catalog must be a path, a mapping, or None")
+
+
+class Metron:
+    """One validated cantilever case, optionally with its material catalog.
+
+    The case document is the versioned Metron JSON exchange format
+    (``schema_version`` ``"1.0"``). Construction goes through the same
+    validation used by ``python -m metron``, and :meth:`report` returns the
+    same result envelope the CLI prints.
+
+    Example
+    -------
+    >>> from hephaistos import Metron
+    >>> result = Metron.from_file(
+    ...     "cases/support_arm_reference.json",
+    ... ).report()
+    >>> result["selection"]["selected"]["thickness_mm_display"]
+    '4'
+    """
+
+    CASE_SCHEMA_VERSION = SCHEMA_VERSION
+
+    def __init__(
+        self,
+        case: Case,
+        catalog: str | Path | Mapping[str, Any] | None = None,
+    ) -> None:
+        if not isinstance(case, Case):
+            raise TypeError("case must be a validated metron.case.Case")
+        self._case = case
+        self._catalog = _resolve_catalog(catalog, case)
+
+    @classmethod
+    def from_file(
+        cls,
+        path: str | Path,
+        *,
+        catalog: str | Path | Mapping[str, Any] | None = None,
+    ) -> "Metron":
+        """Load a case file through the CLI's validation path."""
+        try:
+            case = load_case_file(path)
+        except FileNotFoundError as exc:
+            raise CaseValidationError([ValidationIssue(
+                path="$", code="file_not_found", message=f"Case file not found: {path}",
+            )]) from exc
+        except (OSError, UnicodeError) as exc:
+            raise CaseValidationError([ValidationIssue(
+                path="$", code="file_unreadable", message=f"Could not read the case file: {exc}",
+            )]) from exc
+        return cls(case, catalog)
+
+    @classmethod
+    def from_dict(
+        cls,
+        document: Mapping[str, Any],
+        *,
+        catalog: str | Path | Mapping[str, Any] | None = None,
+    ) -> "Metron":
+        """Validate an already-parsed case document."""
+        return cls(parse_case_document(document), catalog)
+
+    @property
+    def case(self) -> Case:
+        return self._case
+
+    @property
+    def catalog(self) -> dict[str, Any] | None:
+        return self._catalog
+
+    def evaluate(self) -> Evaluation:
+        """Run the existing solver over every material/thickness pair."""
+        return evaluate_case(self._case, catalog=self._catalog)
+
+    def report(self) -> dict[str, object]:
+        """Return the stable JSON-ready result envelope."""
+        return report_dict(self.evaluate())
+
+    def select(self) -> CandidateResult | None:
+        """Return the selected candidate, or None when nothing is feasible."""
+        return self.evaluate().selected

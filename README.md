@@ -78,6 +78,28 @@ metron .\cases\support_arm_reference.json
 
 The checked-in source checkout does not need that installation. The JSON output is the integration point for a later Hermes/OpenCode/Ollama tool; no model, database, credentials or network access is involved here.
 
+### Python API
+
+The same validated pipeline is available as a small public API:
+
+```python
+from hephaistos import Metron
+
+result = Metron.from_file(
+    "cases/support_arm_6061_t6_extrusion.json",
+    catalog="metron/data/materials_catalog.json",
+).report()
+
+print(result["status"])                                          # feasible
+print(result["selection"]["selected"]["thickness_mm_display"])   # 4
+print(result["selection"]["selected"]["mass_g_display"])         # 21.6
+```
+
+`catalog` may be a path, an already-loaded mapping, or omitted for inline-only cases.
+`Metron.from_dict(document, catalog=...)` accepts a parsed case, and `.evaluate()` and
+`.select()` expose the solver objects. See [`docs/python-api.md`](docs/python-api.md) for
+errors and the result fields a report can rely on. The CLI remains `python -m metron`.
+
 ---
 
 ## The support-arm question
@@ -305,12 +327,16 @@ Hephaistos/
 ├── docs/
 │   ├── 6061-t6-extrusion-selection.md   # worked traceable selection
 │   ├── cantilever-workflow.md          # end-to-end entry point
+│   ├── python-api.md                   # API example and report fields
 │   ├── roadmap.md                      # dependency-ordered next milestones
 │   ├── json-contract.md
 │   └── verification.md
+├── hephaistos/
+│   └── api.py                           # public Metron facade (from hephaistos import Metron)
 ├── metron/
 │   ├── beam.py                          # closed-form SI calculations
 │   ├── case.py                          # validation and one-time SI conversion
+│   ├── catalog.py                       # catalog loading shared by API and CLI
 │   ├── solver.py                        # pair evaluation and selection
 │   ├── report.py                        # stable JSON result contract
 │   ├── cli.py                           # command-line entry point
