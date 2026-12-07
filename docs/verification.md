@@ -209,3 +209,76 @@ Remote CI on pull request
 [#4 — First traceable selection: 6061-T6 extruded stock](https://github.com/yermukhamed0777/Hephaistos/pull/4)
 passes on each pushed head: Python 3.10 and Python 3.13 in the `tests` workflow, plus the
 `Gitar` review check. This includes the head after the citation and documentation review.
+
+## Cantilever workflow packaging and 5052-H32 sheet evidence
+
+**Recorded:** 2026-12-07 (Asia/Shanghai)
+**Base:** `origin/main` at `27363a7` (PR #4 merged), isolated worktree on `codex/cantilever-workflow`
+**Environment:** Windows, PowerShell, Python 3.14.6, FreeCAD 1.1.4, CalculiX 2.22
+
+### Baseline
+
+`python -m unittest discover -s tests -t .` ran 78 tests, `OK`, before any change.
+The reference CLI selected `SYN-AL-01` at 4 mm, 21.6 g.
+
+### Solver and CAD rerun (4 mm teaching arm)
+
+The FreeCAD/CalculiX mesh study was rerun with the FreeCAD 1.1.4 Python and CalculiX 2.22.
+The rerun reproduced the recorded CSV exactly:
+
+| Mesh | Tip deflection (mm), rerun | Recorded | Reaction (N) |
+| --- | ---: | ---: | ---: |
+| 20 × 4 × 2 | 0.4343294 | 0.4343294 | 10.0 |
+| 40 × 8 × 4 | 0.4366351 | 0.4366351 | 10.0 |
+| 80 × 16 × 8 | 0.4378135 | 0.4378135 | 10.0 |
+
+Metron's analytical value is 0.446429 mm. The finest mesh is 1.93% below it.
+
+### Published-specimen comparison
+
+`python benchmarks/cantilever/published_comparison.py` printed the recorded table
+(predictions 0.819 / 1.638 / 2.457 / 3.276 / 4.096 mm; residuals +0.041 / +0.022 / +0.083 /
++0.164 / +0.114 mm), RMSE 0.099 mm, measured slope 0.865 mm/N versus predicted 0.836 mm/N,
+**+3.46%**. The unloaded indicator reading of 3.48 mm is subtracted as the baseline. It
+wrote `published-load-deflection.svg` and `.png`. These readings were taken by the
+published report's authors, not in-house.
+
+### 5052-H32 sheet stock evidence
+
+Source: [Hulamin, *5052 Data Sheet* (rolled products)](https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf),
+one page, SHA-256 `f25dd4db1e694db51944a81883f7a6c056b8a31b686a7343b328cab70b0d0c0f`.
+
+| Item | Recorded |
+| --- | --- |
+| Source / manufacturer | Hulamin, rolled products |
+| Alloy / temper | 5052 / H32 |
+| Product form | Sheet is the form used in the case; the datasheet covers rolled products and does not print a form per band |
+| Thickness applicability | Printed bands 0.4–0.63, 0.63–1.2 and 1.2–6.3 mm |
+| Property value and basis | 160 MPa minimum 0.2% offset yield (`YS, Rp0.2`); the note says single numbers are minimum values |
+| Exact source location | Page 1, Mechanical Properties table, H32 rows; E = 70 GPa and density 2.68 g/cm³ from the same page's Physical Properties |
+| Obtainability example | ASTM B209 5052-H32 sheet, e.g. 1/8 in from [OnlineMetals](https://www.onlinemetals.com/en/buy/aluminum/0-125-aluminum-sheet-5052-h32/pid/4786); not asserted to be Hulamin product |
+| Needed for a purchased piece | A mill certificate meeting the 160 MPa minimum at its thickness |
+
+Boundary inclusivity is not printed. The bands are recorded as `[0.4, 0.63)`, `[0.63, 1.2)`
+and `[1.2, 6.3]` so exactly one applies at any thickness. The shared boundary value is
+160 MPa in every band, so the convention cannot change the strength used.
+
+The worked case
+[`cases/support_arm_5052_h32_sheet.json`](../cases/support_arm_5052_h32_sheet.json)
+uses common inch stock sizes:
+
+| t (mm) | Stock | Mass (g) | Deflection (mm) | SF | Decision |
+| ---: | --- | ---: | ---: | ---: | --- |
+| 2.54 | 0.100 in | 13.61 | 1.74354 | 3.44 | rejected, deflection |
+| 3.175 | 0.125 in | 17.02 | 0.89269 | 5.38 | rejected, deflection |
+| 4.7625 | 0.1875 in | **25.53** | **0.26450** | **12.10** | **selected** |
+| 6.35 | 0.250 in | 34.04 | 0.11159 | 21.51 | rejected, outside every documented band |
+
+Declaring `product_form = "plate"`, `"extrusion"` or nothing rejects every candidate with
+`lacks_applicable_evidence`. A malformed band or a duplicate applicable band also cannot
+produce a selection. The 6061-T6 10 mm case remains a rejection.
+
+### Tests
+
+`python -m unittest discover -s tests -t .` ran 85 tests, `OK`, exit code 0, using only the
+standard library. matplotlib is needed only to draw the plot.

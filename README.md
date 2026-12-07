@@ -13,6 +13,11 @@ show how to report nominal calculations while withholding a selection when the c
 lacks yield evidence applicable to the requested stock thickness, and how a sourced
 6061-T6 extrusion record makes a traceable selection.
 
+**Start here for the complete cantilever example:**
+[`docs/cantilever-workflow.md`](docs/cantilever-workflow.md) walks from the requirement and
+material evidence through the selection decision, CAD, simulation, the published
+measurement comparison and the bench repeat that is awaiting equipment.
+
 ---
 
 ## Quick start (Windows PowerShell)
@@ -290,14 +295,17 @@ Deferred beyond this milestone: real material databases, model adapters, Hermes/
 ```text
 Hephaistos/
 ├── benchmarks/
-│   └── cantilever/                      # measured loads and FreeCAD/CalculiX mesh study
+│   └── cantilever/                      # CAD/FEA study, published comparison, bench procedure
 ├── cases/
 │   ├── support_arm_reference.json       # 3/4/5 mm reference case
 │   ├── support_arm_material_choice.json # two-material comparison
 │   ├── support_arm_6061_t6_10mm.json    # unsourced 10 mm rejection example
-│   └── support_arm_6061_t6_extrusion.json # sourced extrusion selection
+│   ├── support_arm_6061_t6_extrusion.json # sourced extrusion selection
+│   └── support_arm_5052_h32_sheet.json  # sourced rolled-sheet selection
 ├── docs/
 │   ├── 6061-t6-extrusion-selection.md   # worked traceable selection
+│   ├── cantilever-workflow.md          # end-to-end entry point
+│   ├── roadmap.md                      # dependency-ordered next milestones
 │   ├── json-contract.md
 │   └── verification.md
 ├── metron/
@@ -315,4 +323,8 @@ Hephaistos/
 
 ## Next milestone
 
-The first traceable selection is in place: one Hydro-backed 6061-T6 extrusion record, a worked case, published-data and numerical stiffness comparisons, and rejection tests. An in-house bench repeat of the cantilever test is still pending. Before a UI or Hermes integration, extend the curated set of **grade-, temper- and product-form-specific records** with reviewable source tables, and repeat the traceability checks for each new stock form. Keep the existing calculation contract stable.
+The dependency-ordered plan is in [`docs/roadmap.md`](docs/roadmap.md). Next: run the bench
+repeat when equipment is available, then define the load-case exchange format and a small
+public API, then geometry and report generation, then release readiness. The first mechanism
+calculation and whether cost or manufacturability enters the optimization wait for pilot
+feedback. Gears, bearings, general optimization and a broad API rewrite stay out of scope.

@@ -210,6 +210,91 @@
           "is_typical_for_product_form": true
         }
       ]
+    },
+    {
+      "id": "AL-5052-H32-SHEET",
+      "name": "Aluminum 5052-H32 rolled sheet",
+      "provenance": "Hulamin 5052 Data Sheet (rolled products, one page). Minimum 0.2% offset yield per printed thickness band; typical modulus and density from the same document. Hulamin's document covers rolled products; this record applies it only to sheet stock, and a purchased piece needs a mill certificate that meets the cited minimum.",
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": 70.0,
+          "value_pa": 70000000000.0,
+          "typical_or_minimum": "typical",
+          "unit": "GPa",
+          "document_identity": "Hulamin, 5052 Data Sheet (rolled products)",
+          "url": "https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf",
+          "page_table_row": "Page 1, Physical Properties: Modulus of Elasticity = 70 GPa",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "5052-H32 sheet stock (Hulamin table covers rolled products)",
+          "source_applicability": "Typical modulus as printed. The row gives no test temperature or thickness range.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": 2680.0,
+          "value_g_cm3": 2.68,
+          "typical_or_minimum": "typical",
+          "unit": "kg/m^3",
+          "document_identity": "Hulamin, 5052 Data Sheet (rolled products)",
+          "url": "https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf",
+          "page_table_row": "Page 1, Physical Properties: Density = 2.68 g/cm3",
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "condition_or_form": "5052-H32 sheet stock (Hulamin table covers rolled products)",
+          "source_applicability": "Typical density as printed.",
+          "is_typical_for_product_form": true
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 160.0,
+          "value_pa": 160000000.0,
+          "typical_or_minimum": "minimum",
+          "unit": "MPa",
+          "document_identity": "Hulamin, 5052 Data Sheet (rolled products)",
+          "url": "https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf",
+          "page_table_row": "Page 1, Mechanical Properties: temper H32, Thickness 0.4 - 0.63 mm, YS Rp0.2 = 160 MPa",
+          "temperature_c": null,
+          "thickness_interval_mm": "[0.4, 0.63)",
+          "product_form": "sheet",
+          "condition_or_form": "5052-H32 sheet stock (Hulamin table covers rolled products)",
+          "source_applicability": "The note says single numbers are minimum values. Printed band 0.4 - 0.63 mm; the shared boundary is recorded as half-open so exactly one band applies.",
+          "is_typical_for_product_form": false
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 160.0,
+          "value_pa": 160000000.0,
+          "typical_or_minimum": "minimum",
+          "unit": "MPa",
+          "document_identity": "Hulamin, 5052 Data Sheet (rolled products)",
+          "url": "https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf",
+          "page_table_row": "Page 1, Mechanical Properties: temper H32, Thickness 0.63 - 1.2 mm, YS Rp0.2 = 160 MPa",
+          "temperature_c": null,
+          "thickness_interval_mm": "[0.63, 1.2)",
+          "product_form": "sheet",
+          "condition_or_form": "5052-H32 sheet stock (Hulamin table covers rolled products)",
+          "source_applicability": "The note says single numbers are minimum values. Printed band 0.63 - 1.2 mm; the shared boundary is recorded as half-open so exactly one band applies.",
+          "is_typical_for_product_form": false
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": 160.0,
+          "value_pa": 160000000.0,
+          "typical_or_minimum": "minimum",
+          "unit": "MPa",
+          "document_identity": "Hulamin, 5052 Data Sheet (rolled products)",
+          "url": "https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf",
+          "page_table_row": "Page 1, Mechanical Properties: temper H32, Thickness 1.2 - 6.3 mm, YS Rp0.2 = 160 MPa",
+          "temperature_c": null,
+          "thickness_interval_mm": "[1.2, 6.3]",
+          "product_form": "sheet",
+          "condition_or_form": "5052-H32 sheet stock (Hulamin table covers rolled products)",
+          "source_applicability": "The note says single numbers are minimum values. Printed band 1.2 - 6.3 mm, recorded as closed at both ends; above 6.3 mm this record provides no evidence.",
+          "is_typical_for_product_form": false
+        }
+      ]
     }
   ]
 }
