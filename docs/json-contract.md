@@ -2,6 +2,21 @@
 
 This document defines the input case format and the stable result envelope used by Metron Milestone 1. The contract is intentionally independent of any LLM or UI: a shell command reads a JSON file, writes JSON to stdout, and sets an exit code.
 
+This case document is also the cantilever exchange format: the versioned
+(`schema_version = "1.0"`) payload that the CLI, the `hephaistos.Metron` API and a future
+Hermes module exchange. It already carries the beam, constraints, stock options and
+material evidence references, so the API milestone did not change it.
+Compatibility rules:
+
+- `schema_version` is required and must be exactly `"1.0"`; anything else is rejected
+  with `unsupported_schema`.
+- The format is strict: unknown fields, unit-bearing strings and mixed units are rejected
+  rather than guessed at.
+- A breaking change requires a new `schema_version`, updated tests and a migration note;
+  existing case files remain valid for their declared version.
+- Result envelopes carry their own `schema_version` and `tool_version`; consumers must
+  check them before reading fields.
+
 ## 1. Input case
 
 A case file is one UTF-8 JSON object, with or without a byte-order mark, with this shape:
@@ -288,7 +303,19 @@ Error codes are stable strings such as `missing_field`, `unknown_field`, `wrong_
 
 ## 4. API surface
 
-The same calculation is available as ordinary Python functions:
+The public Python entry point is `hephaistos.Metron`:
+
+```python
+from hephaistos import Metron
+
+result = Metron.from_file(
+    "cases/support_arm_6061_t6_extrusion.json",
+    catalog="metron/data/materials_catalog.json",
+).report()
+```
+
+See [`python-api.md`](python-api.md) for catalog inputs, errors and the result fields a
+report can rely on. The same calculation is also available as ordinary Python functions:
 
 ```python
 from metron import load_case_file, evaluate_case, report_dict

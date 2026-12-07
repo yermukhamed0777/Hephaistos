@@ -5,11 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from pathlib import Path
 from typing import Sequence
 
 from ._version import __version__
 from .case import CaseValidationError, ValidationIssue, load_case_file
+from .catalog import load_catalog_file
 from .report import RESULT_SCHEMA_VERSION, report_dict
 from .solver import STATUS_FEASIBLE, NumericalRangeError, evaluate_case
 
@@ -117,14 +117,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     catalog = None
     if catalog_path is not None:
         try:
-            catalog = json.loads(Path(catalog_path).read_text(encoding="utf-8-sig"))
-            if not isinstance(catalog, dict) or not isinstance(catalog.get("materials"), list):
-                raise ValueError("Expected an object with a materials array.")
-            for record in catalog["materials"]:
-                if not isinstance(record, dict) or not isinstance(record.get("properties"), list):
-                    raise ValueError("Each material must have a properties array.")
-                if any(not isinstance(prop, dict) for prop in record["properties"]):
-                    raise ValueError("Each property must be an object.")
+            catalog = load_catalog_file(catalog_path)
         except (OSError, ValueError) as exc:
             _emit(
                 _invalid_payload(args.case_file, [ValidationIssue(

@@ -14,4 +14,7 @@ dependencies = []
 metron = "metron.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["metron*"]
+include = ["metron*", "hephaistos*"]
+
+[tool.setuptools.package-data]
+metron = ["data/*.json"]
