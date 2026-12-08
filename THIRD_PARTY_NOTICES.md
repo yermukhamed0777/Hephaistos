@@ -43,7 +43,7 @@ Each record, its values and where they were checked:
 | `AL-7075-T6` | E 71.7 GPa, density 2810 kg/m³, yield 503 MPa typical | VTECH 7075, page 2 |
 | `AL-5052-H32` | E 70 GPa, density 2680 kg/m³, yield 193 MPa typical | VTECH 5052, page 2 |
 | `AL-5052-H32-SHEET` | yield 160 MPa minimum in `[0.4, 0.63)`, `[0.63, 1.2)`, `[1.2, 6.3]` mm; E 70 GPa; density 2680 kg/m³ | Hulamin, page 1, H32 rows and Physical Properties |
-| `TEST-5052-H32` (test fixture) | yield 193 MPa typical, `(0, 3]` | VTECH 5052 |
+| `TEST-5052-H32` (test fixture) | yield 193 MPa typical (approximate VTECH value); the `(0, 3]` mm interval is synthetic, for boundary testing only | VTECH 5052, page 2, for the value; the interval is Hephaistos's test input, not from the datasheet |
 
 Included: numeric values, the value basis (minimum or typical), thickness
 intervals, product forms, document titles, and short descriptions of the table
@@ -93,9 +93,10 @@ The factual basis above is documented but has not been confirmed in writing by
 the sources. Two items need a decision before a public release:
 
 1. **Material catalog records** `AL-6061-T6`, `AL-6061-T6-EXTRUSION`,
-   `AL-7075-T6`, `AL-5052-H32`, `AL-5052-H32-SHEET`, `TEST-5052-H32`:
-   confirm the factual-data basis or obtain written permission. Otherwise
-   replace them with clearly labelled synthetic records.
+   `AL-7075-T6`, `AL-5052-H32`, `AL-5052-H32-SHEET`: confirm the factual-data
+   basis or obtain written permission. Otherwise replace them with clearly
+   labelled synthetic records. For `TEST-5052-H32` only the 193 MPa value is
+   third-party; its `(0, 3]` mm interval is already synthetic.
 2. **The five published readings and specimen dimensions** listed above:
    confirm the basis or obtain permission from the report's authors. Otherwise
    replace the comparison with a synthetic worked example; the reference case
