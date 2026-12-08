@@ -746,9 +746,36 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         case = load_case_file(ROOT / "cases" / "support_arm_6061_t6_10mm.json")
         evaluation = evaluate_case(case, catalog=self.catalog)
         self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
+        candidate = candidate_at(evaluation, 10.0)
+        self.assertEqual(candidate.rejection_codes, (EVIDENCE_REJECTION,))
+        self.assertIsNone(evaluation.selected)
+        # The numerical control is reported separately from the eligibility gap.
+        self.assertTrue(candidate.deflection_passes)
+        self.assertTrue(candidate.yield_passes)
+        self.assertEqual(candidate.governing_constraint, "yield_safety_factor")
+        self.assertGreater(candidate.yield_utilization, candidate.deflection_utilization)
+        # Legacy fields keep their previous values.
         self.assertEqual(
-            candidate_at(evaluation, 10.0).rejection_codes, (EVIDENCE_REJECTION,)
+            candidate.governing_property, "yield_safety_factor (extrapolated)"
         )
+        self.assertIsNotNone(candidate.yield_evidence)
+        self.assertTrue(candidate.yield_evidence.is_nominal)
+        self.assertEqual(candidate.yield_evidence.basis, "inline")
+
+    def test_extrusion_evidence_carries_source_url_and_locator(self) -> None:
+        evaluation = evaluate_case(self.case, catalog=self.catalog)
+        selected = evaluation.selected
+        self.assertIsNotNone(selected)
+        self.assertEqual(selected.governing_constraint, "tip_deflection")
+        evidence = selected.yield_evidence
+        self.assertIsNotNone(evidence)
+        self.assertEqual(evidence.value_pa, 240e6)
+        self.assertEqual(evidence.basis, "minimum")
+        self.assertTrue(evidence.applies)
+        self.assertIn("hydro.com", evidence.source_url)
+        self.assertIn("T6/T6511", evidence.source_location)
+        self.assertEqual(evidence.product_form, "extrusion")
+        self.assertEqual(evidence.thickness_interval_mm, "(0, 6.30]")
 
     def test_python_and_cli_agree(self) -> None:
         completed = subprocess.run(

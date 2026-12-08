@@ -100,6 +100,20 @@ print(result["selection"]["selected"]["mass_g_display"])         # 21.6
 `.select()` expose the solver objects. See [`docs/python-api.md`](docs/python-api.md) for
 errors and the result fields a report can rely on. The CLI remains `python -m metron`.
 
+### Markdown report
+
+Render a saved result envelope to Markdown:
+
+```powershell
+python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
+python -m metron.report_markdown result.json -o report.md
+```
+
+The output is deterministic, shows the inputs, limits, assumptions, every candidate with its
+governing constraint and the yield evidence actually used, and the selection or the reason
+none qualified. See [`docs/markdown-report.md`](docs/markdown-report.md) and the
+[worked example](docs/examples/support_arm_6061_t6_extrusion.report.md).
+
 ---
 
 ## The support-arm question
@@ -327,6 +341,7 @@ Hephaistos/
 ├── docs/
 │   ├── 6061-t6-extrusion-selection.md   # worked traceable selection
 │   ├── cantilever-workflow.md          # end-to-end entry point
+│   ├── markdown-report.md              # report command and behavior
 │   ├── python-api.md                   # API example and report fields
 │   ├── roadmap.md                      # dependency-ordered next milestones
 │   ├── json-contract.md

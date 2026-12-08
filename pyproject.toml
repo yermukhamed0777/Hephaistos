@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 metron = "metron.cli:main"
+metron-report = "metron.report_markdown:main"
 
 [tool.setuptools.packages.find]
 include = ["metron*", "hephaistos*"]
