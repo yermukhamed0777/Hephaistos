@@ -30,3 +30,47 @@ jobs:
 
       - name: CLI smoke test
         run: python -m metron cases/support_arm_reference.json > reference-result.json
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install build
+          python -m build
+
+      - name: Run the sdist's test suite
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdist"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/sdist"
+          cd "$RUNNER_TEMP"/sdist/hephaistos_metron-*
+          python -m unittest discover -s tests -t .
+
+      - name: Build a wheel from the extracted sdist
+        run: |
+          mkdir -p "$RUNNER_TEMP/from-sdist"
+          python -m build --wheel --outdir "$RUNNER_TEMP/from-sdist" "$RUNNER_TEMP"/sdist/hephaistos_metron-*
+
+      - name: Install the wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install "$RUNNER_TEMP"/from-sdist/*.whl
+
+      - name: Smoke-test outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/smoke_installed.py" "$GITHUB_WORKSPACE/cases/support_arm_6061_t6_extrusion.json"
+          "$RUNNER_TEMP/venv/bin/python" -m metron "$GITHUB_WORKSPACE/cases/support_arm_reference.json" > /dev/null
+          "$RUNNER_TEMP/venv/bin/python" -m metron.report_markdown result.json -o report-cli.md
+          grep -q "Governing constraint (numerical)" report-cli.md
+          echo "CLI and report command OK"

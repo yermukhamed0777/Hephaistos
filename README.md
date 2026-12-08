@@ -24,10 +24,9 @@ measurement comparison and the bench repeat that is awaiting equipment.
 
 Supported Python: **3.10 or newer**. There are no runtime dependencies and no install step is required for a fresh checkout.
 
-Run these commands in **one PowerShell tab and stay in that tab**. The working directory is the repository root.
+Run these commands in **one PowerShell tab and stay in that tab**, from the repository root.
 
 ```powershell
-Set-Location 'C:\Users\erm1h\Documents\Projects\Hephaistos'
 python --version
 python -m metron .\cases\support_arm_reference.json
 ```
@@ -374,6 +373,14 @@ Hephaistos/
 ├── pyproject.toml
 └── README.md
 ```
+
+## License
+
+Hephaistos's original code, documentation and generated outputs are released
+under the MIT license; see [LICENSE](LICENSE). Third-party material - material
+property data, published measurements and tool-generated files - is
+inventoried in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and is not
+relicensed by Hephaistos.
 
 ## Next milestone
 

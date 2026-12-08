@@ -457,3 +457,75 @@ and directory it created. FreeCAD 1.1.4 checks on 2026-12-08:
 
 `python -m unittest tests.test_cad_export -v` under FreeCAD's Python ran **10 tests, OK**.
 Under the system Python it runs 5 and skips 5 geometry-dependent tests.
+
+## First-release licensing and packaging
+
+**Recorded:** 2026-12-08 (Asia/Shanghai)
+**Base:** `origin/main` at `f8ec543` (PR #9 merged), branch `codex/release-blockers`
+**Environment:** Windows, PowerShell, Python 3.14.6; setuptools 84.2.1 in the build environment
+
+### License
+
+The maintainer chose **MIT**. `LICENSE` was added with `Copyright (c) 2026 Hephaistos
+contributors`, and the package metadata now declares `License-Expression: MIT` with
+`License-File: LICENSE` and `License-File: THIRD_PARTY_NOTICES.md`.
+
+### Third-party inventory
+
+`THIRD_PARTY_NOTICES.md` records each class with its source and basis:
+
+- material property values and short source identifiers from VTECH, Hydro and Hulamin
+  datasheets in the catalog and docs (facts, attributed; no datasheet text beyond short
+  identifiers; no PDFs are bundled);
+- the published cantilever dimensions and five dial readings from Peng et al. (2013) in
+  the comparison doc, script and plot (facts, attributed; the analysis is ours);
+- tool-generated files (FreeCAD `.FCStd`, CalculiX CSV, matplotlib SVG/PNG), whose tools
+  are not distributed.
+
+The catalog values were reviewed separately from the descriptive wording, which is
+Hephaistos's own. Remaining maintainer decision: confirm this factual-data basis or obtain
+written permission from the sources.
+
+### Sdist and CI
+
+`MANIFEST.in` now ships `cases/`, `docs/`, `benchmarks/` and `tests/__init__.py` in the
+sdist. A `Package` job in CI builds both artifacts, runs the sdist's test suite, builds a
+wheel from the extracted sdist, installs it into a clean virtual environment and
+smoke-tests the API, packaged catalog, CLI and report command outside the checkout.
+
+### Observed results
+
+| Check | Result |
+| --- | --- |
+| Checkout suite | `Ran 130 tests`, `OK (skipped=5)` |
+| Artifacts | wheel 43,216 B; sdist 174,525 B |
+| Wheel contents | packages, both catalog JSONs, `dist-info/licenses/LICENSE`, `dist-info/licenses/THIRD_PARTY_NOTICES.md` |
+| Sdist contents | includes `cases/`, `docs/`, `benchmarks/`, `LICENSE`, `MANIFEST.in`, `THIRD_PARTY_NOTICES.md` |
+| Sdist test suite | `Ran 130 tests`, `OK (skipped=5)` |
+| Wheel built from the extracted sdist | built successfully |
+| Installed smoke (`scripts/smoke_installed.py`) | API, packaged catalog and Markdown report OK (`AL-6061-T6-EXTRUSION` at 4 mm) |
+| Installed CLI | `feasible 4 21.6` |
+| Installed report command | exit 0, governing constraint rendered |
+
+The FreeCAD export remains interpreter-dependent and is unchanged: geometry tests run
+under FreeCAD's Python and skip elsewhere.
+
+### Source and artifact re-check (final release pass)
+
+Every value in the catalog and the published comparison was checked against the linked
+documents retrieved on 2026-12-08:
+
+| Document | Recorded values that match |
+| --- | --- |
+| VTECH 6061 (`TDS-AL-6061-T6-B221`) | 69 GPa, 2.70 g/cm³, ~276 MPa |
+| VTECH 5052 (`TDS-AL-5052-H32-B209`) | 70 GPa, 2.68 g/cm³, ~193 MPa |
+| VTECH 7075 (`TDS-AL-7075-T6-QQA250`) | 71.7 GPa, 2.81 g/cm³, ~503 MPa |
+| Hydro *Alloy 6061* | 240 MPa minimum, T6/T6511 up thru 6.30 mm, extrusion |
+| Hulamin *5052 Data Sheet* | 160 MPa minimum in three bands, 70 GPa, 2.68 g/cm³ |
+| *The Deflection of Beams* Tables 7-8 | E 69 GPa, 18.99 × 3.08 mm, 200 mm, 3.48 mm baseline, loads 0.98-4.90 N, readings 4.34-7.69 mm |
+
+`THIRD_PARTY_NOTICES.md` now states, per class, whether it ships in the wheel, the sdist or
+neither, and gives the basis for retaining the catalog records and the five readings. The
+generated sdist files are listed with the tool that wrote each one; none of those tools is
+bundled. The catalog records and the five readings are explicitly flagged for maintainer
+confirmation of the factual-data basis (or replacement with synthetic fixtures).

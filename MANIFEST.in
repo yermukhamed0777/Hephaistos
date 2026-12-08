@@ -1,0 +1,5 @@
+# The sdist ships a runnable test suite, so include the fixtures it reads.
+graft cases
+graft docs
+graft benchmarks
+include tests/__init__.py
