@@ -8,9 +8,15 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-REFERENCE_CASE = Path(__file__).resolve().parents[2] / "cases/support_arm_reference.json"
+from hephaistos.cad import build_arm_document
+
+REFERENCE_CASE = ROOT / "cases/support_arm_reference.json"
 THICKNESS_MM = 4.0
 POISSON_RATIO = 0.33
 MESHES = ((20, 4, 2), (40, 8, 4), (80, 16, 8))
@@ -18,18 +24,10 @@ MESHES = ((20, 4, 2), (40, 8, 4), (80, 16, 8))
 
 def save_cad(output, length, width):
     import FreeCAD
-    import Part  # Registers the Part::Box document type.
 
-    document = FreeCAD.newDocument("MetronCantilever")
-    arm = document.addObject("Part::Box", "Arm")
-    arm.Label = "Support arm (4 mm reference)"
-    arm.Length = length
-    arm.Width = width
-    arm.Height = THICKNESS_MM
-    document.recompute()
-    expected_volume = length * width * THICKNESS_MM
-    if not arm.Shape.isValid() or not math.isclose(arm.Shape.Volume, expected_volume):
-        raise RuntimeError("FreeCAD did not produce the expected solid.")
+    document, _ = build_arm_document(
+        length, width, THICKNESS_MM, label="Support arm (4 mm reference)"
+    )
     document.saveAs(str(output / "reference-arm.FCStd"))
     FreeCAD.closeDocument(document.Name)
 

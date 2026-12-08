@@ -407,3 +407,53 @@ The worked example was regenerated from the renderer.
 `python -m unittest discover -s tests -t .` ran **120 tests**, `OK`, exit code 0
 (105 before this branch; 15 new). `git diff --check` exits 0. The five CLI smoke cases
 keep their previous exit codes and selections.
+
+## FreeCAD geometry and STEP export
+
+**Recorded:** 2026-12-08 (Asia/Shanghai)
+**Base:** `origin/main` at `cefba66` (PR #8 merged), branch `codex/freecad-step-export`
+**Environment:** Windows, PowerShell, Python 3.14.6, FreeCAD 1.1.4, CalculiX 2.22
+
+### Command
+
+```powershell
+& "$freecadBin\python.exe" -B -m hephaistos.cad .\cases\support_arm_reference.json --output .\cad-output
+```
+
+`--catalog` is passed through to the same Metron catalog contract. Selection happens
+before FreeCAD is imported or any file is created.
+
+### Observed results (FreeCAD 1.1.4)
+
+| Check | Result |
+| --- | --- |
+| Reference `.FCStd` | 1 solid, valid, bounding box 100 × 20 × 4 mm, volume 8000 mm³ |
+| `Height` edited to 5 mm and recomputed | Volume 10000 mm³, z extent 5 mm |
+| STEP reimport | 1 solid, valid, bounding box 100 × 20 × 4 mm, volume 8000 mm³ |
+| Withheld 10 mm 6061-T6 | Exit 1, `lacks_applicable_evidence`, output directory not created |
+| Catalog-backed case without `--catalog` | `CaseValidationError`, `catalog_required` |
+
+### Tests
+
+`python -m unittest tests.test_cad_export -v` under FreeCAD's Python ran **6 tests, OK**
+(geometry tests executed). Under the system Python without FreeCAD it runs 3 tests and
+skips the 3 geometry tests, and the full suite remains `OK`. The refactored
+`benchmarks/cantilever/run.py` still reproduces its recorded mesh study exactly
+(0.4343294 / 0.4366351 / 0.4378135 mm, 10 N reaction).
+
+### Re-export data-loss fix
+
+`export_case` previously overwrote existing targets and its failure handler deleted them.
+It now refuses to write if either target exists, and a failed run removes only the files
+and directory it created. FreeCAD 1.1.4 checks on 2026-12-08:
+
+| Check | Result |
+| --- | --- |
+| Re-export over an existing pair | `FileExistsError`; both files byte-for-byte unchanged |
+| Forced STEP write failure on a fresh path | No partial output; created directory removed |
+| STEP round trip | 1 valid solid, 100 × 20 × 4 mm, volume 8000 mm³ |
+| Withheld 10 mm, fresh path | Exit 1, `lacks_applicable_evidence`, directory not created |
+| Withheld 10 mm, existing directory | Exit 1; only the pre-existing file remains |
+
+`python -m unittest tests.test_cad_export -v` under FreeCAD's Python ran **10 tests, OK**.
+Under the system Python it runs 5 and skips 5 geometry-dependent tests.
