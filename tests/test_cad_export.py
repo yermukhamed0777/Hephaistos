@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
+from unittest import mock
 
 from hephaistos.cad import (
     NoSelectionError,
@@ -62,6 +63,39 @@ class NoExportTests(unittest.TestCase):
                     EXTRUSION_CASE, output_dir=Path(directory) / "cad"
                 )
             self.assertEqual(context.exception.issues[0].code, "catalog_required")
+
+    def test_existing_targets_are_refused_and_left_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "cad"
+            output.mkdir()
+            fcstd = output / "support-arm-reference.FCStd"
+            step = output / "support-arm-reference.step"
+            fcstd.write_bytes(b"existing fcstd")
+            step.write_bytes(b"existing step")
+
+            with self.assertRaises(FileExistsError):
+                export_case(REFERENCE_CASE, output_dir=output)
+            self.assertEqual(fcstd.read_bytes(), b"existing fcstd")
+            self.assertEqual(step.read_bytes(), b"existing step")
+
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                code = main([str(REFERENCE_CASE), "--output", str(output)])
+            self.assertEqual(code, 2)
+            self.assertIn("Refusing to overwrite", stderr.getvalue())
+            self.assertEqual(fcstd.read_bytes(), b"existing fcstd")
+            self.assertEqual(step.read_bytes(), b"existing step")
+
+    def test_withheld_case_leaves_an_existing_directory_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "cad"
+            output.mkdir()
+            sentinel = output / "keep.txt"
+            sentinel.write_text("keep", encoding="utf-8")
+            with self.assertRaises(NoSelectionError):
+                export_case(WITHHELD_CASE, catalog=CATALOG, output_dir=output)
+            self.assertEqual([path.name for path in output.iterdir()], ["keep.txt"])
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
 
 
 @unittest.skipUnless(freecad_available(), "FreeCAD is not importable in this interpreter")
@@ -121,6 +155,34 @@ class FreeCadExportTests(unittest.TestCase):
             self.assertAlmostEqual(arm.Shape.BoundBox.ZLength, 5.0, places=6)
         finally:
             FreeCAD.closeDocument(document.Name)
+
+    def test_reexport_never_overwrites_existing_files(self) -> None:
+        fcstd_path, step_path = export_case(self.CASE, output_dir=self.output)
+        before = {path: path.read_bytes() for path in (fcstd_path, step_path)}
+        self.assertTrue(all(before.values()))
+
+        with self.assertRaises(FileExistsError):
+            export_case(self.CASE, output_dir=self.output)
+        for path, data in before.items():
+            self.assertEqual(path.read_bytes(), data)
+
+        # One existing target is enough to refuse the whole export.
+        step_path.unlink()
+        fcstd_data = fcstd_path.read_bytes()
+        with self.assertRaises(FileExistsError):
+            export_case(self.CASE, output_dir=self.output)
+        self.assertEqual(fcstd_path.read_bytes(), fcstd_data)
+        self.assertFalse(step_path.exists())
+
+    def test_failed_step_export_leaves_no_partial_output(self) -> None:
+        def failing_step(arm, path) -> None:
+            Path(path).write_text("partial step", encoding="utf-8")
+            raise RuntimeError("forced STEP failure")
+
+        with mock.patch("hephaistos.cad.export_step", side_effect=failing_step):
+            with self.assertRaises(RuntimeError):
+                export_case(self.CASE, output_dir=self.output)
+        self.assertFalse(self.output.exists())
 
     def test_exported_dimensions_follow_the_case(self) -> None:
         import FreeCAD

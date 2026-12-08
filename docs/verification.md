@@ -440,3 +440,20 @@ before FreeCAD is imported or any file is created.
 skips the 3 geometry tests, and the full suite remains `OK`. The refactored
 `benchmarks/cantilever/run.py` still reproduces its recorded mesh study exactly
 (0.4343294 / 0.4366351 / 0.4378135 mm, 10 N reaction).
+
+### Re-export data-loss fix
+
+`export_case` previously overwrote existing targets and its failure handler deleted them.
+It now refuses to write if either target exists, and a failed run removes only the files
+and directory it created. FreeCAD 1.1.4 checks on 2026-12-08:
+
+| Check | Result |
+| --- | --- |
+| Re-export over an existing pair | `FileExistsError`; both files byte-for-byte unchanged |
+| Forced STEP write failure on a fresh path | No partial output; created directory removed |
+| STEP round trip | 1 valid solid, 100 × 20 × 4 mm, volume 8000 mm³ |
+| Withheld 10 mm, fresh path | Exit 1, `lacks_applicable_evidence`, directory not created |
+| Withheld 10 mm, existing directory | Exit 1; only the pre-existing file remains |
+
+`python -m unittest tests.test_cad_export -v` under FreeCAD's Python ran **10 tests, OK**.
+Under the system Python it runs 5 and skips 5 geometry-dependent tests.

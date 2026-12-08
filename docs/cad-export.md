@@ -47,7 +47,11 @@ interpreter where FreeCAD can be imported.
 |---:|---|
 | `0` | Both files written. |
 | `1` | No candidate qualified. A clear error is printed and neither file is created. |
-| `2` | Invalid case or catalog, or FreeCAD is not available in this interpreter. |
+| `2` | Invalid case or catalog, FreeCAD is not available in this interpreter, or a target file already exists. |
+
+Existing `<case_id>.FCStd` or `<case_id>.step` files are never overwritten: the command
+refuses before writing anything. If an export fails partway, it removes only the files and
+directory it created in that run; pre-existing files are untouched.
 
 ## Geometry
 
@@ -70,7 +74,9 @@ FreeCAD 1.1.4, CalculiX 2.22, 2026-12-08:
 | Reference case `.FCStd` | 1 valid solid, bounding box 100 × 20 × 4 mm, volume 8000 mm³ |
 | Edit thickness to 5 mm and recompute | Volume 10000 mm³, z extent 5 mm |
 | STEP reimport | 1 valid solid, bounding box 100 × 20 × 4 mm, volume 8000 mm³ |
-| Withheld 10 mm 6061-T6 case | Exit `1`, `lacks_applicable_evidence`, output directory not created |
+| Re-export over an existing pair | `FileExistsError`, both files byte-for-byte unchanged |
+| Forced STEP write failure | No partial `.step` or `.FCStd` remains; the created directory is removed |
+| Withheld 10 mm 6061-T6 case | Exit `1`, `lacks_applicable_evidence`, no directory created; an existing directory is unchanged |
 | Catalog-backed case without `--catalog` | Exit `2`, `catalog_required` |
 
 `tests/test_cad_export.py` automates these checks. The FreeCAD geometry tests skip when

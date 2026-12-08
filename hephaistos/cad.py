@@ -55,16 +55,19 @@ def build_arm_document(
     """
     FreeCAD, _ = _freecad()
     document = FreeCAD.newDocument("MetronCantilever")
-    arm = document.addObject("Part::Box", "Arm")
-    arm.Label = label
-    arm.Length = length_mm
-    arm.Width = width_mm
-    arm.Height = thickness_mm
-    document.recompute()
-    expected_volume = length_mm * width_mm * thickness_mm
-    if not arm.Shape.isValid() or not math.isclose(arm.Shape.Volume, expected_volume):
+    try:
+        arm = document.addObject("Part::Box", "Arm")
+        arm.Label = label
+        arm.Length = length_mm
+        arm.Width = width_mm
+        arm.Height = thickness_mm
+        document.recompute()
+        expected_volume = length_mm * width_mm * thickness_mm
+        if not arm.Shape.isValid() or not math.isclose(arm.Shape.Volume, expected_volume):
+            raise RuntimeError("FreeCAD did not produce the expected solid.")
+    except Exception:
         FreeCAD.closeDocument(document.Name)
-        raise RuntimeError("FreeCAD did not produce the expected solid.")
+        raise
     return document, arm
 
 
@@ -97,7 +100,9 @@ def export_case(
 
     Selection happens before FreeCAD is imported or any file is created, so a
     case with no qualifying candidate raises :class:`NoSelectionError` and
-    leaves the output directory untouched.
+    leaves the output directory untouched. Existing target files are never
+    overwritten: :class:`FileExistsError` is raised before anything is written.
+    A failed export removes only the files and directory it created.
     """
     metron = Metron.from_file(case_path, catalog=catalog)
     evaluation = metron.evaluate()
@@ -113,29 +118,49 @@ def export_case(
             f"nothing was exported. Rejections: {', '.join(sorted(set(failed))) or 'none'}."
         )
 
-    FreeCAD, _ = _freecad()
     output = Path(output_dir)
-    output.mkdir(parents=True, exist_ok=True)
     stem = _safe_name(metron.case.case_id)
     fcstd_path = output / f"{stem}.FCStd"
     step_path = output / f"{stem}.step"
+    targets = (fcstd_path, step_path)
+
+    existing = [path for path in targets if path.exists()]
+    if existing:
+        raise FileExistsError(
+            "Refusing to overwrite existing export file(s): "
+            + ", ".join(str(path) for path in existing)
+            + ". Remove them or choose another --output directory."
+        )
+
+    FreeCAD, _ = _freecad()
+    created_directory = not output.exists()
+    output.mkdir(parents=True, exist_ok=True)
 
     thickness_mm = selected.thickness_m * 1000
-    document, arm = build_arm_document(
-        metron.case.beam.length_m * 1000,
-        metron.case.beam.width_m * 1000,
-        thickness_mm,
-        label=f"{selected.material.material_id} {thickness_mm:g} mm",
-    )
+    document = None
     try:
+        document, arm = build_arm_document(
+            metron.case.beam.length_m * 1000,
+            metron.case.beam.width_m * 1000,
+            thickness_mm,
+            label=f"{selected.material.material_id} {thickness_mm:g} mm",
+        )
         document.saveAs(str(fcstd_path))
         export_step(arm, step_path)
     except Exception:
-        for path in (fcstd_path, step_path):
+        # Neither target existed before this run, so anything at these paths
+        # now was created by this run and is safe to remove.
+        for path in targets:
             path.unlink(missing_ok=True)
+        if created_directory:
+            try:
+                output.rmdir()
+            except OSError:
+                pass
         raise
     finally:
-        FreeCAD.closeDocument(document.Name)
+        if document is not None:
+            FreeCAD.closeDocument(document.Name)
     return fcstd_path, step_path
 
 
@@ -173,6 +198,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except NoSelectionError as exc:
         print(f"metron-export: {exc}", file=sys.stderr)
         return 1
+    except FileExistsError as exc:
+        print(f"metron-export: {exc}", file=sys.stderr)
+        return 2
     except (CadUnavailableError, RuntimeError) as exc:
         print(f"metron-export: {exc}", file=sys.stderr)
         return 2
