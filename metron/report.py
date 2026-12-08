@@ -160,6 +160,8 @@ def _yield_evidence_dict(evidence: YieldEvidence | None) -> dict[str, object] | 
         "applies": evidence.applies,
         "catalog_id": evidence.catalog_id,
         "document_identity": evidence.document_identity,
+        "source_url": evidence.source_url,
+        "source_location": evidence.source_location,
         "source_note": evidence.source_note,
         "product_form": evidence.product_form,
         "thickness_interval_mm": evidence.thickness_interval_mm,
@@ -208,6 +210,9 @@ def _candidate_dict(candidate: CandidateResult, case: Case) -> dict[str, object]
         "uses_typical": candidate.uses_typical,
         "reference_note": candidate.reference_note,
         "yield_evidence": _yield_evidence_dict(candidate.yield_evidence),
+        "governing_constraint": candidate.governing_constraint,
+        "deflection_utilization": candidate.deflection_utilization,
+        "yield_utilization": candidate.yield_utilization,
     }
 
 

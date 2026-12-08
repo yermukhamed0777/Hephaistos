@@ -221,17 +221,32 @@ def _render_candidate(
             (yield_label,
              f"minimum {_fmt(strength.get('minimum'))}: "
              f"{'pass' if strength.get('passes') else '**fail**'}"),
-            ("Eligibility", (
-                "no applicable yield evidence: "
-                f"{_code('lacks_applicable_evidence')}"
-                if "lacks_applicable_evidence" in [
-                    reason.get("code") for reason in candidate.get("rejection_reasons") or []
-                ] else "eligible"
-            )),
         ),
     ))
 
-    lines += ["", f"**Governing constraint:** {_governing(candidate.get('governing_property'))}", ""]
+    governing = candidate.get("governing_constraint") or candidate.get("governing_property")
+    lines += ["", f"**Governing constraint (numerical):** {_governing(governing)}", ""]
+    deflection_utilization = candidate.get("deflection_utilization")
+    yield_utilization = candidate.get("yield_utilization")
+    if isinstance(deflection_utilization, (int, float)) and isinstance(
+        yield_utilization, (int, float)
+    ):
+        lines += [
+            "Utilization under the values used: tip deflection "
+            f"{_fmt(deflection_utilization)} of its limit, yield safety "
+            f"{_fmt(yield_utilization)} of its minimum. The larger fraction governs.",
+            "",
+        ]
+
+    rejection_codes = [reason.get("code") for reason in candidate.get("rejection_reasons") or []]
+    if "lacks_applicable_evidence" in rejection_codes:
+        eligibility = (
+            f"no applicable yield record ({_code('lacks_applicable_evidence')}); "
+            "the numerical yield check uses a nominal value"
+        )
+    else:
+        eligibility = "eligible"
+    lines += [f"**Yield-evidence eligibility:** {eligibility}", ""]
 
     lines.append("**Yield evidence**")
     lines.append("")
@@ -246,6 +261,10 @@ def _render_candidate(
             rows.append(("Catalog record", _code(evidence.get("catalog_id"))))
         if evidence.get("document_identity"):
             rows.append(("Source", _text(evidence.get("document_identity"))))
+        if evidence.get("source_url"):
+            rows.append(("Source URL", _text(evidence.get("source_url"))))
+        if evidence.get("source_location"):
+            rows.append(("Source location", _text(evidence.get("source_location"))))
         if evidence.get("source_note"):
             rows.append(("Applicable note", _text(evidence.get("source_note"))))
         if evidence.get("product_form"):
@@ -310,7 +329,8 @@ def _render_candidates(result: Mapping[str, Any]) -> list[str]:
                 f"{_text(candidate.get('mass_g_display'))} g",
                 f"{_text(candidate.get('tip_deflection_mm_display'))} mm",
                 _text(candidate.get("yield_safety_factor_display")),
-                _code(candidate.get("governing_property")) if candidate.get("governing_property")
+                _code(candidate.get("governing_constraint") or candidate.get("governing_property"))
+                if (candidate.get("governing_constraint") or candidate.get("governing_property"))
                 else "not recorded",
                 _evidence_label(candidate.get("yield_evidence")),
                 _decision(candidate, selected),

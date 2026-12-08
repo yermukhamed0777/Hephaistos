@@ -261,12 +261,24 @@ Every candidate, feasible or rejected, includes:
 | `from_catalog` | Whether a catalog record supplied the value. |
 | `applies` | Whether that record applies to this stock. |
 | `catalog_id` | Referenced catalog record, if any. |
-| `document_identity`, `source_note` | Source of an applicable record. |
+| `document_identity`, `source_url`, `source_location`, `source_note` | Source, URL and page/table/row locator of an applicable record. |
 | `product_form`, `thickness_interval_mm` | Stock conditions the record covers. |
 | `missing`, `reason` | Stable code and explanation when `applies` is false. |
 | `nominal` | True when a catalog-backed case fell back to its inline value. |
 
-This is an additive field: `schema_version` stays `"1.0"` and existing fields are unchanged.
+Each candidate also reports the numerical control separately from evidence eligibility:
+
+| Field | Meaning |
+|---|---|
+| `governing_constraint` | `tip_deflection` or `yield_safety_factor`: the check using the larger fraction of its limit under the values used. |
+| `deflection_utilization` | Tip deflection divided by its limit. |
+| `yield_utilization` | Minimum safety factor divided by the achieved safety factor. |
+
+`governing_property` keeps its previous descriptive value (for example
+`yield_safety_factor (extrapolated)`) for compatibility; `governing_constraint` is the numerical
+control and does not imply that the yield evidence is eligible.
+
+These are additive fields: `schema_version` stays `"1.0"` and existing fields are unchanged.
 
 Stable rejection codes:
 

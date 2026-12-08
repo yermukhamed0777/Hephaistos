@@ -384,8 +384,26 @@ and a test keeps it equal to a fresh render.
 | 5052-H32 sheet | 0 | feasible, 4.7625 mm, 25.527 g |
 | 6061-T6 10 mm | 1 | no feasible candidate, `lacks_applicable_evidence` |
 
+### Review fixes
+
+Two review findings were addressed on the same branch:
+
+1. **Numerical control separated from eligibility.** Each candidate now reports
+   `governing_constraint` (`tip_deflection` or `yield_safety_factor`, the check using the
+   larger fraction of its limit), `deflection_utilization` and `yield_utilization`.
+   `governing_property` keeps its legacy value. For the withheld 10 mm 6061-T6 case the
+   numerical control is `yield_safety_factor` (utilization 0.0217 versus 0.0145 for
+   deflection), the inline 276 MPa value is labelled nominal, and
+   `lacks_applicable_evidence` is reported separately. The case still selects nothing.
+2. **Source URL and locator in the evidence.** `yield_evidence` now carries `source_url`
+   and `source_location` from the exact catalog record the solver resolved. The report
+   renders both. The extrusion case still shows `tip_deflection` as governing while
+   citing the applicable 240 MPa minimum, its Hydro URL and the page 2 T6/T6511 row.
+
+The worked example was regenerated from the renderer.
+
 ### Tests
 
-`python -m unittest discover -s tests -t .` ran **118 tests**, `OK`, exit code 0
-(105 before this branch; 13 new in `tests/test_report_markdown.py`). `git diff --check`
-exits 0.
+`python -m unittest discover -s tests -t .` ran **120 tests**, `OK`, exit code 0
+(105 before this branch; 15 new). `git diff --check` exits 0. The five CLI smoke cases
+keep their previous exit codes and selections.

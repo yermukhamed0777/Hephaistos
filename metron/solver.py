@@ -123,6 +123,8 @@ class YieldEvidence:
     applies: bool
     catalog_id: str | None = None
     document_identity: str | None = None
+    source_url: str | None = None
+    source_location: str | None = None
     source_note: str | None = None
     product_form: str | None = None
     thickness_interval_mm: str | None = None
@@ -205,6 +207,8 @@ def _resolve_yield_from_catalog(
 
     if len(applicable) == 1:
         prop = applicable[0]
+        url = prop.get("url")
+        location = prop.get("page_table_row")
         return YieldEvidence(
             value_pa=prop["value_mpa"] * 1e6,
             basis=prop["typical_or_minimum"],
@@ -212,6 +216,10 @@ def _resolve_yield_from_catalog(
             applies=True,
             catalog_id=material.catalog_id,
             document_identity=prop.get("document_identity"),
+            source_url=url if isinstance(url, str) and url.strip() else None,
+            source_location=(
+                location if isinstance(location, str) and location.strip() else None
+            ),
             source_note=prop.get("source_applicability"),
             product_form=prop.get("product_form"),
             thickness_interval_mm=prop.get("thickness_interval_mm"),
@@ -367,6 +375,10 @@ class CandidateResult:
     uses_typical: bool
     reference_note: str | None
     yield_evidence: YieldEvidence | None = None
+    # Numerical control under the values used, independent of evidence eligibility.
+    governing_constraint: str | None = None
+    deflection_utilization: float | None = None
+    yield_utilization: float | None = None
 
     @property
     def meets_all_constraints(self) -> bool:
@@ -491,6 +503,15 @@ def evaluate_case(
 
             deflection_passes = deflection <= limits.max_tip_deflection_m
             yield_passes = safety >= limits.min_yield_safety_factor
+            # Numerical control is the check with the larger fraction of its
+            # limit used. It is independent of yield-evidence eligibility.
+            deflection_utilization = deflection / limits.max_tip_deflection_m
+            yield_utilization = limits.min_yield_safety_factor / safety
+            governing_constraint = (
+                "tip_deflection"
+                if deflection_utilization >= yield_utilization
+                else "yield_safety_factor"
+            )
 
             # Determine outcome category and governing property/source
             outcome_category: str
@@ -509,7 +530,7 @@ def evaluate_case(
             elif has_catalog_ref and interval_applies and source_note is not None:
                 # Passes and uses catalog-referenced data within applicability
                 outcome_category = "passes under the stated assumptions"
-                if deflection / limits.max_tip_deflection_m >= limits.min_yield_safety_factor / safety:
+                if governing_constraint == "tip_deflection":
                     governing_property = "tip_deflection"
                 else:
                     governing_property = "yield_safety_factor (from catalog)"
@@ -530,10 +551,7 @@ def evaluate_case(
             else:
                 outcome_category = "passes under the stated assumptions"
                 # Both limits pass: report which one has the smaller margin.
-                if deflection / limits.max_tip_deflection_m >= limits.min_yield_safety_factor / safety:
-                    governing_property = "tip_deflection"
-                else:
-                    governing_property = "yield_safety_factor"
+                governing_property = governing_constraint
 
             rejection_codes: list[str] = []
             if not deflection_passes:
@@ -587,6 +605,9 @@ def evaluate_case(
                     uses_typical=uses_typical,
                     reference_note=reference_note,
                     yield_evidence=yield_evidence,
+                    governing_constraint=governing_constraint,
+                    deflection_utilization=deflection_utilization,
+                    yield_utilization=yield_utilization,
                 )
             )
 

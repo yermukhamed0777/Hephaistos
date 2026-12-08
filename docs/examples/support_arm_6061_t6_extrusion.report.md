@@ -71,9 +71,12 @@ Provenance:
 | Deflection check | limit 0.5 mm: **fail** |
 | Yield safety factor | 7.2 |
 | Yield check | minimum 2: pass |
-| Eligibility | eligible |
 
-**Governing constraint:** tip deflection (`tip_deflection`)
+**Governing constraint (numerical):** tip deflection (`tip_deflection`)
+
+Utilization under the values used: tip deflection 2.14707 of its limit, yield safety 0.277778 of its minimum. The larger fraction governs.
+
+**Yield-evidence eligibility:** eligible
 
 **Yield evidence**
 
@@ -85,6 +88,8 @@ Provenance:
 | Evidence applies | yes |
 | Catalog record | `AL-6061-T6-EXTRUSION` |
 | Source | Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019) |
+| Source URL | https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf |
+| Source location | Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa) |
 | Applicable note | Hydro's T6/T6511 row gives a 35.0 ksi (240 MPa) minimum 0.2% offset yield at Wall Thickness 'up thru 6.30 mm'. Hydro also lists 240 MPa for '>6.30 mm', but this record deliberately claims only the thin band. Rolled plate and thicker stock need separate applicable evidence. |
 | Product form | extrusion |
 | Thickness interval | (0, 6.30] mm |
@@ -105,9 +110,12 @@ Provenance:
 | Deflection check | limit 0.5 mm: pass |
 | Yield safety factor | 12.8 |
 | Yield check | minimum 2: pass |
-| Eligibility | eligible |
 
-**Governing constraint:** tip deflection (`tip_deflection`)
+**Governing constraint (numerical):** tip deflection (`tip_deflection`)
+
+Utilization under the values used: tip deflection 0.905797 of its limit, yield safety 0.15625 of its minimum. The larger fraction governs.
+
+**Yield-evidence eligibility:** eligible
 
 **Yield evidence**
 
@@ -119,6 +127,8 @@ Provenance:
 | Evidence applies | yes |
 | Catalog record | `AL-6061-T6-EXTRUSION` |
 | Source | Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019) |
+| Source URL | https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf |
+| Source location | Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa) |
 | Applicable note | Hydro's T6/T6511 row gives a 35.0 ksi (240 MPa) minimum 0.2% offset yield at Wall Thickness 'up thru 6.30 mm'. Hydro also lists 240 MPa for '>6.30 mm', but this record deliberately claims only the thin band. Rolled plate and thicker stock need separate applicable evidence. |
 | Product form | extrusion |
 | Thickness interval | (0, 6.30] mm |
@@ -135,9 +145,12 @@ Provenance:
 | Deflection check | limit 0.5 mm: pass |
 | Yield safety factor | 20 |
 | Yield check | minimum 2: pass |
-| Eligibility | eligible |
 
-**Governing constraint:** tip deflection (`tip_deflection`)
+**Governing constraint (numerical):** tip deflection (`tip_deflection`)
+
+Utilization under the values used: tip deflection 0.463768 of its limit, yield safety 0.1 of its minimum. The larger fraction governs.
+
+**Yield-evidence eligibility:** eligible
 
 **Yield evidence**
 
@@ -149,6 +162,8 @@ Provenance:
 | Evidence applies | yes |
 | Catalog record | `AL-6061-T6-EXTRUSION` |
 | Source | Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019) |
+| Source URL | https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf |
+| Source location | Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa) |
 | Applicable note | Hydro's T6/T6511 row gives a 35.0 ksi (240 MPa) minimum 0.2% offset yield at Wall Thickness 'up thru 6.30 mm'. Hydro also lists 240 MPa for '>6.30 mm', but this record deliberately claims only the thin band. Rolled plate and thicker stock need separate applicable evidence. |
 | Product form | extrusion |
 | Thickness interval | (0, 6.30] mm |

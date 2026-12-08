@@ -81,14 +81,33 @@ class DeterminismTests(unittest.TestCase):
 class AcceptanceCaseTests(unittest.TestCase):
     def test_deflection_governs_with_sourced_minimum_yield(self) -> None:
         markdown = render_markdown(report_for(EXTRUSION_CASE, CATALOG))
-        self.assertIn("**Governing constraint:** tip deflection (`tip_deflection`)", markdown)
+        self.assertIn(
+            "**Governing constraint (numerical):** tip deflection (`tip_deflection`)",
+            markdown,
+        )
         self.assertIn("| Value used | 240 MPa |", markdown)
         self.assertIn("| Basis | minimum |", markdown)
         self.assertIn("| Catalog record | `AL-6061-T6-EXTRUSION` |", markdown)
         self.assertIn("| Product form | extrusion |", markdown)
         self.assertIn("| Thickness interval | (0, 6.30] mm |", markdown)
         self.assertIn("Hydro Extrusion North America", markdown)
+        self.assertIn("| Source URL | https://www.hydro.com/", markdown)
+        self.assertIn("| Source location | Page 2, 6061 Extruded", markdown)
         self.assertIn("**Decision:** selected", markdown)
+
+    def test_withheld_case_separates_numerical_control_from_eligibility(self) -> None:
+        markdown = render_markdown(report_for(WITHHELD_CASE, CATALOG))
+        self.assertIn(
+            "**Governing constraint (numerical):** yield safety factor "
+            "(`yield_safety_factor`)",
+            markdown,
+        )
+        self.assertIn("The larger fraction governs.", markdown)
+        self.assertIn(
+            "**Yield-evidence eligibility:** no applicable yield record "
+            "(`lacks_applicable_evidence`); the numerical yield check uses a nominal value",
+            markdown,
+        )
 
     def test_withheld_10mm_is_nominal_and_rejected(self) -> None:
         markdown = render_markdown(report_for(WITHHELD_CASE, CATALOG))
@@ -113,7 +132,8 @@ class AcceptanceCaseTests(unittest.TestCase):
     def test_governing_constraint_and_yield_evidence_are_separate_fields(self) -> None:
         markdown = render_markdown(report_for(EXTRUSION_CASE, CATALOG))
         for block in markdown.split("### Candidate ")[1:]:
-            self.assertIn("**Governing constraint:**", block)
+            self.assertIn("**Governing constraint (numerical):**", block)
+            self.assertIn("**Yield-evidence eligibility:**", block)
             self.assertIn("**Yield evidence**", block)
 
 

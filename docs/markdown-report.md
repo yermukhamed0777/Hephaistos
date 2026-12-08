@@ -49,11 +49,14 @@ Exit codes:
 2. Inputs and design limits, plus the case-file unit names.
 3. Assumptions exactly as recorded in the envelope.
 4. Materials: ID, name, product form, modulus, density, inline yield input and provenance.
-5. Candidates: a summary table, then for every candidate two independent blocks:
-   - **Governing constraint**, the solver's `governing_property` verbatim;
-   - **Yield evidence**, the value used, its basis, applicability, catalog record, source,
-     product form and thickness interval, or why no record applies. A nominal yield
-     calculation is labelled as such, and `lacks_applicable_evidence` is preserved.
+5. Candidates: a summary table, then for every candidate three independent blocks:
+   - **Governing constraint (numerical)**, the solver's `governing_constraint`, plus each
+     check's utilization so the controlling check is traceable;
+   - **Yield-evidence eligibility**, kept separate from the numerical control, with
+     `lacks_applicable_evidence` when no record applies;
+   - **Yield evidence**, the value used, its basis, applicability, catalog record, source
+     document, source URL and page/table/row locator, product form and thickness interval,
+     or why no record applies. A nominal yield calculation is labelled as such.
 6. Selection or the reason no candidate qualified, with failure counts.
 
 ## Versioning
