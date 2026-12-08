@@ -457,3 +457,55 @@ and directory it created. FreeCAD 1.1.4 checks on 2026-12-08:
 
 `python -m unittest tests.test_cad_export -v` under FreeCAD's Python ran **10 tests, OK**.
 Under the system Python it runs 5 and skips 5 geometry-dependent tests.
+
+## First-release licensing and packaging
+
+**Recorded:** 2026-12-08 (Asia/Shanghai)
+**Base:** `origin/main` at `f8ec543` (PR #9 merged), branch `codex/release-blockers`
+**Environment:** Windows, PowerShell, Python 3.14.6; setuptools 84.2.1 in the build environment
+
+### License
+
+The maintainer chose **MIT**. `LICENSE` was added with `Copyright (c) 2026 Hephaistos
+contributors`, and the package metadata now declares `License-Expression: MIT` with
+`License-File: LICENSE` and `License-File: THIRD_PARTY_NOTICES.md`.
+
+### Third-party inventory
+
+`THIRD_PARTY_NOTICES.md` records each class with its source and basis:
+
+- material property values and short source identifiers from VTECH, Hydro and Hulamin
+  datasheets in the catalog and docs (facts, attributed; no datasheet text beyond short
+  identifiers; no PDFs are bundled);
+- the published cantilever dimensions and five dial readings from Peng et al. (2013) in
+  the comparison doc, script and plot (facts, attributed; the analysis is ours);
+- tool-generated files (FreeCAD `.FCStd`, CalculiX CSV, matplotlib SVG/PNG), whose tools
+  are not distributed.
+
+The catalog values were reviewed separately from the descriptive wording, which is
+Hephaistos's own. Remaining maintainer decision: confirm this factual-data basis or obtain
+written permission from the sources.
+
+### Sdist and CI
+
+`MANIFEST.in` now ships `cases/`, `docs/`, `benchmarks/` and `tests/__init__.py` in the
+sdist. A `Package` job in CI builds both artifacts, runs the sdist's test suite, builds a
+wheel from the extracted sdist, installs it into a clean virtual environment and
+smoke-tests the API, packaged catalog, CLI and report command outside the checkout.
+
+### Observed results
+
+| Check | Result |
+| --- | --- |
+| Checkout suite | `Ran 130 tests`, `OK (skipped=5)` |
+| Artifacts | wheel 43,216 B; sdist 174,525 B |
+| Wheel contents | packages, both catalog JSONs, `dist-info/licenses/LICENSE`, `dist-info/licenses/THIRD_PARTY_NOTICES.md` |
+| Sdist contents | includes `cases/`, `docs/`, `benchmarks/`, `LICENSE`, `MANIFEST.in`, `THIRD_PARTY_NOTICES.md` |
+| Sdist test suite | `Ran 130 tests`, `OK (skipped=5)` |
+| Wheel built from the extracted sdist | built successfully |
+| Installed smoke (`scripts/smoke_installed.py`) | API, packaged catalog and Markdown report OK (`AL-6061-T6-EXTRUSION` at 4 mm) |
+| Installed CLI | `feasible 4 21.6` |
+| Installed report command | exit 0, governing constraint rendered |
+
+The FreeCAD export remains interpreter-dependent and is unchanged: geometry tests run
+under FreeCAD's Python and skip elsewhere.
