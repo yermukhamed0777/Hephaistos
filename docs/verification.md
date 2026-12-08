@@ -509,3 +509,23 @@ smoke-tests the API, packaged catalog, CLI and report command outside the checko
 
 The FreeCAD export remains interpreter-dependent and is unchanged: geometry tests run
 under FreeCAD's Python and skip elsewhere.
+
+### Source and artifact re-check (final release pass)
+
+Every value in the catalog and the published comparison was checked against the linked
+documents retrieved on 2026-12-08:
+
+| Document | Recorded values that match |
+| --- | --- |
+| VTECH 6061 (`TDS-AL-6061-T6-B221`) | 69 GPa, 2.70 g/cm³, ~276 MPa |
+| VTECH 5052 (`TDS-AL-5052-H32-B209`) | 70 GPa, 2.68 g/cm³, ~193 MPa |
+| VTECH 7075 (`TDS-AL-7075-T6-QQA250`) | 71.7 GPa, 2.81 g/cm³, ~503 MPa |
+| Hydro *Alloy 6061* | 240 MPa minimum, T6/T6511 up thru 6.30 mm, extrusion |
+| Hulamin *5052 Data Sheet* | 160 MPa minimum in three bands, 70 GPa, 2.68 g/cm³ |
+| *The Deflection of Beams* Tables 7-8 | E 69 GPa, 18.99 × 3.08 mm, 200 mm, 3.48 mm baseline, loads 0.98-4.90 N, readings 4.34-7.69 mm |
+
+`THIRD_PARTY_NOTICES.md` now states, per class, whether it ships in the wheel, the sdist or
+neither, and gives the basis for retaining the catalog records and the five readings. The
+generated sdist files are listed with the tool that wrote each one; none of those tools is
+bundled. The catalog records and the five readings are explicitly flagged for maintainer
+confirmation of the factual-data basis (or replacement with synthetic fixtures).

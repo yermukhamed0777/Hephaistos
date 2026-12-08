@@ -5,13 +5,23 @@ documentation and generated outputs. The material below comes from other
 parties. It is listed with its source and the basis on which it is included.
 Hephaistos does not relicense it.
 
-No third-party source document is bundled in the repository, wheel or sdist.
-The PDFs are referenced by URL only.
+No third-party source document is bundled. The PDFs are referenced by URL only.
+Values were re-checked against the linked documents on 2026-12-08.
+
+## Where each class ships
+
+Checked against the built `hephaistos_metron-0.1.0` wheel and sdist:
+
+| Class | Wheel | Sdist | Files |
+| --- | --- | --- | --- |
+| Material property data | yes | yes | `metron/data/materials_catalog.json`, `metron/data/test_catalog.json` |
+| This notice and the LICENSE | yes (`dist-info/licenses/`) | yes (root) | `LICENSE`, `THIRD_PARTY_NOTICES.md` |
+| Published measurements, docs tables | no | yes | `benchmarks/cantilever/measured-comparison.md`, `docs/` |
+| Published comparison script and plots | no | yes | `benchmarks/cantilever/published_comparison.py`, `published-load-deflection.svg/.png` |
+| Generated CAD and solver data | no | yes | `benchmarks/cantilever/reference-arm.FCStd`, `mesh-study.csv` |
+| Source datasheets and lab report | no | no | referenced by URL only |
 
 ## Material property data
-
-Files: `metron/data/materials_catalog.json`, `metron/data/test_catalog.json`
-(also in the wheel and sdist), and the tables in `docs/`.
 
 Sources:
 
@@ -23,48 +33,72 @@ Sources:
 - Hulamin, *5052 Data Sheet* (rolled products),
   https://www.hulamin.com/sites/default/files/downloads/5052%20Data%20Sheet.pdf
 
-Included: numeric property values (modulus, density, yield strength), the value
-basis (minimum or typical), documented thickness intervals, product forms,
-document titles, and short descriptions of the table row each value came from.
+Each record, its values and where they were checked:
 
-Basis: these are individual facts about materials, recorded with attribution.
-No datasheet text is reproduced beyond short factual identifiers, and the
-explanatory notes are Hephaistos's own wording. Facts and their citation are
-not Hephaistos's to license. If a source is later shown to restrict reuse of
-its tabulated values, the affected record must be removed or replaced.
+| Record | Values used | Source and location |
+| --- | --- | --- |
+| `AL-6061-T6` | E 69 GPa, density 2.70 g/cm³, yield ~276 MPa typical | VTECH 6061, page 2, elastic modulus, density and 0.2% yield rows |
+| `AL-6061-T6-EXTRUSION` | yield 240 MPa minimum, `(0, 6.30]`, extrusion | Hydro, page 2, T6/T6511 row |
+| | E 69 GPa, density 2700 kg/m³ | VTECH 6061, page 2 |
+| `AL-7075-T6` | E 71.7 GPa, density 2810 kg/m³, yield 503 MPa typical | VTECH 7075, page 2 |
+| `AL-5052-H32` | E 70 GPa, density 2680 kg/m³, yield 193 MPa typical | VTECH 5052, page 2 |
+| `AL-5052-H32-SHEET` | yield 160 MPa minimum in `[0.4, 0.63)`, `[0.63, 1.2)`, `[1.2, 6.3]` mm; E 70 GPa; density 2680 kg/m³ | Hulamin, page 1, H32 rows and Physical Properties |
+| `TEST-5052-H32` (test fixture) | yield 193 MPa typical, `(0, 3]` | VTECH 5052 |
 
-Attribution: keep the source name and URL with each record, as the catalog does.
+Included: numeric values, the value basis (minimum or typical), thickness
+intervals, product forms, document titles, and short descriptions of the table
+row each value came from.
+
+Basis for retention: these are individual facts about materials, recorded with
+attribution. No datasheet text is reproduced beyond short factual identifiers,
+and the explanatory notes are Hephaistos's own wording. Facts and their
+citation are not Hephaistos's to license.
 
 ## Published cantilever measurements
 
-Files: `benchmarks/cantilever/measured-comparison.md`,
-`benchmarks/cantilever/published_comparison.py`,
-`benchmarks/cantilever/published-load-deflection.svg` and `.png`.
-
 Source: Peng, Giammarino, Totaram and Scelza, *The Deflection of Beams*
-(2013), section 3.4.1 and Tables 7-8,
+(2013), section 3.4.1, Tables 7-8,
 https://study-notes-pdfs.s3.us-west-2.amazonaws.com/24712662.pdf
 
-Included: the reported specimen dimensions, modulus, 3.48 mm unloaded reading,
-and five load/indicator pairs. Predictions, residuals, slopes and the plot are
-Hephaistos's own analysis of those numbers.
+| Item | Value | Used in |
+| --- | --- | --- |
+| Specimen modulus | 69 GPa | `measured-comparison.md`, `published_comparison.py` |
+| Width × depth | 18.99 × 3.08 mm | same |
+| Load station | 200 mm | same |
+| Unloaded indicator reading | 3.48 mm (baseline, subtracted) | same |
+| Load / indicator pairs | 0.98/4.34, 1.96/5.14, 2.94/6.02, 3.92/6.92, 4.90/7.69 N/mm | same, and the plot |
 
-Basis: measurements and dimensions are facts, attributed to the report's
-authors. No page image or extended text from the report is included.
+Checked against Table 7 (modulus, width, depth) and Table 8 (mass, load, actual
+deflection) on 2026-12-08.
 
-## Tool-generated files
+Basis for retention: measurements and dimensions are facts, attributed to the
+report's authors. Predictions, residuals, slopes and the plot are Hephaistos's
+own analysis. No page image or extended text from the report is included.
 
-- `benchmarks/cantilever/reference-arm.FCStd` was written by FreeCAD
-  (LGPL-2.1-or-later).
-- `benchmarks/cantilever/mesh-study.csv` records CalculiX (GPL-2.0) output.
-- `benchmarks/cantilever/published-load-deflection.svg` and `.png` were drawn
-  with matplotlib (BSD-style Matplotlib license).
+## Generated files shipped in the sdist
 
-These tools are not bundled. Their licenses cover the programs, not the data
-written by them.
+These files are output data, not the tools that wrote them. The tools are not
+bundled, and their licenses cover the programs, not the files they write.
 
-## Tools used but not distributed
+| File | Generated by | Tool license |
+| --- | --- | --- |
+| `benchmarks/cantilever/reference-arm.FCStd` | `run.py` with FreeCAD 1.1.4 | LGPL-2.1-or-later |
+| `benchmarks/cantilever/mesh-study.csv` | `run.py` from CalculiX 2.22 output | GPL-2.0 |
+| `benchmarks/cantilever/published-load-deflection.svg/.png` | `published_comparison.py` with matplotlib | BSD-style Matplotlib license |
+| `docs/examples/support_arm_6061_t6_extrusion.report.md` | `metron-report` from Metron output | MIT (project) |
 
-FreeCAD (LGPL-2.1-or-later), CalculiX (GPL-2.0) and matplotlib (BSD-style) are
-optional tools. The runtime dependency list of the package is empty; see
-`pyproject.toml`.
+## Items flagged for the maintainer
+
+The factual basis above is documented but has not been confirmed in writing by
+the sources. Two items need a decision before a public release:
+
+1. **Material catalog records** `AL-6061-T6`, `AL-6061-T6-EXTRUSION`,
+   `AL-7075-T6`, `AL-5052-H32`, `AL-5052-H32-SHEET`, `TEST-5052-H32`:
+   confirm the factual-data basis or obtain written permission. Otherwise
+   replace them with clearly labelled synthetic records.
+2. **The five published readings and specimen dimensions** listed above:
+   confirm the basis or obtain permission from the report's authors. Otherwise
+   replace the comparison with a synthetic worked example; the reference case
+   is already synthetic.
+
+Attribution: keep the source name and URL with each record, as the catalog does.
