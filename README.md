@@ -114,6 +114,18 @@ governing constraint and the yield evidence actually used, and the selection or 
 none qualified. See [`docs/markdown-report.md`](docs/markdown-report.md) and the
 [worked example](docs/examples/support_arm_6061_t6_extrusion.report.md).
 
+### CAD and STEP export
+
+With FreeCAD's bundled Python (FreeCAD is optional for everything else):
+
+```powershell
+& "$freecadBin\python.exe" -B -m hephaistos.cad .\cases\support_arm_reference.json --output .\cad-output
+```
+
+This writes an editable parametric `.FCStd` document and a `.step` file for the selected
+candidate. A case with no qualifying candidate exits 1 and writes neither file. See
+[`docs/cad-export.md`](docs/cad-export.md).
+
 ---
 
 ## The support-arm question
@@ -347,7 +359,8 @@ Hephaistos/
 │   ├── json-contract.md
 │   └── verification.md
 ├── hephaistos/
-│   └── api.py                           # public Metron facade (from hephaistos import Metron)
+│   ├── api.py                           # public Metron facade (from hephaistos import Metron)
+│   └── cad.py                           # optional FreeCAD/STEP export command
 ├── metron/
 │   ├── beam.py                          # closed-form SI calculations
 │   ├── case.py                          # validation and one-time SI conversion
