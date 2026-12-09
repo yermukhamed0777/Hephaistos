@@ -15,9 +15,9 @@ values and published measurements. Those records and readings were replaced on
 | Item | Before | Now |
 | --- | --- | --- |
 | `materials_catalog.json` | 5 records citing VTECH, Hydro, Hulamin | `SYN-AL-A` to `SYN-AL-E`, invented values, no URLs |
-| `test_catalog.json` | `TEST-5052-H32`, 193 MPa, VTECH note | `TEST-SYN-AL`, 180 MPa, synthetic note |
-| Catalog-backed cases | `support_arm_6061_t6_extrusion.json`, `support_arm_5052_h32_sheet.json`, `support_arm_6061_t6_10mm.json` | `support_arm_synthetic_extrusion.json`, `support_arm_synthetic_sheet.json`, `support_arm_withheld_10mm.json` |
-| Cantilever comparison | published specimen (18.99 x 3.08 mm, 69 GPa, readings 4.34-7.69 mm) | invented specimen (20 x 3 mm, 70 GPa, baseline 2.50 mm, readings 3.37-6.77 mm) |
+| `test_catalog.json` | Manufacturer-derived yield value in the former boundary-test fixture | `TEST-SYN-AL`, 180 MPa, synthetic note |
+| Catalog-backed cases | Alloy-named case files backed by manufacturer records | `support_arm_synthetic_extrusion.json`, `support_arm_synthetic_sheet.json`, `support_arm_withheld_10mm.json` |
+| Cantilever comparison | Published specimen properties and dial-indicator readings | Invented specimen (20 x 3 mm, 70 GPa, baseline 2.50 mm, readings 3.37-6.77 mm) |
 | Comparison files | `published_comparison.py`, `measured-comparison.md`, `published-load-deflection.svg/.png` | `synthetic_comparison.py`, `synthetic-comparison.md`, `synthetic-load-deflection.svg/.png` |
 | Worked selection doc | `6061-t6-extrusion-selection.md` | `synthetic-extrusion-selection.md` |
 | Worked report example | `support_arm_6061_t6_extrusion.report.md` | `support_arm_synthetic_extrusion.report.md` |
