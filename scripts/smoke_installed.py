@@ -1,6 +1,6 @@
 """Smoke-test an installed Hephaistos wheel from outside the checkout.
 
-Usage: python scripts/smoke_installed.py CASE.json
+Usage: python scripts/smoke_installed.py CASE.json [--release-cases CASES_DIR]
 
 Checks the public API, the packaged material catalog and the Markdown report
 renderer. Writes result.json and report.md into the current directory.
@@ -8,27 +8,125 @@ renderer. Writes result.json and report.md into the current directory.
 
 from __future__ import annotations
 
+import argparse
 import json
+import subprocess
 import sys
 from importlib import resources
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from hephaistos import Metron, __version__
 from metron.report_markdown import render_markdown
 
 
+def check_cli_case(
+    case: Path,
+    temporary: Path,
+    exit_code: int,
+    status: str,
+    report_lines: tuple[str, ...],
+    catalog: Path | None = None,
+) -> dict:
+    command = [sys.executable, "-I", "-X", "utf8", "-m", "metron", str(case)]
+    if catalog is not None:
+        command.extend(["--catalog", str(catalog)])
+    run = subprocess.run(command, capture_output=True, encoding="utf-8", check=False)
+    assert run.returncode == exit_code, (case.name, run.returncode, run.stdout, run.stderr)
+    result = json.loads(run.stdout)
+    assert result["status"] == status, (case.name, result)
+
+    result_path = temporary / f"{case.stem}-result.json"
+    report_path = temporary / f"{case.stem}-report.md"
+    result_path.write_text(run.stdout, encoding="utf-8")
+    subprocess.run(
+        [
+            sys.executable, "-I", "-X", "utf8", "-m", "metron.report_markdown",
+            str(result_path), "-o", str(report_path),
+        ],
+        check=True,
+    )
+    report = report_path.read_text(encoding="utf-8")
+    for line in report_lines:
+        assert line in report, (case.name, line)
+    print(f"{case.name}: {status} (exit {exit_code}), Markdown report OK")
+    return result
+
+
+def check_release_cases(cases: Path, catalog: dict) -> None:
+    reference = cases / "support_arm_reference.json"
+    with TemporaryDirectory(prefix="metron-release-") as directory:
+        temporary = Path(directory)
+        catalog_path = temporary / "packaged-catalog.json"
+        catalog_path.write_text(json.dumps(catalog), encoding="utf-8")
+
+        feasible = check_cli_case(
+            reference, temporary, 0, "feasible",
+            ("**Decision:** selected", "**Governing constraint (numerical):**"),
+        )
+        selected = feasible["selection"]["selected"]
+        assert (selected["thickness_mm_display"], selected["mass_g_display"]) == (
+            "4", "21.6",
+        ), selected
+
+        case = json.loads(reference.read_text(encoding="utf-8"))
+        case["stock_thicknesses_mm"] = [3]
+        deflection_case = temporary / "deflection-rejection.json"
+        deflection_case.write_text(json.dumps(case), encoding="utf-8")
+        rejected = check_cli_case(
+            deflection_case, temporary, 1, "no_feasible_candidate",
+            ("tip deflection (`tip_deflection`)", "**Yield-evidence eligibility:** eligible"),
+        )
+        assert rejected["selection"]["selected"] is None
+        assert [reason["code"] for reason in rejected["candidates"][0]["rejection_reasons"]] == [
+            "tip_deflection_exceeds_limit",
+        ], rejected
+
+        withheld = check_cli_case(
+            cases / "support_arm_withheld_10mm.json", temporary, 1, "no_feasible_candidate",
+            (
+                "**Governing constraint (numerical):** yield safety factor",
+                "**Yield-evidence eligibility:** no applicable yield record",
+            ),
+            catalog=catalog_path,
+        )
+        assert withheld["selection"]["selected"] is None
+        candidate = withheld["candidates"][0]
+        assert [reason["code"] for reason in candidate["rejection_reasons"]] == [
+            "lacks_applicable_evidence",
+        ], withheld
+        assert candidate["checks"]["tip_deflection"]["passes"]
+        assert candidate["checks"]["yield_safety"]["passes"]
+
+        case["beam"]["width_mm"] = 0
+        invalid_case = temporary / "invalid-width.json"
+        invalid_case.write_text(json.dumps(case), encoding="utf-8")
+        invalid = check_cli_case(
+            invalid_case, temporary, 2, "invalid_input",
+            ("## Validation errors", "`$.beam.width_mm`", "`not_positive`"),
+        )
+        assert any(
+            error["path"] == "$.beam.width_mm" and error["code"] == "not_positive"
+            for error in invalid["errors"]
+        ), invalid
+
+
 def main(argv: list[str] | None = None) -> int:
-    arguments = sys.argv[1:] if argv is None else argv
-    if len(arguments) != 1:
-        print(__doc__, file=sys.stderr)
-        return 2
-    case = Path(arguments[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("case", type=Path)
+    parser.add_argument(
+        "--release-cases",
+        type=Path,
+        metavar="CASES_DIR",
+        help="also verify the installed CLI and report generator on four release scenarios",
+    )
+    arguments = parser.parse_args(argv)
 
     catalog_resource = resources.files("metron").joinpath("data/materials_catalog.json")
     catalog = json.loads(catalog_resource.read_text(encoding="utf-8"))
     assert catalog["materials"], "packaged catalog is empty"
 
-    result = Metron.from_file(case, catalog=catalog).report()
+    result = Metron.from_file(arguments.case, catalog=catalog).report()
     assert result["status"] == "feasible", result["status"]
     assert result["selection"]["selected"] is not None
 
@@ -42,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
         f"({result['selection']['selected']['material_id']} at "
         f"{result['selection']['selected']['thickness_mm_display']} mm)"
     )
+    if arguments.release_cases is not None:
+        check_release_cases(arguments.release_cases, catalog)
     return 0
 
 
