@@ -2,10 +2,10 @@
 
 Where Hephaistos is now: Metron evaluates a static rectangular cantilever from a
 unit-explicit JSON case, selects the lightest feasible material/thickness pair, and withholds
-selection when yield evidence does not apply to the requested stock. Two product-form-specific
-stock records are traceable to published datasheets (6061-T6 extrusion, 5052-H32 rolled
-sheet). The 4 mm arm has a CAD model and a converging CalculiX mesh study. One published
-cantilever comparison exists. No in-house measurement has been made.
+selection when yield evidence does not apply to the requested stock. The bundled catalog is
+synthetic: it includes product-form-specific records that demonstrate a supported selection
+and a withheld candidate. The 4 mm arm has a CAD model and a converging CalculiX mesh study.
+A synthetic comparison workflow exists. No in-house measurement has been made.
 
 The next milestones are ordered by dependency:
 

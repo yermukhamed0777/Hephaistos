@@ -1,7 +1,7 @@
 """Regression checks for the recorded cantilever stiffness benchmarks.
 
 These checks use deflection only. Yield strength does not enter either the
-closed-form prediction or the measured comparison.
+closed-form prediction or the synthetic comparison.
 """
 
 from __future__ import annotations
@@ -16,20 +16,21 @@ from metron.beam import tip_deflection
 ROOT = Path(__file__).resolve().parents[1]
 BENCHMARK = ROOT / "benchmarks" / "cantilever"
 
-LOADS_N = (0.98, 1.96, 2.94, 3.92, 4.90)
-INDICATOR_MM = (4.34, 5.14, 6.02, 6.92, 7.69)
-BASELINE_MM = 3.48
+# Invented data; see benchmarks/cantilever/synthetic-comparison.md.
+LOADS_N = (1.0, 2.0, 3.0, 4.0, 5.0)
+INDICATOR_MM = (3.37, 4.18, 5.07, 5.90, 6.77)
+BASELINE_MM = 2.50
 SPAN_M = 0.200
-WIDTH_M = 0.01899
-THICKNESS_M = 0.00308
-MODULUS_PA = 69e9
-PUBLISHED_PREDICTION_MM = (0.819, 1.638, 2.457, 3.276, 4.096)
-PUBLISHED_RESIDUAL_MM = (0.041, 0.022, 0.083, 0.164, 0.114)
+WIDTH_M = 0.020
+THICKNESS_M = 0.003
+MODULUS_PA = 70e9
+SYNTHETIC_PREDICTION_MM = (0.847, 1.693, 2.540, 3.386, 4.233)
+SYNTHETIC_RESIDUAL_MM = (0.023, -0.013, 0.030, 0.014, 0.037)
 
 
-class PublishedCantileverTests(unittest.TestCase):
+class SyntheticCantileverTests(unittest.TestCase):
     def test_predictions_agree_with_independent_closed_form(self) -> None:
-        for load, expected_mm in zip(LOADS_N, PUBLISHED_PREDICTION_MM):
+        for load, expected_mm in zip(LOADS_N, SYNTHETIC_PREDICTION_MM):
             hand_mm = (
                 1000 * 4 * load * SPAN_M**3
                 / (MODULUS_PA * WIDTH_M * THICKNESS_M**3)
@@ -49,18 +50,18 @@ class PublishedCantileverTests(unittest.TestCase):
         residuals_mm = tuple(
             measured - predicted for measured, predicted in zip(measured_mm, predicted_mm)
         )
-        for residual, expected in zip(residuals_mm, PUBLISHED_RESIDUAL_MM):
+        for residual, expected in zip(residuals_mm, SYNTHETIC_RESIDUAL_MM):
             self.assertAlmostEqual(residual, expected, places=3)
 
         rmse_mm = math.sqrt(sum(value**2 for value in residuals_mm) / len(residuals_mm))
-        self.assertAlmostEqual(rmse_mm, 0.099, places=3)
+        self.assertAlmostEqual(rmse_mm, 0.0254, delta=0.001)
         measured_slope = sum(
             load * value for load, value in zip(LOADS_N, measured_mm)
         ) / sum(load**2 for load in LOADS_N)
         predicted_slope = predicted_mm[-1] / LOADS_N[-1]
-        self.assertAlmostEqual(measured_slope, 0.865, places=3)
-        self.assertAlmostEqual(predicted_slope, 0.836, places=3)
-        self.assertAlmostEqual(100 * (measured_slope / predicted_slope - 1), 3.46, places=2)
+        self.assertAlmostEqual(measured_slope, 0.85255, delta=0.001)
+        self.assertAlmostEqual(predicted_slope, 0.84656, delta=0.001)
+        self.assertAlmostEqual(100 * (measured_slope / predicted_slope - 1), 0.707, delta=0.01)
 
 
 class SolidModelMeshStudyTests(unittest.TestCase):

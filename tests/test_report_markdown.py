@@ -16,13 +16,13 @@ from metron.report_markdown import UnsupportedResultError, render_markdown
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
 REFERENCE_CASE = ROOT / "cases" / "support_arm_reference.json"
-EXTRUSION_CASE = ROOT / "cases" / "support_arm_6061_t6_extrusion.json"
-WITHHELD_CASE = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+EXTRUSION_CASE = ROOT / "cases" / "support_arm_synthetic_extrusion.json"
+WITHHELD_CASE = ROOT / "cases" / "support_arm_withheld_10mm.json"
 BUNDLED_CASES = (
     REFERENCE_CASE,
     ROOT / "cases" / "support_arm_material_choice.json",
     EXTRUSION_CASE,
-    ROOT / "cases" / "support_arm_5052_h32_sheet.json",
+    ROOT / "cases" / "support_arm_synthetic_sheet.json",
     WITHHELD_CASE,
 )
 
@@ -62,7 +62,7 @@ class DeterminismTests(unittest.TestCase):
                 self.assertEqual(first, second)
 
     def test_committed_example_matches_the_renderer(self) -> None:
-        example = ROOT / "docs" / "examples" / "support_arm_6061_t6_extrusion.report.md"
+        example = ROOT / "docs" / "examples" / "support_arm_synthetic_extrusion.report.md"
         self.assertEqual(
             example.read_text(encoding="utf-8"),
             render_markdown(report_for(EXTRUSION_CASE, CATALOG)),
@@ -85,14 +85,14 @@ class AcceptanceCaseTests(unittest.TestCase):
             "**Governing constraint (numerical):** tip deflection (`tip_deflection`)",
             markdown,
         )
-        self.assertIn("| Value used | 240 MPa |", markdown)
+        self.assertIn("| Value used | 220 MPa |", markdown)
         self.assertIn("| Basis | minimum |", markdown)
-        self.assertIn("| Catalog record | `AL-6061-T6-EXTRUSION` |", markdown)
+        self.assertIn("| Catalog record | `SYN-AL-B` |", markdown)
         self.assertIn("| Product form | extrusion |", markdown)
         self.assertIn("| Thickness interval | (0, 6.30] mm |", markdown)
-        self.assertIn("Hydro Extrusion North America", markdown)
-        self.assertIn("| Source URL | https://www.hydro.com/", markdown)
-        self.assertIn("| Source location | Page 2, 6061 Extruded", markdown)
+        self.assertIn("Hephaistos synthetic teaching fixture set", markdown)
+        self.assertIn("| Source location | Synthetic record; no datasheet |", markdown)
+        self.assertIn("| Source location | Synthetic record; no datasheet |", markdown)
         self.assertIn("**Decision:** selected", markdown)
 
     def test_withheld_case_separates_numerical_control_from_eligibility(self) -> None:
@@ -113,7 +113,7 @@ class AcceptanceCaseTests(unittest.TestCase):
         markdown = render_markdown(report_for(WITHHELD_CASE, CATALOG))
         self.assertIn("**No candidate qualified.**", markdown)
         self.assertIn("`lacks_applicable_evidence`", markdown)
-        self.assertIn("0.0289855 mm", markdown)
+        self.assertIn("0.0285714 mm", markdown)
         self.assertIn("| Yield check (nominal) |", markdown)
         self.assertIn("**nominal**", markdown)
         self.assertIn("| Basis | inline |", markdown)

@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "case_id": "support-arm-synthetic-extrusion",
+  "title": "Synthetic teaching case: extrusion-like stock selection",
+  "description": "The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit and a minimum yield safety factor of 2.0. The synthetic catalog record supplies a minimum yield of 220 MPa for an invented extrusion-like stock in (0, 6.30] mm. Not a real alloy, product or manufacturer.",
+  "beam": {
+    "length_mm": 100.0,
+    "width_mm": 20.0,
+    "tip_force_n": 10.0
+  },
+  "constraints": {
+    "max_tip_deflection_mm": 0.50,
+    "min_yield_safety_factor": 2.0
+  },
+  "stock_thicknesses_mm": [3.0, 4.0, 5.0],
+  "materials": [
+    {
+      "id": "SYN-AL-B",
+      "name": "Synthetic material B (teaching, extrusion-like form)",
+      "provenance": "Synthetic teaching fixture invented for Hephaistos. Not a real alloy, product or manufacturer. The catalog interval and yield are invented.",
+      "elastic_modulus_gpa": 70.0,
+      "density_kg_m3": 2700.0,
+      "yield_strength_mpa": 220.0,
+      "catalog_id": "SYN-AL-B",
+      "product_form": "extrusion"
+    }
+  ]
+}

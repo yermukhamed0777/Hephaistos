@@ -12,7 +12,7 @@ Run from the repository root (or any directory after `pip install .`):
 from hephaistos import Metron
 
 result = Metron.from_file(
-    "cases/support_arm_6061_t6_extrusion.json",
+    "cases/support_arm_synthetic_extrusion.json",
     catalog="metron/data/materials_catalog.json",
 ).report()
 
@@ -24,7 +24,7 @@ print(result["selection"]["selected"]["mass_g_display"])  # 21.6
 The matching CLI command is:
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json
 ```
 
 Both produce the same result envelope; the API returns it as a Python dict.
@@ -79,7 +79,7 @@ catalog raises the same exception type with code `invalid_catalog`.
 from hephaistos import CaseValidationError, Metron
 
 try:
-    Metron.from_file("cases/support_arm_6061_t6_10mm.json")
+    Metron.from_file("cases/support_arm_withheld_10mm.json")
 except CaseValidationError as error:
     print([issue.code for issue in error.issues])  # ['catalog_required']
 ```

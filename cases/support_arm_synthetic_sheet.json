@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "case_id": "support-arm-synthetic-sheet",
+  "title": "Synthetic teaching case: sheet-like stock selection",
+  "description": "The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit and a minimum yield safety factor of 2.0. Stock options are 2.54, 3.175, 4.7625 and 6.35 mm. The synthetic catalog record supplies a minimum yield of 150 MPa for an invented sheet-like stock in 0.4-6.3 mm; the 6.35 mm option is outside every documented band. Not a real alloy, product or manufacturer.",
+  "beam": {
+    "length_mm": 100.0,
+    "width_mm": 20.0,
+    "tip_force_n": 10.0
+  },
+  "constraints": {
+    "max_tip_deflection_mm": 0.50,
+    "min_yield_safety_factor": 2.0
+  },
+  "stock_thicknesses_mm": [2.54, 3.175, 4.7625, 6.35],
+  "materials": [
+    {
+      "id": "SYN-AL-C",
+      "name": "Synthetic material C (teaching, sheet-like form)",
+      "provenance": "Synthetic teaching fixture invented for Hephaistos. Not a real alloy, product or manufacturer. The catalog bands and yield are invented.",
+      "elastic_modulus_gpa": 70.0,
+      "density_kg_m3": 2680.0,
+      "yield_strength_mpa": 150.0,
+      "catalog_id": "SYN-AL-C",
+      "product_form": "sheet"
+    }
+  ]
+}

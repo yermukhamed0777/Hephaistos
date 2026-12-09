@@ -20,8 +20,8 @@ from metron.case import CaseValidationError
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
 REFERENCE_CASE = ROOT / "cases" / "support_arm_reference.json"
-EXTRUSION_CASE = ROOT / "cases" / "support_arm_6061_t6_extrusion.json"
-WITHHELD_CASE = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+EXTRUSION_CASE = ROOT / "cases" / "support_arm_synthetic_extrusion.json"
+WITHHELD_CASE = ROOT / "cases" / "support_arm_withheld_10mm.json"
 
 
 def freecad_available() -> bool:

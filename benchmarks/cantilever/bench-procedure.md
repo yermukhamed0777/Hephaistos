@@ -91,7 +91,7 @@ Per cycle, tared by that cycle's own zero:
 | Spread (max-min) | | | | | | |
 
 Once filled, save the raw table as `bench-readings.csv` in this directory and update
-[`measured-comparison.md`](measured-comparison.md) with the in-house result.
+[`synthetic-comparison.md`](synthetic-comparison.md) with the in-house result.
 [Issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5) tracks the repeat.
 
 Reference procedure: [MIT OpenCourseWare cantilever lab](https://ocw.mit.edu/courses/16-001-unified-engineering-materials-and-structures-fall-2021/mit16_001s_f21_lab02.pdf#page=2).

@@ -338,7 +338,7 @@ The public Python entry point is `hephaistos.Metron`:
 from hephaistos import Metron
 
 result = Metron.from_file(
-    "cases/support_arm_6061_t6_extrusion.json",
+    "cases/support_arm_synthetic_extrusion.json",
     catalog="metron/data/materials_catalog.json",
 ).report()
 ```

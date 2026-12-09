@@ -1,15 +1,15 @@
-# Metron report: support-arm-6061-t6-extrusion
+# Metron report: support-arm-synthetic-extrusion
 
-**Robocon support arm: 6061-T6 extruded stock selection**
+**Synthetic teaching case: extrusion-like stock selection**
 
-First traceable selection. The 100 mm x 20 mm arm carries a 10 N tip load. It evaluates 3, 4 and 5 mm 6061-T6 extruded stock against a 0.50 mm deflection limit and a minimum yield safety factor of 2.0. Modulus and density are typical VTECH screening values; yield is the 240 MPa Hydro minimum that applies only to T6/T6511 extrusions up to 6.30 mm wall thickness. Rolled plate and thicker stock are outside this record.
+The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit and a minimum yield safety factor of 2.0. The synthetic catalog record supplies a minimum yield of 220 MPa for an invented extrusion-like stock in (0, 6.30] mm. Not a real alloy, product or manufacturer.
 
 | Field | Value |
 |---|---|
 | Status | `feasible` |
 | Tool | metron 0.1.0 |
 | Result schema | 1.0 |
-| Case | `support-arm-6061-t6-extrusion` |
+| Case | `support-arm-synthetic-extrusion` |
 
 ## Inputs and units
 
@@ -47,34 +47,34 @@ Lengths are shown in mm and stresses in MPa for presentation, matching the envel
 
 | ID | Name | Product form | E | Density | Yield input |
 |---|---|---|---|---|---|
-| `AL-6061-T6-EXTRUSION` | Aluminum 6061-T6 extruded stock | extrusion | 69 GPa | 2700 kg/m³ | 240 MPa |
+| `SYN-AL-B` | Synthetic material B (teaching, extrusion-like form) | extrusion | 70 GPa | 2700 kg/m³ | 220 MPa |
 
 Provenance:
 
-- `AL-6061-T6-EXTRUSION`: Yield: Hydro Extrusion North America Alloy 6061 datasheet rev. 2019/01 (2/2019), page 2, T6/T6511 minimum 0.2% offset yield up to 6.30 mm, product form extrusion. Modulus and density: VTECH TDS-AL-6061-T6-B221 Rev A, page 2 (typical screening values). This is extruded stock only, not rolled plate. Verify the purchase specification or material certificate before design use.
+- `SYN-AL-B`: Synthetic teaching fixture invented for Hephaistos. Not a real alloy, product or manufacturer. The catalog interval and yield are invented.
 
 ## Candidates
 
 | # | Material | t | Mass | Deflection | Yield SF | Governing constraint | Yield evidence | Decision |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `AL-6061-T6-EXTRUSION` | 3 mm | 16.2 g | 1.07354 mm | 7.2 | `tip_deflection` | 240 MPa minimum (catalog) | rejected |
-| 2 | `AL-6061-T6-EXTRUSION` | 4 mm | 21.6 g | 0.452899 mm | 12.8 | `tip_deflection` | 240 MPa minimum (catalog) | selected |
-| 3 | `AL-6061-T6-EXTRUSION` | 5 mm | 27 g | 0.231884 mm | 20 | `tip_deflection` | 240 MPa minimum (catalog) | feasible, not lightest |
+| 1 | `SYN-AL-B` | 3 mm | 16.2 g | 1.0582 mm | 6.6 | `tip_deflection` | 220 MPa minimum (catalog) | rejected |
+| 2 | `SYN-AL-B` | 4 mm | 21.6 g | 0.446429 mm | 11.7333 | `tip_deflection` | 220 MPa minimum (catalog) | selected |
+| 3 | `SYN-AL-B` | 5 mm | 27 g | 0.228571 mm | 18.3333 | `tip_deflection` | 220 MPa minimum (catalog) | feasible, not lightest |
 
-### Candidate 1: `AL-6061-T6-EXTRUSION` at 3 mm
+### Candidate 1: `SYN-AL-B` at 3 mm
 
 | Field | Value |
 |---|---|
 | Mass | 16.2 g |
 | Max bending stress | 33.3333 MPa |
-| Tip deflection | 1.07354 mm |
+| Tip deflection | 1.0582 mm |
 | Deflection check | limit 0.5 mm: **fail** |
-| Yield safety factor | 7.2 |
+| Yield safety factor | 6.6 |
 | Yield check | minimum 2: pass |
 
 **Governing constraint (numerical):** tip deflection (`tip_deflection`)
 
-Utilization under the values used: tip deflection 2.14707 of its limit, yield safety 0.277778 of its minimum. The larger fraction governs.
+Utilization under the values used: tip deflection 2.1164 of its limit, yield safety 0.30303 of its minimum. The larger fraction governs.
 
 **Yield-evidence eligibility:** eligible
 
@@ -82,38 +82,37 @@ Utilization under the values used: tip deflection 2.14707 of its limit, yield sa
 
 | Field | Value |
 |---|---|
-| Value used | 240 MPa |
+| Value used | 220 MPa |
 | Basis | minimum |
 | From catalog | yes |
 | Evidence applies | yes |
-| Catalog record | `AL-6061-T6-EXTRUSION` |
-| Source | Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019) |
-| Source URL | https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf |
-| Source location | Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa) |
-| Applicable note | Hydro's T6/T6511 row gives a 35.0 ksi (240 MPa) minimum 0.2% offset yield at Wall Thickness 'up thru 6.30 mm'. Hydro also lists 240 MPa for '>6.30 mm', but this record deliberately claims only the thin band. Rolled plate and thicker stock need separate applicable evidence. |
+| Catalog record | `SYN-AL-B` |
+| Source | Hephaistos synthetic teaching fixture set |
+| Source location | Synthetic record; no datasheet |
+| Applicable note | Synthetic minimum yield for an invented extrusion-like stock, scoped to (0, 6.30] mm. Not a real alloy, product or manufacturer value. |
 | Product form | extrusion |
 | Thickness interval | (0, 6.30] mm |
 
 **Rejection reasons**
 
-- `tip_deflection_exceeds_limit`: Tip deflection 1.07354 mm exceeds the limit 0.5 mm.
+- `tip_deflection_exceeds_limit`: Tip deflection 1.0582 mm exceeds the limit 0.5 mm.
 
 **Decision:** rejected
 
-### Candidate 2: `AL-6061-T6-EXTRUSION` at 4 mm
+### Candidate 2: `SYN-AL-B` at 4 mm
 
 | Field | Value |
 |---|---|
 | Mass | 21.6 g |
 | Max bending stress | 18.75 MPa |
-| Tip deflection | 0.452899 mm |
+| Tip deflection | 0.446429 mm |
 | Deflection check | limit 0.5 mm: pass |
-| Yield safety factor | 12.8 |
+| Yield safety factor | 11.7333 |
 | Yield check | minimum 2: pass |
 
 **Governing constraint (numerical):** tip deflection (`tip_deflection`)
 
-Utilization under the values used: tip deflection 0.905797 of its limit, yield safety 0.15625 of its minimum. The larger fraction governs.
+Utilization under the values used: tip deflection 0.892857 of its limit, yield safety 0.170455 of its minimum. The larger fraction governs.
 
 **Yield-evidence eligibility:** eligible
 
@@ -121,34 +120,33 @@ Utilization under the values used: tip deflection 0.905797 of its limit, yield s
 
 | Field | Value |
 |---|---|
-| Value used | 240 MPa |
+| Value used | 220 MPa |
 | Basis | minimum |
 | From catalog | yes |
 | Evidence applies | yes |
-| Catalog record | `AL-6061-T6-EXTRUSION` |
-| Source | Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019) |
-| Source URL | https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf |
-| Source location | Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa) |
-| Applicable note | Hydro's T6/T6511 row gives a 35.0 ksi (240 MPa) minimum 0.2% offset yield at Wall Thickness 'up thru 6.30 mm'. Hydro also lists 240 MPa for '>6.30 mm', but this record deliberately claims only the thin band. Rolled plate and thicker stock need separate applicable evidence. |
+| Catalog record | `SYN-AL-B` |
+| Source | Hephaistos synthetic teaching fixture set |
+| Source location | Synthetic record; no datasheet |
+| Applicable note | Synthetic minimum yield for an invented extrusion-like stock, scoped to (0, 6.30] mm. Not a real alloy, product or manufacturer value. |
 | Product form | extrusion |
 | Thickness interval | (0, 6.30] mm |
 
 **Decision:** selected
 
-### Candidate 3: `AL-6061-T6-EXTRUSION` at 5 mm
+### Candidate 3: `SYN-AL-B` at 5 mm
 
 | Field | Value |
 |---|---|
 | Mass | 27 g |
 | Max bending stress | 12 MPa |
-| Tip deflection | 0.231884 mm |
+| Tip deflection | 0.228571 mm |
 | Deflection check | limit 0.5 mm: pass |
-| Yield safety factor | 20 |
+| Yield safety factor | 18.3333 |
 | Yield check | minimum 2: pass |
 
 **Governing constraint (numerical):** tip deflection (`tip_deflection`)
 
-Utilization under the values used: tip deflection 0.463768 of its limit, yield safety 0.1 of its minimum. The larger fraction governs.
+Utilization under the values used: tip deflection 0.457143 of its limit, yield safety 0.109091 of its minimum. The larger fraction governs.
 
 **Yield-evidence eligibility:** eligible
 
@@ -156,15 +154,14 @@ Utilization under the values used: tip deflection 0.463768 of its limit, yield s
 
 | Field | Value |
 |---|---|
-| Value used | 240 MPa |
+| Value used | 220 MPa |
 | Basis | minimum |
 | From catalog | yes |
 | Evidence applies | yes |
-| Catalog record | `AL-6061-T6-EXTRUSION` |
-| Source | Hydro Extrusion North America, Alloy 6061 datasheet, revision 2019/01 (2/2019) |
-| Source URL | https://www.hydro.com/Document/Index?id=560718&name=Alloy+6061.pdf |
-| Source location | Page 2, 6061 Extruded Mechanical and Physical Property Limits: T6/T6511 row, 'up thru 0.249 in / up thru 6.30 mm', Yield - 0.2% offset (min.) = 35.0 ksi (240 MPa) |
-| Applicable note | Hydro's T6/T6511 row gives a 35.0 ksi (240 MPa) minimum 0.2% offset yield at Wall Thickness 'up thru 6.30 mm'. Hydro also lists 240 MPa for '>6.30 mm', but this record deliberately claims only the thin band. Rolled plate and thicker stock need separate applicable evidence. |
+| Catalog record | `SYN-AL-B` |
+| Source | Hephaistos synthetic teaching fixture set |
+| Source location | Synthetic record; no datasheet |
+| Applicable note | Synthetic minimum yield for an invented extrusion-like stock, scoped to (0, 6.30] mm. Not a real alloy, product or manufacturer value. |
 | Product form | extrusion |
 | Thickness interval | (0, 6.30] mm |
 
@@ -174,8 +171,8 @@ Utilization under the values used: tip deflection 0.463768 of its limit, yield s
 
 | Field | Value |
 |---|---|
-| Selected material | `AL-6061-T6-EXTRUSION` |
-| Name | Aluminum 6061-T6 extruded stock |
+| Selected material | `SYN-AL-B` |
+| Name | Synthetic material B (teaching, extrusion-like form) |
 | Thickness | 4 mm |
 | Mass | 21.6 g |
 
