@@ -1,8 +1,8 @@
 # Hephaistos v0.1.0 release checklist
 
-**Draft - publication on hold.**
+Historical pre-release review. v0.1.0 subsequently shipped on December 9, 2026. See the [release notes](release-notes/v0.1.0.md).
 
-**Reviewed commit:** `2b5087f5574c0e545cc95ca4959e6de134771730` (`origin/main`, the PR #11
+**Reviewed commit:** `2b5087f5574c0e545cc95ca4959e6de134771730` (the PR #11
 merge; the tree is identical to the reviewed PR head `4234127`).
 
 Evidence labels:
@@ -47,5 +47,4 @@ Evidence labels:
   from the final release commit (item 15) before publishing, because the sdist includes
   `docs/`.
 - Before publication: maintainer approval (item 14) remains the publication gate.
-- No tag, GitHub Release, PyPI upload or public artifact has been created. Publication
-  remains on hold.
+- At the time of this review, the tag, GitHub Release and PyPI upload were still pending.
