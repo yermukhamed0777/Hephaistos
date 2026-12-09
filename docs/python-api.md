@@ -4,6 +4,10 @@
 constructs one cantilever case through the same validation as the CLI, takes an
 explicit catalog when the case references one, and runs the existing solver.
 
+The [example notebook](examples/metron-python-api.ipynb) runs a synthetic
+case, saves the JSON report, and shows how to read the decision and yield
+evidence.
+
 ## Copy-paste example
 
 Run from the repository root (or any directory after `pip install .`):
