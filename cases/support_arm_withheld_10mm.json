@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "case_id": "support-arm-withheld-10mm",
+  "title": "Synthetic teaching case: withheld 10 mm stock",
+  "description": "The synthetic catalog record has no documented thickness interval, so the 10 mm candidate is withheld even though its nominal calculation passes both limits. Synthetic material properties, not a real alloy.",
+  "beam": {
+    "length_mm": 100.0,
+    "width_mm": 20.0,
+    "tip_force_n": 10.0
+  },
+  "constraints": {
+    "max_tip_deflection_mm": 2.0,
+    "min_yield_safety_factor": 2.0
+  },
+  "stock_thicknesses_mm": [
+    10.0
+  ],
+  "materials": [
+    {
+      "id": "SYN-AL-A",
+      "name": "Synthetic material A (teaching, no thickness evidence)",
+      "provenance": "Synthetic teaching fixture invented for Hephaistos. Not a real alloy, product or manufacturer.",
+      "elastic_modulus_gpa": 70.0,
+      "density_kg_m3": 2700.0,
+      "yield_strength_mpa": 200.0,
+      "catalog_id": "SYN-AL-A"
+    }
+  ]
+}

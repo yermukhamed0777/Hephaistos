@@ -1,13 +1,14 @@
-"""Reproduce the published-cantilever comparison and draw its load-deflection plot.
+"""Reproduce the synthetic cantilever comparison and draw its load-deflection plot.
 
-The specimen and readings are from Peng, Giammarino, Totaram and Scelza,
-"The Deflection of Beams", section 3.4.1 and Tables 7-8. The measurements were
-taken by that report's authors; this script only recomputes the prediction and
-the residual from their reported dimensions, modulus and readings.
+The specimen and readings are invented for Hephaistos to demonstrate the
+comparison workflow: tare the unloaded reading, predict with Euler-Bernoulli,
+then report residuals and slopes. The dial readings are the prediction plus
+small chosen residuals, rounded to 0.01 mm, so they are not independent
+measurements of any real beam.
 
 Run from the repository root:
 
-    python benchmarks/cantilever/published_comparison.py
+    python benchmarks/cantilever/synthetic_comparison.py
 
 Requires matplotlib for the plot. The table is printed either way.
 """
@@ -27,14 +28,14 @@ from metron.beam import tip_deflection
 
 OUTPUT = Path(__file__).resolve().parent
 
-# Published specimen (not the 4 mm Hephaistos teaching arm).
-SPAN_M = 0.200            # load/measurement station from the clamp, as reported
-WIDTH_M = 0.01899
-THICKNESS_M = 0.00308
-MODULUS_PA = 69e9         # reported value, held fixed
-BASELINE_MM = 3.48       # unloaded dial-indicator reading
-LOADS_N = (0.98, 1.96, 2.94, 3.92, 4.90)
-INDICATOR_MM = (4.34, 5.14, 6.02, 6.92, 7.69)
+# Invented specimen, not a real product or test.
+SPAN_M = 0.200
+WIDTH_M = 0.020
+THICKNESS_M = 0.003
+MODULUS_PA = 70e9
+BASELINE_MM = 2.50       # unloaded dial reading, subtracted before comparison
+LOADS_N = (1.0, 2.0, 3.0, 4.0, 5.0)
+INDICATOR_MM = (3.37, 4.18, 5.07, 5.90, 6.77)
 
 
 def predict_mm(load_n: float) -> float:
@@ -78,7 +79,7 @@ def plot(rows, summary, svg: Path, png: Path | None) -> None:
         return
 
     matplotlib.use("Agg")
-    matplotlib.rcParams["svg.hashsalt"] = "metron-cantilever"
+    matplotlib.rcParams["svg.hashsalt"] = "metron-synthetic-cantilever"
     matplotlib.rcParams["svg.fonttype"] = "none"
     import matplotlib.pyplot as plt
 
@@ -89,9 +90,8 @@ def plot(rows, summary, svg: Path, png: Path | None) -> None:
     figure, axes = plt.subplots(figsize=(6.4, 4.2), dpi=150)
     axes.plot(loads, predicted, "-", color="#1f4e79", label="Metron prediction (Euler-Bernoulli)")
     axes.plot(loads, measured, "o", color="#c00000", markersize=7,
-              label="Measured (published dial readings, tared)")
+              label="Synthetic dial readings, tared")
 
-    # Slope lines through the tared origin for both sets.
     axes.plot([0, loads[-1]], [0, summary["predicted_slope_mm_per_n"] * loads[-1]],
               ":", color="#1f4e79", linewidth=1)
     axes.plot([0, loads[-1]], [0, summary["measured_slope_mm_per_n"] * loads[-1]],
@@ -101,11 +101,11 @@ def plot(rows, summary, svg: Path, png: Path | None) -> None:
         axes.annotate(f"{actual - expected:+.3f}", (load, actual), textcoords="offset points",
                       xytext=(6, -10), fontsize=7, color="#555555")
 
-    axes.set_xlabel("Added tip load (N)")
+    axes.set_xlabel("Tip load (N)")
     axes.set_ylabel(f"Tip deflection (mm), tared by the {BASELINE_MM} mm zero reading")
     axes.set_title(
-        "Published cantilever: 18.99 x 3.08 mm aluminum, 200 mm span, E = 69 GPa\n"
-        "metron prediction vs published measurements (not the 4 mm Hephaistos arm)"
+        "SYNTHETIC cantilever (invented data): 20 x 3 mm, 200 mm span, E = 70 GPa\n"
+        "metron prediction vs invented dial readings - not a real beam or measurement"
     )
     axes.grid(True, linewidth=0.3, alpha=0.5)
     axes.legend(loc="upper left", fontsize=8)
@@ -121,8 +121,8 @@ def plot(rows, summary, svg: Path, png: Path | None) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--svg", type=Path, default=OUTPUT / "published-load-deflection.svg")
-    parser.add_argument("--png", type=Path, default=OUTPUT / "published-load-deflection.png")
+    parser.add_argument("--svg", type=Path, default=OUTPUT / "synthetic-load-deflection.svg")
+    parser.add_argument("--png", type=Path, default=OUTPUT / "synthetic-load-deflection.png")
     parser.add_argument("--no-png", action="store_true")
     args = parser.parse_args()
 
@@ -131,13 +131,13 @@ def main() -> None:
     for load, actual, expected, residual in rows:
         print(f"{load:8.2f} {actual:13.2f} {expected:14.3f} {residual:+13.3f}")
     print(
-        f"\nRMSE {summary['rmse_mm']:.3f} mm, max |residual| "
-        f"{summary['max_abs_residual_mm']:.3f} mm"
+        f"\nRMSE {summary['rmse_mm']:.4f} mm, max |residual| "
+        f"{summary['max_abs_residual_mm']:.4f} mm"
     )
     print(
-        f"measured slope {summary['measured_slope_mm_per_n']:.3f} mm/N, "
-        f"predicted slope {summary['predicted_slope_mm_per_n']:.3f} mm/N, "
-        f"difference {summary['slope_difference_percent']:+.2f}%"
+        f"measured slope {summary['measured_slope_mm_per_n']:.5f} mm/N, "
+        f"predicted slope {summary['predicted_slope_mm_per_n']:.5f} mm/N, "
+        f"difference {summary['slope_difference_percent']:+.3f}%"
     )
     plot(rows, summary, args.svg, None if args.no_png else args.png)
 

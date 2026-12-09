@@ -42,7 +42,7 @@ def temporary_case(document: dict) -> Path:
 
 class CommandLineTests(unittest.TestCase):
     def test_catalog_reference_requires_an_explicit_catalog(self) -> None:
-        result = run_cli(str(REFERENCE_CASE.with_name("support_arm_6061_t6_10mm.json")))
+        result = run_cli(str(REFERENCE_CASE.with_name("support_arm_withheld_10mm.json")))
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertEqual(json.loads(result.stdout)["errors"][0]["code"], "catalog_required")
 

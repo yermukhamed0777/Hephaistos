@@ -69,7 +69,7 @@ jobs:
       - name: Smoke-test outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
-          "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/smoke_installed.py" "$GITHUB_WORKSPACE/cases/support_arm_6061_t6_extrusion.json"
+          "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/smoke_installed.py" "$GITHUB_WORKSPACE/cases/support_arm_synthetic_extrusion.json"
           "$RUNNER_TEMP/venv/bin/python" -m metron "$GITHUB_WORKSPACE/cases/support_arm_reference.json" > /dev/null
           "$RUNNER_TEMP/venv/bin/python" -m metron.report_markdown result.json -o report-cli.md
           grep -q "Governing constraint (numerical)" report-cli.md

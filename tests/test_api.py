@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
 REFERENCE_CASE = ROOT / "cases" / "support_arm_reference.json"
 MATERIAL_CASE = ROOT / "cases" / "support_arm_material_choice.json"
-EXTRUSION_CASE = ROOT / "cases" / "support_arm_6061_t6_extrusion.json"
-SHEET_CASE = ROOT / "cases" / "support_arm_5052_h32_sheet.json"
-WITHHELD_CASE = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+EXTRUSION_CASE = ROOT / "cases" / "support_arm_synthetic_extrusion.json"
+SHEET_CASE = ROOT / "cases" / "support_arm_synthetic_sheet.json"
+WITHHELD_CASE = ROOT / "cases" / "support_arm_withheld_10mm.json"
 
 
 def run_cli(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -74,8 +74,8 @@ class ApiCliParityTests(unittest.TestCase):
             if candidate["thickness_m"] == 0.004
         ]
         self.assertFalse(selected["uses_typical"])
-        self.assertAlmostEqual(selected["yield_safety_factor"], 12.8)
-        self.assertIn("Hydro", selected["reference_note"])
+        self.assertAlmostEqual(selected["yield_safety_factor"], 220e6 / 18.75e6)
+        self.assertIn("Synthetic", selected["reference_note"])
         self.assertEqual(selected["rejection_reasons"], [])
 
     def test_5052_sheet_case_matches_cli(self) -> None:
@@ -99,7 +99,7 @@ class ApiCliParityTests(unittest.TestCase):
             [reason["code"] for reason in candidate["rejection_reasons"]],
             ["lacks_applicable_evidence"],
         )
-        self.assertEqual(candidate["tip_deflection_mm_display"], "0.0289855")
+        self.assertEqual(candidate["tip_deflection_mm_display"], "0.0285714")
 
     def test_all_bundled_cases_still_run(self) -> None:
         for case, catalog in (

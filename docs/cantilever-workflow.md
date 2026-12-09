@@ -2,11 +2,11 @@
 
 This is the entry point for the complete Metron cantilever example: from engineering
 requirements and material evidence, through a selection decision, CAD and simulation,
-to a comparison with published measurements and a bench repeat that is ready to run.
+to a synthetic comparison workflow and a bench repeat that is ready to run.
 
 Every stage below states its specimen, inputs and evidence source. The 4 mm teaching arm
-and the published cantilever are **different specimens** and are never compared to each
-other directly.
+and the synthetic comparison specimen are **different specimens** and are never compared
+to each other directly.
 
 ## Stage 0: the requirement
 
@@ -31,44 +31,41 @@ Expected: exit code `0`, `status = "feasible"`, selected `SYN-AL-01` at **4 mm, 
 (`tip_deflection_mm_display = 0.446429`). The 3 mm option passes strength but deflects
 1.0582 mm, over the limit; the 5 mm option passes both but weighs 27.0 g.
 
-## Stage 2: selection with traceable material evidence
+## Stage 2: selection with catalog evidence
 
-The catalog holds a 6061-T6 extrusion record: Hydro's datasheet gives a **240 MPa minimum**
-0.2% offset yield for T6/T6511 extrusions up to 6.30 mm wall thickness, scoped to product
-form `extrusion`. Modulus and density are typical VTECH screening values.
+All catalog records are synthetic. No value describes a real alloy, product or manufacturer.
+The catalog record `SYN-AL-B` supplies a **220 MPa minimum** 0.2% offset yield for an
+invented extrusion-like stock in `(0, 6.30]` mm.
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json
 ```
 
-Expected: exit code `0`, selected at **4 mm, 21.6 g**, `yield_safety_factor = 12.8`,
-`uses_typical = false`, and a reference note citing Hydro. The detailed arithmetic is in
-[`6061-t6-extrusion-selection.md`](6061-t6-extrusion-selection.md).
+Expected: exit code `0`, selected at **4 mm, 21.6 g**, `yield_safety_factor = 11.7333`,
+`uses_typical = false`, and a reference note citing the synthetic source. The detailed
+arithmetic is in [`synthetic-extrusion-selection.md`](synthetic-extrusion-selection.md).
 
-Now run the same 10 mm example whose catalog evidence does **not** establish yield at that
-thickness:
+Now run the 10 mm example whose catalog record has **no** thickness interval:
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_10mm.json --catalog .\metron\data\materials_catalog.json
+python -m metron .\cases\support_arm_withheld_10mm.json --catalog .\metron\data\materials_catalog.json
 ```
 
 Expected: exit code `1`, `status = "no_feasible_candidate"`, rejection
 `lacks_applicable_evidence`. The nominal calculation still prints: deflection
-**0.0289855 mm**, mass 54 g, nominal safety factor 92. The nominal numbers are not a
+**0.0285714 mm**, mass 54 g, nominal safety factor 66.6667. The nominal numbers are not a
 selection, because no yield record applies at 10 mm.
 
-A second evidence-backed stock decision covers sheet instead of extrusion, using
-Hulamin's banded 5052-H32 minimum yield for rolled products:
+A second catalog-backed decision covers sheet-like stock instead of extrusion:
 
 ```powershell
-python -m metron .\cases\support_arm_5052_h32_sheet.json --catalog .\metron\data\materials_catalog.json
+python -m metron .\cases\support_arm_synthetic_sheet.json --catalog .\metron\data\materials_catalog.json
 ```
 
-Expected: exit code `0`, selected 0.1875 in (4.7625 mm) at **25.53 g**; the 0.100 in and
-0.125 in options fail deflection and the 0.250 in option is outside every documented
-thickness band, so it is rejected despite passing both nominal checks. Declaring a
-different product form rejects every candidate. Source details are in
-[`docs/verification.md`](verification.md).
+Expected: exit code `0`, selected 4.7625 mm at **25.527 g**; the 2.54 mm and 3.175 mm options
+fail deflection and the 6.35 mm option is outside every documented thickness band, so it is
+rejected despite passing both nominal checks. Declaring a different product form rejects
+every candidate. Details are in [`docs/verification.md`](verification.md).
 
 ## Stage 3: CAD geometry
 
@@ -104,31 +101,32 @@ The model is stiffer than the beam solution and converges upward with refinement
 numerical check of an idealized arm, not a bench measurement; it does not include the
 clamp, and it does not test yield. Details: [`benchmarks/cantilever/README.md`](../benchmarks/cantilever/README.md).
 
-## Stage 5: comparison with published measurements
+## Stage 5: synthetic comparison workflow
 
-A different specimen: a 3.08 mm × 18.99 mm aluminum beam with a 200 mm span, `E = 69 GPa`,
-tested by the authors of a 2013 lab report. The unloaded indicator read **3.48 mm**, so each
-measured displacement is `reading - 3.48 mm`; the baseline is subtracted, never ignored.
+A separate, invented specimen demonstrates the comparison workflow: a 20.0 mm × 3.0 mm beam
+with a 200 mm span and `E = 70 GPa`. The unloaded indicator reading is **2.50 mm**, so each
+displacement is `reading - 2.50 mm`; the baseline is subtracted, never ignored. The readings
+are constructed from the prediction plus chosen residuals, so this is not a measurement.
 
 ```powershell
-python benchmarks/cantilever/published_comparison.py
+python benchmarks/cantilever/synthetic_comparison.py
 ```
 
-Expected table (measured = published readings, tared):
+Expected table (all values invented):
 
 | Load (N) | Measured (mm) | Metron prediction (mm) | Residual (mm) |
 | ---: | ---: | ---: | ---: |
-| 0.98 | 0.86 | 0.819 | +0.041 |
-| 1.96 | 1.66 | 1.638 | +0.022 |
-| 2.94 | 2.54 | 2.457 | +0.083 |
-| 3.92 | 3.44 | 3.276 | +0.164 |
-| 4.90 | 4.21 | 4.096 | +0.114 |
+| 1.0 | 0.87 | 0.847 | +0.023 |
+| 2.0 | 1.68 | 1.693 | −0.013 |
+| 3.0 | 2.57 | 2.540 | +0.030 |
+| 4.0 | 3.40 | 3.386 | +0.014 |
+| 5.0 | 4.27 | 4.233 | +0.037 |
 
-RMSE 0.099 mm; measured slope 0.865 mm/N versus predicted 0.836 mm/N, **+3.46%**. The plot
-[`published-load-deflection.svg`](../benchmarks/cantilever/published-load-deflection.svg)
-shows prediction and measured points on the same axes. The comparison checks stiffness on
-the published specimen; it does not test yield and says nothing about the 4 mm arm.
-matplotlib is needed only for the plot; the table prints without it.
+RMSE 0.0254 mm; measured slope 0.85255 mm/N versus predicted 0.84656 mm/N, **+0.707%**. The
+plot [`synthetic-load-deflection.svg`](../benchmarks/cantilever/synthetic-load-deflection.svg)
+shows prediction and measured points on the same axes and is labelled synthetic. The
+comparison demonstrates the workflow; it does not test yield and says nothing about the
+4 mm arm. matplotlib is needed only for the plot; the table prints without it.
 
 ## Stage 6: the in-house bench repeat
 
@@ -145,5 +143,5 @@ repeatability result to report.
 | --- | --- | --- |
 | 1–2 selection | The decision follows from the inputs under the stated evidence rules | Real material properties or a design-code check |
 | 3–4 CAD/FEA | The solid model matches the beam solution within ~2% for an ideal clamp | Physical clamp behavior, yield, or peak stress |
-| 5 published comparison | The beam model tracks one published specimen within 0.164 mm | Repeatability, the Hephaistos arm, or yield |
+| 5 synthetic comparison | The comparison workflow runs end to end on invented data | Any real beam, repeatability, or yield |
 | 6 bench repeat | (pending) | — |

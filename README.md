@@ -8,14 +8,13 @@ Metron answers one engineering question:
 
 It is a small, offline Python tool. It opens a unit-explicit JSON case, evaluates every supplied material/thickness pair, reports every rejection reason, and returns the lightest feasible option. The decision is reproducible and can be checked by hand.
 
-The reference and two-material cases use synthetic teaching inputs. The 6061-T6 examples
-show how to report nominal calculations while withholding a selection when the catalog
-lacks yield evidence applicable to the requested stock thickness, and how a sourced
-6061-T6 extrusion record makes a traceable selection.
+**Every bundled material record is synthetic.** No case describes a real alloy, product or
+manufacturer. The catalog examples show both a supported selection and a candidate
+withheld when no yield record applies to its requested stock thickness.
 
 **Start here for the complete cantilever example:**
 [`docs/cantilever-workflow.md`](docs/cantilever-workflow.md) walks from the requirement and
-material evidence through the selection decision, CAD, simulation, the published
+material evidence through the selection decision, CAD, simulation, the synthetic
 measurement comparison and the bench repeat that is awaiting equipment.
 
 ---
@@ -48,25 +47,24 @@ python -m metron .\cases\support_arm_material_choice.json
 Run the catalog-backed screening example separately.
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_10mm.json --catalog .\metron\data\materials_catalog.json
+python -m metron .\cases\support_arm_withheld_10mm.json --catalog .\metron\data\materials_catalog.json
 ```
 
-The 10 mm candidate uses a typical elastic modulus of **69 GPa** and predicts a nominal
-tip deflection of **0.0289855 mm**. [VTECH TDS-AL-6061-T6-B221 Rev A, page 2, section 4, Elastic modulus row](https://vtechadvanced.com/wp-content/uploads/datasheets/TDS-AL-6061-T6-B221_RevA.pdf#page=2)
+The 10 mm candidate uses a typical elastic modulus of **70 GPa** and predicts a nominal
+tip deflection of **0.0285714 mm**.
 
-The CLI exits 1 with `lacks_applicable_evidence`. Only one matching, bounded yield record with a source note,
+The CLI exits 1 with `lacks_applicable_evidence`: the synthetic catalog record has no
+documented thickness interval. Only one matching, bounded yield record with a source note,
 a stated value basis and a matching product form can support a catalog-backed selection.
-Verify product form, temper and thickness against the controlling specification or
-material certificate before using an alloy value for design.
 
-Run the first traceable selection using Hydro's 6061-T6 extrusion minimum yield:
+Run a supported catalog-backed selection:
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json
 ```
 
-It selects 4 mm at 21.6 g. The worked case, source table and rejection checks are in
-[`docs/6061-t6-extrusion-selection.md`](docs/6061-t6-extrusion-selection.md).
+It selects 4 mm at 21.6 g. The worked case, catalog record and rejection checks are in
+[`docs/synthetic-extrusion-selection.md`](docs/synthetic-extrusion-selection.md).
 
 Optional console-script installation:
 
@@ -85,7 +83,7 @@ The same validated pipeline is available as a small public API:
 from hephaistos import Metron
 
 result = Metron.from_file(
-    "cases/support_arm_6061_t6_extrusion.json",
+    "cases/support_arm_synthetic_extrusion.json",
     catalog="metron/data/materials_catalog.json",
 ).report()
 
@@ -104,14 +102,14 @@ errors and the result fields a report can rely on. The CLI remains `python -m me
 Render a saved result envelope to Markdown:
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
 python -m metron.report_markdown result.json -o report.md
 ```
 
 The output is deterministic, shows the inputs, limits, assumptions, every candidate with its
 governing constraint and the yield evidence actually used, and the selection or the reason
 none qualified. See [`docs/markdown-report.md`](docs/markdown-report.md) and the
-[worked example](docs/examples/support_arm_6061_t6_extrusion.report.md).
+[worked example](docs/examples/support_arm_synthetic_extrusion.report.md).
 
 ### CAD and STEP export
 
@@ -292,9 +290,9 @@ The CLI prints JSON to stdout in both success and validation-failure cases. For 
 ## Verification
 
 The [FreeCAD and CalculiX cantilever benchmark](benchmarks/cantilever/README.md) is a numerical
-solid-model study. The [published load–deflection comparison](benchmarks/cantilever/measured-comparison.md)
-uses readings recorded by a lab report's authors, not a Hephaistos bench test; an in-house
-repeat is pending. Both check tip stiffness only, not yield strength.
+solid-model study. The [synthetic load–deflection comparison](benchmarks/cantilever/synthetic-comparison.md)
+uses invented readings to exercise the comparison workflow, not a Hephaistos bench test; an
+in-house repeat is pending. Both check tip stiffness only, not yield strength.
 
 The suite uses only Python's standard library. Its expected physics values are computed independently rather than read from the solver's output.
 
@@ -312,8 +310,8 @@ Coverage includes:
 - out-of-range conversions, overflow/underflow numeric failures and UTF-8 BOM input;
 - selection across materials, exact-mass tie-breaking and no-feasible-candidate outcomes;
 - the normal CLI entry point, all three exit codes and machine-readable validation errors;
-- the sourced 6061-T6 extrusion selection, product-form and thickness rejection, and Python/CLI agreement;
-- recorded cantilever deflection measurements and the FreeCAD/CalculiX mesh study.
+- the synthetic catalog-backed selection, product-form and thickness rejection, and Python/CLI agreement;
+- the synthetic cantilever comparison workflow and the FreeCAD/CalculiX mesh study.
 
 The local result and exact commands are recorded in [`docs/verification.md`](docs/verification.md). GitHub Actions runs the same tests on push and pull request via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
@@ -342,15 +340,15 @@ Deferred beyond this milestone: real material databases, model adapters, Hermes/
 ```text
 Hephaistos/
 ├── benchmarks/
-│   └── cantilever/                      # CAD/FEA study, published comparison, bench procedure
+│   └── cantilever/                      # CAD/FEA study, synthetic comparison, bench procedure
 ├── cases/
 │   ├── support_arm_reference.json       # 3/4/5 mm reference case
 │   ├── support_arm_material_choice.json # two-material comparison
-│   ├── support_arm_6061_t6_10mm.json    # unsourced 10 mm rejection example
-│   ├── support_arm_6061_t6_extrusion.json # sourced extrusion selection
-│   └── support_arm_5052_h32_sheet.json  # sourced rolled-sheet selection
+│   ├── support_arm_withheld_10mm.json   # withheld 10 mm example
+│   ├── support_arm_synthetic_extrusion.json # synthetic extrusion-like selection
+│   └── support_arm_synthetic_sheet.json # synthetic sheet-like selection
 ├── docs/
-│   ├── 6061-t6-extrusion-selection.md   # worked traceable selection
+│   ├── synthetic-extrusion-selection.md # worked synthetic selection
 │   ├── cantilever-workflow.md          # end-to-end entry point
 │   ├── markdown-report.md              # report command and behavior
 │   ├── python-api.md                   # API example and report fields
@@ -377,10 +375,11 @@ Hephaistos/
 ## License
 
 Hephaistos's original code, documentation and generated outputs are released
-under the MIT license; see [LICENSE](LICENSE). Third-party material - material
-property data, published measurements and tool-generated files - is
-inventoried in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and is not
-relicensed by Hephaistos.
+under the MIT license; see [LICENSE](LICENSE). The bundled material catalog and
+comparison data are synthetic. Files generated with FreeCAD, CalculiX and
+matplotlib are inventoried in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); those tools are not
+distributed.
 
 ## Next milestone
 

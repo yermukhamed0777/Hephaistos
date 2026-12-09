@@ -18,7 +18,7 @@ With a catalog-backed case, pass the catalog explicitly:
 
 ```powershell
 & "$freecadBin\python.exe" -B -m hephaistos.cad `
-  .\cases\support_arm_6061_t6_extrusion.json `
+  .\cases\support_arm_synthetic_extrusion.json `
   --catalog .\metron\data\materials_catalog.json `
   --output .\cad-output
 ```
@@ -76,7 +76,7 @@ FreeCAD 1.1.4, CalculiX 2.22, 2026-12-08:
 | STEP reimport | 1 valid solid, bounding box 100 × 20 × 4 mm, volume 8000 mm³ |
 | Re-export over an existing pair | `FileExistsError`, both files byte-for-byte unchanged |
 | Forced STEP write failure | No partial `.step` or `.FCStd` remains; the created directory is removed |
-| Withheld 10 mm 6061-T6 case | Exit `1`, `lacks_applicable_evidence`, no directory created; an existing directory is unchanged |
+| Withheld 10 mm case | Exit `1`, `lacks_applicable_evidence`, no directory created; an existing directory is unchanged |
 | Catalog-backed case without `--catalog` | Exit `2`, `catalog_required` |
 
 `tests/test_cad_export.py` automates these checks. The FreeCAD geometry tests skip when

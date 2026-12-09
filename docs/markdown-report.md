@@ -9,7 +9,7 @@ evidence.
 Save a result, then render it:
 
 ```powershell
-python -m metron .\cases\support_arm_6061_t6_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
 python -m metron.report_markdown result.json -o report.md
 ```
 
@@ -20,7 +20,7 @@ metron-report result.json -o report.md
 ```
 
 Omit `-o` to write to stdout. A worked example is
-[`docs/examples/support_arm_6061_t6_extrusion.report.md`](examples/support_arm_6061_t6_extrusion.report.md).
+[`docs/examples/support_arm_synthetic_extrusion.report.md`](examples/support_arm_synthetic_extrusion.report.md).
 
 ## Behavior
 

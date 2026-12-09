@@ -194,13 +194,13 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [3.0],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                    'catalog_id': 'TEST-5052-H32',
+                    'yield_strength_mpa': 180.0,
+                    'catalog_id': 'TEST-SYN-AL',
                 }
             ],
         }
@@ -232,13 +232,13 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [3.001],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                    'catalog_id': 'TEST-5052-H32',
+                    'yield_strength_mpa': 180.0,
+                    'catalog_id': 'TEST-SYN-AL',
                 }
             ],
         }
@@ -262,13 +262,13 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [5.0],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                    'catalog_id': 'TEST-5052-H32',
+                    'yield_strength_mpa': 180.0,
+                    'catalog_id': 'TEST-SYN-AL',
                 }
             ],
         }
@@ -292,12 +292,12 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [3.0],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
+                    'yield_strength_mpa': 180.0,
                     'catalog_id': 'UNKNOWN-ID',
                 }
             ],
@@ -327,13 +327,13 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [3.001],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                    'catalog_id': 'TEST-5052-H32',
+                    'yield_strength_mpa': 180.0,
+                    'catalog_id': 'TEST-SYN-AL',
                 }
             ],
         }
@@ -368,13 +368,13 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [5.0],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
-                    'catalog_id': 'TEST-5052-H32',
+                    'yield_strength_mpa': 180.0,
+                    'catalog_id': 'TEST-SYN-AL',
                 }
             ],
         }
@@ -409,12 +409,12 @@ class CatalogApplicabilityTests(unittest.TestCase):
             'stock_thicknesses_mm': [3.0],
             'materials': [
                 {
-                    'id': 'TEST-5052-H32',
+                    'id': 'TEST-SYN-AL',
                     'name': 'Aluminum 5052-H32',
                     'provenance': 'H32 temper',
-                    'elastic_modulus_gpa': 70.3,
+                    'elastic_modulus_gpa': 70.0,
                     'density_kg_m3': 2680.0,
-                    'yield_strength_mpa': 193.0,
+                    'yield_strength_mpa': 180.0,
                     'catalog_id': 'UNKNOWN-ID',
                 }
             ],
@@ -436,20 +436,20 @@ class CatalogApplicabilityTests(unittest.TestCase):
         finally:
             os.unlink(tmppath)
 
-    def test_6061_modulus_matches_datasheet_and_keeps_candidate_ineligible(self) -> None:
+    def test_synthetic_modulus_matches_catalog_and_keeps_candidate_ineligible(self) -> None:
         catalog_path = ROOT / "metron" / "data" / "materials_catalog.json"
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-        material = next(record for record in catalog["materials"] if record["id"] == "AL-6061-T6")
+        material = next(record for record in catalog["materials"] if record["id"] == "SYN-AL-A")
         modulus = next(
             prop for prop in material["properties"] if prop["property"] == "elastic_modulus_gpa"
         )
-        self.assertEqual(modulus["value_gpa"], 69.0)
-        self.assertEqual(modulus["value_pa"], 69e9)
+        self.assertEqual(modulus["value_gpa"], 70.0)
+        self.assertEqual(modulus["value_pa"], 70e9)
 
-        case_path = ROOT / "cases" / "support_arm_6061_t6_10mm.json"
+        case_path = ROOT / "cases" / "support_arm_withheld_10mm.json"
         case = json.loads(case_path.read_text(encoding="utf-8"))
-        self.assertEqual(case["materials"][0]["elastic_modulus_gpa"], 69.0)
-        # Force the CLI to use the catalog to reproduce the sourced result.
+        self.assertEqual(case["materials"][0]["elastic_modulus_gpa"], 70.0)
+        # Force the CLI to use the catalog to reproduce the catalog result.
         case["materials"][0]["elastic_modulus_gpa"] = 60.0
         completed = self._run_cli(case, str(catalog_path))
         self.assertEqual(completed.returncode, 1, completed.stderr)
@@ -459,12 +459,12 @@ class CatalogApplicabilityTests(unittest.TestCase):
         self.assertEqual(result["selection"]["failed_constraints"], ["lacks_applicable_evidence"])
         candidate, = result["candidates"]
         inertia = 0.020 * 0.010**3 / 12
-        expected_deflection = 10.0 * 0.100**3 / (3 * 69e9 * inertia)
+        expected_deflection = 10.0 * 0.100**3 / (3 * 70e9 * inertia)
         self.assertAlmostEqual(candidate["tip_deflection_m"], expected_deflection, places=14)
-        self.assertEqual(candidate["tip_deflection_mm_display"], "0.0289855")
+        self.assertEqual(candidate["tip_deflection_mm_display"], "0.0285714")
         self.assertTrue(candidate["checks"]["tip_deflection"]["passes"])
         self.assertTrue(candidate["checks"]["yield_safety"]["passes"])
-        self.assertAlmostEqual(candidate["yield_safety_factor"], 92.0)
+        self.assertAlmostEqual(candidate["yield_safety_factor"], 200.0 / 3.0)
         self.assertEqual(candidate["outcome_category"], "lacks applicable evidence")
         self.assertEqual(
             [reason["code"] for reason in candidate["rejection_reasons"]],
@@ -473,7 +473,7 @@ class CatalogApplicabilityTests(unittest.TestCase):
 
     def test_sourced_yield_density_and_modulus_override_conflicting_inline_values(self) -> None:
         case = load_case_file(REFERENCE_CASE)
-        catalog_id = "TEST-5052-H32"
+        catalog_id = "TEST-SYN-AL"
         material = replace(
             case.materials[0],
             elastic_modulus_pa=60e9,
@@ -491,7 +491,7 @@ class CatalogApplicabilityTests(unittest.TestCase):
         properties = self.catalog["materials"][0]["properties"]
         properties[0]["typical_or_minimum"] = "minimum"
         properties.extend([
-            {"property": "elastic_modulus_gpa", "value_gpa": 70.3},
+            {"property": "elastic_modulus_gpa", "value_gpa": 70.0},
             {"property": "density_kg_m3", "value_kg_m3": 2680.0},
         ])
         selected = evaluate_case(case, catalog=self.catalog).selected
@@ -500,9 +500,9 @@ class CatalogApplicabilityTests(unittest.TestCase):
         bending_stress = 6 * 10.0 * 0.100 / (0.020 * 0.003**2)
         self.assertAlmostEqual(selected.mass_kg, 2680.0 * 0.100 * 0.020 * 0.003, places=12)
         self.assertAlmostEqual(
-            selected.tip_deflection_m, 10.0 * 0.100**3 / (3 * 70.3e9 * inertia), places=12
+            selected.tip_deflection_m, 10.0 * 0.100**3 / (3 * 70.0e9 * inertia), places=12
         )
-        self.assertAlmostEqual(selected.yield_safety_factor, 193e6 / bending_stress)
+        self.assertAlmostEqual(selected.yield_safety_factor, 180e6 / bending_stress)
         self.assertEqual(selected.governing_property, "tip_deflection")
         self.assertFalse(selected.uses_typical)
 
@@ -521,7 +521,7 @@ class CatalogApplicabilityTests(unittest.TestCase):
 
     def test_deflection_is_the_only_failed_limit_with_applicable_yield(self) -> None:
         case = load_case_file(REFERENCE_CASE)
-        catalog_id = "TEST-5052-H32"
+        catalog_id = "TEST-SYN-AL"
         material = replace(
             case.materials[0],
             catalog_id=catalog_id,
@@ -538,7 +538,7 @@ class CatalogApplicabilityTests(unittest.TestCase):
 
 class DirectCatalogEvidenceTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.loaded_case = load_case_file(ROOT / "cases" / "support_arm_6061_t6_10mm.json")
+        self.loaded_case = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
         source, = self.loaded_case.materials
         self.material = Material(
             material_id=source.material_id,
@@ -639,19 +639,19 @@ class DirectCatalogEvidenceTests(unittest.TestCase):
         self.assertEqual(candidate_at(result, 10.0).rejection_codes, ())
 
 
-EXTRUSION_CASE = ROOT / "cases" / "support_arm_6061_t6_extrusion.json"
+EXTRUSION_CASE = ROOT / "cases" / "support_arm_synthetic_extrusion.json"
 MATERIALS_CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
 
 
 class ExtrudedStockSelectionTests(unittest.TestCase):
-    """First traceable selection: Hydro extrusion yield evidence end to end."""
+    """Synthetic extrusion-like selection: catalog yield evidence end to end."""
 
     def setUp(self) -> None:
         self.catalog = json.loads(MATERIALS_CATALOG.read_text(encoding="utf-8"))
         self.case = load_case_file(EXTRUSION_CASE)
         self.record = next(
             record for record in self.catalog["materials"]
-            if record["id"] == "AL-6061-T6-EXTRUSION"
+            if record["id"] == "SYN-AL-B"
         )
 
     def test_catalog_record_is_scoped_to_thin_extruded_stock(self) -> None:
@@ -662,12 +662,13 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         self.assertEqual(len(yield_rows), 1)
         row, = yield_rows
         self.assertEqual(row["typical_or_minimum"], "minimum")
-        self.assertEqual(row["value_mpa"], 240.0)
+        self.assertEqual(row["value_mpa"], 220.0)
         self.assertEqual(row["thickness_interval_mm"], "(0, 6.30]")
         self.assertEqual(row["product_form"], "extrusion")
-        self.assertIn("hydro.com", row["url"])
-        self.assertIn("T6", row["page_table_row"])
-        self.assertEqual(self.case.materials[0].catalog_id, "AL-6061-T6-EXTRUSION")
+        self.assertIsNone(row["url"])
+        self.assertIn("Synthetic", row["source_applicability"])
+        self.assertEqual(row["page_table_row"], "Synthetic record; no datasheet")
+        self.assertEqual(self.case.materials[0].catalog_id, "SYN-AL-B")
         self.assertEqual(self.case.materials[0].product_form, "extrusion")
 
     def test_worked_case_selects_lightest_qualifying_stock(self) -> None:
@@ -680,12 +681,12 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(selected.mass_kg, 0.0216, places=12)
         self.assertAlmostEqual(
             selected.tip_deflection_m,
-            4 * 10.0 * 0.100**3 / (69e9 * 0.020 * 0.004**3),
+            4 * 10.0 * 0.100**3 / (70e9 * 0.020 * 0.004**3),
             places=14,
         )
-        self.assertAlmostEqual(selected.yield_safety_factor, 240e6 / 18.75e6, places=12)
+        self.assertAlmostEqual(selected.yield_safety_factor, 220e6 / 18.75e6, places=12)
         self.assertFalse(selected.uses_typical)
-        self.assertIn("Hydro", selected.reference_note)
+        self.assertIn("Synthetic", selected.reference_note)
         self.assertEqual(
             [candidate.rejection_codes for candidate in evaluation.candidates],
             [(DEFLECTION_REJECTION,), (), ()],
@@ -743,7 +744,7 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         self.assertEqual(candidate_at(evaluation, 6.3).rejection_codes, ())
 
     def test_original_10mm_example_remains_a_rejection(self) -> None:
-        case = load_case_file(ROOT / "cases" / "support_arm_6061_t6_10mm.json")
+        case = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
         evaluation = evaluate_case(case, catalog=self.catalog)
         self.assertEqual(evaluation.status, STATUS_NO_FEASIBLE_CANDIDATE)
         candidate = candidate_at(evaluation, 10.0)
@@ -762,18 +763,19 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         self.assertTrue(candidate.yield_evidence.is_nominal)
         self.assertEqual(candidate.yield_evidence.basis, "inline")
 
-    def test_extrusion_evidence_carries_source_url_and_locator(self) -> None:
+    def test_extrusion_evidence_is_structured_and_synthetic(self) -> None:
         evaluation = evaluate_case(self.case, catalog=self.catalog)
         selected = evaluation.selected
         self.assertIsNotNone(selected)
         self.assertEqual(selected.governing_constraint, "tip_deflection")
         evidence = selected.yield_evidence
         self.assertIsNotNone(evidence)
-        self.assertEqual(evidence.value_pa, 240e6)
+        self.assertEqual(evidence.value_pa, 220e6)
         self.assertEqual(evidence.basis, "minimum")
         self.assertTrue(evidence.applies)
-        self.assertIn("hydro.com", evidence.source_url)
-        self.assertIn("T6/T6511", evidence.source_location)
+        self.assertIsNone(evidence.source_url)
+        self.assertEqual(evidence.source_location, "Synthetic record; no datasheet")
+        self.assertIn("Synthetic", evidence.source_note)
         self.assertEqual(evidence.product_form, "extrusion")
         self.assertEqual(evidence.thickness_interval_mm, "(0, 6.30]")
 
@@ -810,18 +812,18 @@ class ExtrudedStockSelectionTests(unittest.TestCase):
         self.assertAlmostEqual(evaluation.selected.mass_kg, 0.0216, places=12)
 
 
-SHEET_CASE = ROOT / "cases" / "support_arm_5052_h32_sheet.json"
+SHEET_CASE = ROOT / "cases" / "support_arm_synthetic_sheet.json"
 
 
 class RolledSheetEvidenceTests(unittest.TestCase):
-    """Hulamin 5052-H32 sheet: banded minimum yield for one product form."""
+    """Synthetic sheet-like stock: banded minimum yield for one product form."""
 
     def setUp(self) -> None:
         self.catalog = json.loads(MATERIALS_CATALOG.read_text(encoding="utf-8"))
         self.case = load_case_file(SHEET_CASE)
         self.record = next(
             record for record in self.catalog["materials"]
-            if record["id"] == "AL-5052-H32-SHEET"
+            if record["id"] == "SYN-AL-C"
         )
 
     def test_catalog_record_has_banded_minimums_for_sheet_stock(self) -> None:
@@ -834,11 +836,12 @@ class RolledSheetEvidenceTests(unittest.TestCase):
             ["[0.4, 0.63)", "[0.63, 1.2)", "[1.2, 6.3]"],
         )
         for row in yield_rows:
-            self.assertEqual(row["value_mpa"], 160.0)
+            self.assertEqual(row["value_mpa"], 150.0)
             self.assertEqual(row["typical_or_minimum"], "minimum")
             self.assertEqual(row["product_form"], "sheet")
-            self.assertIn("hulamin.com", row["url"])
-        self.assertEqual(self.case.materials[0].catalog_id, "AL-5052-H32-SHEET")
+            self.assertIsNone(row["url"])
+            self.assertIn("Synthetic", row["source_applicability"])
+        self.assertEqual(self.case.materials[0].catalog_id, "SYN-AL-C")
         self.assertEqual(self.case.materials[0].product_form, "sheet")
 
     def test_worked_case_selects_lightest_qualifying_sheet(self) -> None:
@@ -854,7 +857,7 @@ class RolledSheetEvidenceTests(unittest.TestCase):
         )
         bending_stress = 6 * 10.0 * 0.100 / (0.020 * 0.0047625**2)
         self.assertAlmostEqual(
-            evaluation.selected.yield_safety_factor, 160e6 / bending_stress, places=12
+            evaluation.selected.yield_safety_factor, 150e6 / bending_stress, places=12
         )
         self.assertFalse(evaluation.selected.uses_typical)
 
@@ -951,6 +954,31 @@ class RolledSheetEvidenceTests(unittest.TestCase):
                 list(candidate.rejection_codes),
             )
         self.assertEqual(result["materials"][0]["product_form"], "sheet")
+
+
+class SyntheticBundledDataTests(unittest.TestCase):
+    """The release tree ships only synthetic material data."""
+
+    def test_materials_catalog_is_synthetic(self) -> None:
+        catalog = json.loads(MATERIALS_CATALOG.read_text(encoding="utf-8"))
+        self.assertTrue(catalog["materials"])
+        for record in catalog["materials"]:
+            with self.subTest(record=record["id"]):
+                self.assertTrue(record["id"].startswith("SYN-"))
+                for prop in record["properties"]:
+                    self.assertIsNone(prop.get("url"))
+                    self.assertIn("Synthetic", prop["source_applicability"])
+                    self.assertIn("Synthetic", prop["condition_or_form"])
+
+    def test_boundary_fixture_keeps_its_synthetic_interval(self) -> None:
+        catalog = json.loads(TEST_CATALOG.read_text(encoding="utf-8"))
+        record, = catalog["materials"]
+        row, = record["properties"]
+        self.assertEqual(record["id"], "TEST-SYN-AL")
+        self.assertEqual(row["value_mpa"], 180.0)
+        self.assertEqual(row["thickness_interval_mm"], "(0, 3]")
+        self.assertIn("Synthetic", row["source_applicability"])
+        self.assertNotIn("VTECH", row["source_applicability"])
 
 
 if __name__ == "__main__":
