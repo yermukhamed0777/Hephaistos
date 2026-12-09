@@ -88,6 +88,8 @@ python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron
 It selects 4 mm at 21.6 g. The worked case, catalog record and rejection checks are in
 [`docs/synthetic-extrusion-selection.md`](docs/synthetic-extrusion-selection.md).
 
+For your own material data, use the [stock catalog template and guide](docs/material-catalog.md).
+
 Optional console-script installation:
 
 ```powershell

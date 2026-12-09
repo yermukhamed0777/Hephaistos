@@ -294,6 +294,8 @@ to the CLI; both require the caller to supply the catalog.
 
 The CLI requires `--catalog` if any material sets `catalog_id`. Omitting it produces `invalid_input` with error code `catalog_required`.
 
+See [Add your own stock data](material-catalog.md) for the catalog template, source fields and applicability rules.
+
 Multiple codes may appear for a candidate in the order listed above.
 
 ### No-feasible selection fields
