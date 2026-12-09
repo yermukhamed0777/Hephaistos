@@ -66,11 +66,9 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/python" -m pip install "$RUNNER_TEMP"/from-sdist/*.whl
 
-      - name: Smoke-test outside the checkout
+      - name: Smoke-test the installed wheel outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
-          "$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/scripts/smoke_installed.py" "$GITHUB_WORKSPACE/cases/support_arm_synthetic_extrusion.json"
-          "$RUNNER_TEMP/venv/bin/python" -m metron "$GITHUB_WORKSPACE/cases/support_arm_reference.json" > /dev/null
-          "$RUNNER_TEMP/venv/bin/python" -m metron.report_markdown result.json -o report-cli.md
-          grep -q "Governing constraint (numerical)" report-cli.md
-          echo "CLI and report command OK"
+          cases="$(echo "$RUNNER_TEMP"/sdist/hephaistos_metron-*/cases)"
+          "$RUNNER_TEMP/venv/bin/python" -I "$GITHUB_WORKSPACE/scripts/smoke_installed.py" \
+            "$cases/support_arm_synthetic_extrusion.json" --release-cases "$cases"
