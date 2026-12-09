@@ -1,30 +1,36 @@
 # Roadmap
 
-Where Hephaistos is now: Metron evaluates a static rectangular cantilever from a
-unit-explicit JSON case, selects the lightest feasible material/thickness pair, and withholds
-selection when yield evidence does not apply to the requested stock. The bundled catalog is
-synthetic: it includes product-form-specific records that demonstrate a supported selection
-and a withheld candidate. The 4 mm arm has a CAD model and a converging CalculiX mesh study.
-A synthetic comparison workflow exists. No in-house measurement has been made.
+## Released in v0.1.0
 
-The next milestones are ordered by dependency:
+[Metron v0.1.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.1.0)
+is available on [PyPI](https://pypi.org/project/hephaistos-metron/). The release includes
+an offline solver for a static rectangular cantilever, a versioned JSON case format,
+a public Python API, Markdown reports, and optional FreeCAD geometry and STEP export.
+It includes synthetic material examples and a CalculiX mesh study. The physical
+stiffness comparison remains open. [Release notes](release-notes/v0.1.0.md)
 
-1. **Bench test.** When equipment is available, run the cantilever stiffness repeat
-   ([procedure](../benchmarks/cantilever/bench-procedure.md), tracked in
-   [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5)) and publish the raw
-   three-cycle loading/unloading readings, zero drift, hysteresis and per-cycle slope
-   comparison. This must come first: it is the only open check of the physical model, and
-   its data informs the exchange format below.
-2. **Load-case exchange format and public API.** Use the cantilever case to define a
-   versioned load-case exchange format (the proposed Hermes module) and a small public
-   Python API for Metron. The existing CLI and JSON result contract stay stable.
-3. **Geometry and report generation.** Generate editable FreeCAD geometry, STEP exports and
-   reproducible reports from the same input case. Start with Markdown and add PDF when the
-   report content is stable.
-4. **Release readiness.** Check licensing and materials-data redistribution rights, prepare
-   an installable release, and have one student or robotics teammate try it on a real task.
-5. **Pilot-driven direction.** Use pilot feedback to choose the first mechanism calculation
-   and decide whether cost or manufacturability should enter the optimization.
+## Next milestones
 
-Out of scope until a later milestone: gears, bearings, general optimization and a broad API
-rewrite.
+1. **Onboarding and Robocon pilot.** Give one teammate the
+   [pilot packet](pilot/README.md) and have them use the published package on a
+   real, non-safety-critical arm or mount. Record a case and report or a
+   reproducible blocker. Use the result to choose the first follow-up fix.
+2. **Physical stiffness repeat.** Run the
+   [bench procedure](../benchmarks/cantilever/bench-procedure.md) when equipment
+   is available, in parallel with usability work. Publish the raw three-cycle
+   load and unload readings, zero drift, hysteresis, and per-cycle slope
+   comparison. [Issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5)
+3. **Pilot-driven follow-up release.** Fix the highest-impact onboarding or
+   reporting issue, and test the update from an installed wheel. Keep the CLI,
+   JSON and Python contracts compatible or document and test a migration.
+4. **Traceable user-supplied material data.** Document how to supply records with
+   an applicable grade, temper, product form, thickness interval and exact
+   source locator. Bundle real values only when their provenance and
+   redistribution rights are established.
+5. **Repeat use and one downstream workflow.** Collect a second independent
+   use case and look for a repeat user or a documented notebook or script that
+   consumes the Python API or JSON. Use real model-fit failures to decide whether
+   to extend the mechanics or improve case authoring.
+
+Gears, bearings, general optimization, a frontend and Hermes integration stay
+outside these milestones until observed use supports expanding the scope.

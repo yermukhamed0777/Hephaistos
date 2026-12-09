@@ -19,24 +19,46 @@ measurement comparison and the bench repeat that is awaiting equipment.
 
 ---
 
-## Quick start (Windows PowerShell)
+## Quickstart from PyPI
 
-Supported Python: **3.10 or newer**. There are no runtime dependencies and no install step is required for a fresh checkout.
+Use Python 3.10 or newer. From an empty working folder, install the
+[Metron 0.1.0 release](https://pypi.org/project/hephaistos-metron/) in a virtual
+environment and download the [matching reference case](https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.1.0/cases/support_arm_reference.json).
+The wheel includes the CLI, Python API and report tool. The reference case is a
+separate download.
 
-Run these commands in **one PowerShell tab and stay in that tab**, from the repository root.
-
-```powershell
-python --version
-python -m metron .\cases\support_arm_reference.json
-```
-
-The first command is the one to run first. It prints JSON and exits with code `0`; the selected result is the 4 mm stock at 21.6 g.
-
-Run the independent tests:
+**Windows PowerShell**
 
 ```powershell
-python -m unittest discover -s tests -t . -v
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install hephaistos-metron==0.1.0
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.1.0/cases/support_arm_reference.json' -OutFile support_arm_reference.json
+.\.venv\Scripts\python.exe -m metron .\support_arm_reference.json | Out-File -Encoding utf8 .\result.json
+.\.venv\Scripts\python.exe -m metron.report_markdown .\result.json -o .\report.md
 ```
+
+**Linux and macOS**
+
+On Debian or Ubuntu, install your distribution's `python3-venv` package if
+`venv` is missing.
+
+```bash
+python3 -m venv .venv
+./.venv/bin/python -m pip install hephaistos-metron==0.1.0
+curl -fsSL https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.1.0/cases/support_arm_reference.json -o support_arm_reference.json
+./.venv/bin/python -m metron support_arm_reference.json > result.json
+./.venv/bin/python -m metron.report_markdown result.json -o report.md
+```
+
+Open `report.md`. The synthetic reference case selects **4 mm** stock at
+**21.6 g**. The solver writes `"status": "feasible"` to `result.json` and exits
+with code `0`. PowerShell's `Out-File -Encoding utf8` keeps the JSON readable
+by the report command on Windows PowerShell 5.1.
+
+## Examples from a source checkout
+
+The following examples use the files in a source checkout. Start in the
+repository root with Python 3.10 or newer. Metron has no runtime dependencies.
 
 Run the two-material example:
 
@@ -73,7 +95,7 @@ python -m pip install -e .
 metron .\cases\support_arm_reference.json
 ```
 
-The checked-in source checkout does not need that installation. The JSON output is the integration point for a later Hermes/OpenCode/Ollama tool; no model, database, credentials or network access is involved here.
+Run the installed CLI or call the Python API to use Metron in a script.
 
 ### Python API
 
@@ -102,7 +124,7 @@ errors and the result fields a report can rely on. The CLI remains `python -m me
 Render a saved result envelope to Markdown:
 
 ```powershell
-python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json | Out-File -Encoding utf8 .\result.json
 python -m metron.report_markdown result.json -o report.md
 ```
 
@@ -352,7 +374,7 @@ Hephaistos/
 │   ├── cantilever-workflow.md          # end-to-end entry point
 │   ├── markdown-report.md              # report command and behavior
 │   ├── python-api.md                   # API example and report fields
-│   ├── roadmap.md                      # dependency-ordered next milestones
+│   ├── roadmap.md                      # released scope and next milestones
 │   ├── json-contract.md
 │   └── verification.md
 ├── hephaistos/
@@ -381,10 +403,9 @@ matplotlib are inventoried in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); those tools are not
 distributed.
 
-## Next milestone
+## Next milestones
 
-The dependency-ordered plan is in [`docs/roadmap.md`](docs/roadmap.md). Next: run the bench
-repeat when equipment is available, then define the load-case exchange format and a small
-public API, then geometry and report generation, then release readiness. The first mechanism
-calculation and whether cost or manufacturability enters the optimization wait for pilot
-feedback. Gears, bearings, general optimization and a broad API rewrite stay out of scope.
+The [roadmap](docs/roadmap.md) tracks the Robocon usability pilot, the physical
+stiffness repeat and the next release. See the [pilot packet](docs/pilot/README.md)
+to try Metron on a team task, or the [contribution guide](CONTRIBUTING.md) to
+report a reproducible issue.
