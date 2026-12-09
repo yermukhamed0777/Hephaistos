@@ -9,7 +9,8 @@ Evidence labels:
 
 - **Reran** - executed during this review on 2026-12-09.
 - **Prior** - recorded earlier on the same tree, not repeated.
-- **Pending** - not done.
+- **Pending** - not done; required before the related claim, not for this scoped release.
+- **Not done** - required before publication.
 - **Unchecked** - needs a maintainer decision.
 
 | # | Item | Status | Evidence |
@@ -25,9 +26,12 @@ Evidence labels:
 | 9 | Installed Markdown report | Reran | `python -m metron.report_markdown result.json -o report.md` -> exit 0 |
 | 10 | CI on the reviewed commit | Reran | `gh run list --branch main`: `tests` workflow run at `2b5087f` is **success**; PR #11 head checks passed Package, Python 3.10 and Python 3.13 |
 | 11 | Documented FreeCAD checks | Reran | FreeCAD 1.1.4 Python: `python -m unittest tests.test_cad_export` -> 10 tests, `OK` |
-| 12 | `git diff --check` | Reran | Exit 0 before this document was added |
-| 13 | Three-cycle physical bench test | Pending | [Issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5); procedure in `benchmarks/cantilever/bench-procedure.md`; no in-house measurement exists |
+| 12 | `git diff --check` | Reran | Exit 0; the branch diff contains only the two release draft documents |
+| 13 | Three-cycle physical bench test | Pending | [Issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5); procedure in `benchmarks/cantilever/bench-procedure.md`; no in-house measurement exists. Required before claiming physical validation of the Hephaistos arm; not a gate for v0.1.0 as scoped |
 | 14 | Maintainer approval to publish | Unchecked | - |
+| 15 | Artifacts rebuilt from the final release commit | Not done | Required only if these drafts are merged before publication, because the sdist includes `docs/`. The checks above cover the previously reviewed tree, not a final release commit |
+| 16 | Documented quick start reproduces | Reran | `python -m metron .\cases\support_arm_reference.json` -> exit 0, `feasible`, 4 mm, 21.6 g (inline material, no catalog) |
+| 17 | Withheld evidence behavior | Reran | With catalog: exit 1, no selection, `lacks_applicable_evidence`. Without catalog: exit 2, `catalog_required` |
 
 ## Notes and open issues
 
@@ -35,7 +39,13 @@ Evidence labels:
   interpreter. They pass under FreeCAD's Python (item 11).
 - The `metron.exe` launcher is blocked by this machine's Application Control policy;
   `python -m metron` is the verified entry point, which the release notes state.
-- Before publication: maintainer approval (item 14) and a decision on whether the pending
-  bench test (item 13) must be completed first. The release notes describe it as pending.
+- The bench test (item 13) is pending. It is required before claiming physical validation
+  of the Hephaistos arm, but it does not gate v0.1.0 as scoped: the release describes the
+  cantilever comparison as a synthetic workflow demonstration, the CalculiX results as
+  simulation, and the physical test as pending.
+- If these drafts are merged before publication, rebuild and inspect the wheel and sdist
+  from the final release commit (item 15) before publishing, because the sdist includes
+  `docs/`.
+- Before publication: maintainer approval (item 14) remains the publication gate.
 - No tag, GitHub Release, PyPI upload or public artifact has been created. Publication
   remains on hold.
