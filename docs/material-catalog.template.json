@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "notes": "Blank starter for user-supplied stock data. Replace fields from traceable sources. A null value or yield thickness interval supplies no evidence.",
+  "materials": [
+    {
+      "id": "REPLACE-WITH-STOCK-ID",
+      "name": null,
+      "provenance": null,
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": null,
+          "typical_or_minimum": null,
+          "document_identity": null,
+          "url": null,
+          "page_table_row": null,
+          "condition_or_form": null,
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "source_applicability": null
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": null,
+          "typical_or_minimum": null,
+          "document_identity": null,
+          "url": null,
+          "page_table_row": null,
+          "condition_or_form": null,
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "source_applicability": null
+        },
+        {
+          "property": "yield_strength_mpa",
+          "value_mpa": null,
+          "typical_or_minimum": null,
+          "document_identity": null,
+          "url": null,
+          "page_table_row": null,
+          "condition_or_form": null,
+          "temperature_c": null,
+          "thickness_interval_mm": null,
+          "source_applicability": null,
+          "product_form": null
+        }
+      ]
+    }
+  ]
+}
