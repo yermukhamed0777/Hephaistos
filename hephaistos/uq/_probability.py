@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -55,6 +56,14 @@ def pass_probability(a: float, b: float, variation: Variation) -> float:
     if min(a * hi**3 * (1 + e), b * hi**2) < 1 - f:
         return 0.
     ceiling = math.nextafter(1., 0.)  # Only the worst-case test can certify 100%.
+    if f and not h and not e:
+        # Subtracting 1 from a capacity close to nominal amplifies float error
+        # in a narrow load band. Evaluate this single CDF on the decimal inputs
+        # so selection and sizing can compare the same probability directly.
+        capacity = Fraction(str(min(a, b)))
+        width = Fraction(str(f))
+        probability = (capacity - 1 + width) / (2 * width)
+        return max(0., min(ceiling, float(probability)))
     if not h:
         return min(ceiling, _conditional(a, b, e, f))
     if not e and not f:

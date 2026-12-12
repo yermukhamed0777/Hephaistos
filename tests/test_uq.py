@@ -122,9 +122,18 @@ class TestUncertainty(unittest.TestCase):
             v = Variation(load=width)
             self.assertEqual(select_stock(model, v, target), design)
             self.assertIsNone(select_stock(model, v, target + 1e-8))
+            self.assertEqual(design.reliability(v), target)
             if target == .5:
-                self.assertEqual(design.reliability(v), .5)
                 self.assertEqual(design.reliability(Variation(load=1e-8)), .5)
+
+    def test_zero_probability_cannot_meet_a_positive_target(self):
+        doc = json.loads((CASES / "support_arm_reference.json").read_bytes())
+        doc["stock_thicknesses_mm"] = [4]
+        doc["materials"][0]["yield_strength_mpa"] = 18.75
+        model = Metron.from_dict(doc)
+        v = Variation(load=.5)
+        self.assertEqual(designs(model)[0].reliability(v), 0)
+        self.assertIsNone(select_stock(model, v, 1e-18))
 
     def test_wilson_endpoints(self):
         for d in designs(self.model):
