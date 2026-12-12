@@ -112,6 +112,28 @@ class TestUncertainty(unittest.TestCase):
         self.assertEqual(thickness_trials(Metron.from_dict(doc), .05, trials=50, seed=5),
                          {None: 50})
 
+    def test_equality_at_load_quantile_is_feasible(self):
+        doc = json.loads((CASES / "support_arm_reference.json").read_bytes())
+        doc["stock_thicknesses_mm"] = [4]
+        for capacity, width, target in [(1, .10, .5), (1.045, .05, .95)]:
+            doc["materials"][0]["yield_strength_mpa"] = 37.5 * capacity
+            model = Metron.from_dict(doc)
+            design, = designs(model)
+            v = Variation(load=width)
+            self.assertEqual(select_stock(model, v, target), design)
+            self.assertIsNone(select_stock(model, v, target + 1e-8))
+            if target == .5:
+                self.assertEqual(design.reliability(v), .5)
+                self.assertEqual(design.reliability(Variation(load=1e-8)), .5)
+
+    def test_wilson_endpoints(self):
+        for d in designs(self.model):
+            result = d.simulate(Variation(), trials=10, seed=0)
+            if result.failures == 0:
+                self.assertEqual(result.wilson95[0], 0)
+            else:
+                self.assertEqual(result.wilson95[1], 1)
+
     def test_shared_load_and_mixed_limits(self):
         d = replace(self.al, stiffness_margin=1, yield_margin=1)
         self.assertAlmostEqual(d.reliability(Variation(load=.1, modulus=.1)), .375)

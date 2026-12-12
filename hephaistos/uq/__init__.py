@@ -131,8 +131,17 @@ def _validate_target(target: float) -> None:
 def select_stock(model: Metron, variation: Variation, target: float) -> Design | None:
     """Select before measurement by nominal mass, using Metron's tie order."""
     _validate_target(target)
+
+    def qualifies(d: Design) -> bool:
+        # For load alone compare capacities to the load quantile directly.
+        # Inverting the CDF first can reject exact boundary stock by a few ulps.
+        if variation.load and not variation.thickness and not variation.modulus:
+            required = 1 + (2 * target - 1) * variation.load
+            return min(d.stiffness_margin, d.yield_margin) >= required
+        return d.reliability(variation) >= target
+
     return min(
-        (d for d in designs(model) if d.reliability(variation) >= target),
+        (d for d in designs(model) if qualifies(d)),
         key=lambda d: (d.mass_g, d.material_id, d.thickness_mm),
         default=None,
     )
@@ -168,7 +177,9 @@ class Simulation:
         center = p + z*z / (2*n)
         half = z * math.sqrt(p*(1-p)/n + z*z/(4*n*n))
         denom = 1 + z*z/n
-        return max(0., (center-half)/denom), min(1., (center+half)/denom)
+        lower = 0.0 if self.failures == 0 else (center - half) / denom
+        upper = 1.0 if self.failures == n else (center + half) / denom
+        return lower, upper
 
 
 def thickness_trials(

@@ -20,19 +20,24 @@ _RULE = (
 
 def _conditional(stiff: float, strength: float, e: float, f: float) -> float:
     """Average P(load <= min(stiff * modulus, strength)) at fixed thickness."""
-    low, high = stiff * (1 - e), stiff * (1 + e)
+    # Express load and capacities as deviations from the nominal load.
+    # This keeps a symmetric interval centered on zero even for tiny f.
+    center, radius = stiff - 1, stiff * e
+    low, high = center - radius, center + radius
     if not f:
-        if strength < 1 or high < 1:
+        if strength < 1 or high < 0:
             return 0.
-        if low >= 1:
+        if low >= 0:
             return 1.
-        return (high - 1) / (high - low)
+        return high / (2 * radius)
 
     # The load CDF as a function of stiffness capacity is a linear ramp
     # capped by the yield constraint. Integrate the ramp and plateau over E.
-    start, stop = 1 - f, min(1 + f, strength)
+    start, stop = -f, min(f, strength - 1)
     if stop <= start or high <= start:
         return 0.
+    if low >= stop:
+        return (stop - start) / (2 * f)
     if high == low:
         return (min(low, stop) - start) / (2*f)
     left, right = max(low, start), min(high, stop)
@@ -54,7 +59,7 @@ def pass_probability(a: float, b: float, variation: Variation) -> float:
         return min(ceiling, _conditional(a, b, e, f))
     if not e and not f:
         critical = max((1 / a)**(1/3), math.sqrt(1 / b))
-        return max(0., min(ceiling, (hi - critical) / (hi - lo)))
+        return max(0., min(ceiling, .5 + (1 - critical) / (2 * h)))
 
     cuts = set()
     for modulus in (1 - e, 1 + e):
