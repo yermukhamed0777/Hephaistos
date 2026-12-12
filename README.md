@@ -19,7 +19,25 @@ measurement comparison and the bench repeat that is awaiting equipment.
 
 ---
 
+## Try the v0.2.0 release candidate
+
+Publication is on hold. To try [uncertainty analysis](docs/uncertainty.md),
+use a fresh Python 3.10+ environment in this source tree or an extracted
+candidate source archive. The wheel alone does not include the cases or examples.
+
+```sh
+python -m pip install .
+python docs/examples/uq_study.py
+```
+
+In the synthetic example, a 95% reliability target selects 5 mm low-density
+stock at 18 g. A 99% target selects 5 mm aluminium-like stock at 27 g.
+See the [release notes](docs/release-notes/v0.2.0.md) for the assumptions.
+
 ## Quickstart from PyPI
+
+The commands below reproduce the published v0.1.0 workflow in a separate
+environment. That wheel predates `hephaistos.uq`.
 
 Use Python 3.10 or newer. From an empty working folder, install the
 [Metron 0.1.0 release](https://pypi.org/project/hephaistos-metron/) in a virtual
