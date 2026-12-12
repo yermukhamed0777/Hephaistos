@@ -9,6 +9,13 @@ a public Python API, Markdown reports, and optional FreeCAD geometry and STEP ex
 It includes synthetic material examples and a CalculiX mesh study. The physical
 stiffness comparison remains open. [Release notes](release-notes/v0.1.0.md)
 
+## v0.2.0 release candidate
+
+The [UQ module](uncertainty.md) adds seeded Monte Carlo analysis, Sobol indices
+and reliability-based sizing for inline cases. See the [draft notes](release-notes/v0.2.0.md)
+and [checklist](release-checklist-v0.2.0.md). Publication is on hold. Physical
+validation awaits equipment independently of the computational release.
+
 ## Next milestones
 
 1. **Onboarding and Robocon pilot.** Give one teammate the

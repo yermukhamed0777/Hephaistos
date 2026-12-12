@@ -30,19 +30,24 @@ artifacts and must never be distributed under that version.
   was 5 mm LD at 18 g for 90% and 95%, then 5 mm AL at 27 g for 99%, 99.9%
   and 99.99%. Continuous LD thickness at 99% was 5.010304 mm.
 
-## Before selecting the final commit
+## Candidate preparation
 
-- [ ] Review the notes, UQ scope and [worked example](examples/uq_study.py).
-  Preserve the synthetic-data warning, catalog exclusion, assumed distributions
-  and pending physical test. Keep the case and result schemas at their current
-  versions unless a separate contract change has been reviewed.
-- [ ] In the version-preparation change, update `pyproject.toml` and
-  `metron/_version.py` together to `0.2.0`. Regenerate the
-  [worked Markdown report](examples/support_arm_synthetic_extrusion.report.md)
-  because it embeds the tool version. Run its drift test.
-- [ ] Review the README PyPI pins, matching case URLs, UQ installation guidance,
-  notebook setup and roadmap. Preserve intentional historical references to
-  v0.1.0. Avoid implying v0.2.0 is available before publication.
+These items cover the v0.2.0 candidate branch. Final artifact verification
+below must be repeated at the eventual release commit.
+
+- [x] Reviewed the [release notes](release-notes/v0.2.0.md), UQ scope and
+  [worked example](examples/uq_study.py). They distinguish synthetic inputs,
+  independent uniform variation, inline-only UQ and the pending physical test.
+  The case and result schemas remain at 1.0.
+- [x] Set `pyproject.toml` and `metron/_version.py` to `0.2.0`. Regenerated
+  the [worked Markdown report](examples/support_arm_synthetic_extrusion.report.md)
+  and passed the renderer drift test. Only the tool version changed in the report.
+- [x] Updated the candidate setup, notebook, JSON examples, Python API guide
+  and roadmap. The separate README PyPI quickstart and pilot instructions
+  intentionally target published v0.1.0 until a new release is available.
+- [x] Extended the Package job’s installed-wheel smoke script to compare
+  distribution, API, JSON and Markdown versions and check UQ selection at
+  95% and 99%. The standard import must leave UQ unloaded.
 - [ ] Merge reviewed release-preparation changes. Record the full final commit
   SHA and its successful CI run. Confirm Python 3.10, Python 3.13, Package and
   any newly required checks. Resolve outstanding review findings.
