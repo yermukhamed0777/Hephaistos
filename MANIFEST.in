@@ -3,3 +3,4 @@ graft cases
 graft docs
 graft benchmarks
 include tests/__init__.py
+global-exclude *.py[cod]
