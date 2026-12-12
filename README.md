@@ -121,6 +121,13 @@ print(result["selection"]["selected"]["mass_g_display"])         # 21.6
 `.select()` expose the solver objects. See [`docs/python-api.md`](docs/python-api.md) for
 errors and the result fields a report can rely on. The CLI remains `python -m metron`.
 
+### Optional uncertainty analysis
+
+The [UQ guide](docs/uncertainty.md) and [worked study](docs/examples/uq_study.py)
+cover thickness sweeps, Monte Carlo failure rates, Sobol indices and reliability-based
+sizing. Install this checkout to use `hephaistos.uq`. It uses inline synthetic cases
+and needs no additional dependencies. Physical validation is pending equipment.
+
 ### Markdown report
 
 Render a saved result envelope to Markdown:
