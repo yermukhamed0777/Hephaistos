@@ -1,7 +1,7 @@
 # Cantilever uncertainty and reliability
 
-This optional module uses only the Python standard library. Install the checkout containing
-this change. The published 0.1.0 wheel predates this module. No changes to the CLI, case
+This optional module uses only the Python standard library. Install the v0.2.0 source
+candidate while publication is on hold. The published v0.1.0 wheel predates UQ. No changes to the CLI, case
 schema, deterministic solver or report format are required.
 
 From the repository root in a fresh Python 3.10+ environment, run

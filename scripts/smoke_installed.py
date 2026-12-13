@@ -12,7 +12,7 @@ import argparse
 import json
 import subprocess
 import sys
-from importlib import resources
+from importlib import metadata, resources
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
         "--release-cases",
         type=Path,
         metavar="CASES_DIR",
-        help="also verify the installed CLI and report generator on four release scenarios",
+        help="also verify the installed CLI, report generator and UQ stock selection",
     )
     arguments = parser.parse_args(argv)
 
@@ -130,7 +130,10 @@ def main(argv: list[str] | None = None) -> int:
     assert result["status"] == "feasible", result["status"]
     assert result["selection"]["selected"] is not None
 
+    assert metadata.version("hephaistos-metron") == __version__ == result["tool_version"]
+    assert "hephaistos.uq" not in sys.modules, "UQ should be opt-in"
     markdown = render_markdown(result)
+    assert f"| Tool | metron {__version__} |" in markdown
     assert "Governing constraint (numerical)" in markdown
 
     Path("result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -142,6 +145,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     if arguments.release_cases is not None:
         check_release_cases(arguments.release_cases, catalog)
+        from hephaistos.uq import Variation, select_stock
+
+        model = Metron.from_file(arguments.release_cases / "support_arm_material_choice.json")
+        variation = Variation(thickness=.05, modulus=.05, load=.10)
+        for target, expected in [(.95, "SYN-LD-02"), (.99, "SYN-AL-01")]:
+            selected = select_stock(model, variation, target)
+            assert selected is not None and selected.material_id == expected, selected
+        print("Installed UQ stock selection OK at 95% and 99%")
     return 0
 
 

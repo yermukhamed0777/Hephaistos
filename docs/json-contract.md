@@ -138,7 +138,7 @@ Every CLI invocation prints one JSON object.
 {
   "schema_version": "1.0",
   "tool": "metron",
-  "tool_version": "0.1.0",
+  "tool_version": "0.2.0",
   "status": "feasible",
   "case_id": "support-arm-reference",
   "title": "...",
@@ -315,7 +315,7 @@ For a feasible selection, `failed_constraints` is an empty list and `reason` is 
 {
   "schema_version": "1.0",
   "tool": "metron",
-  "tool_version": "0.1.0",
+  "tool_version": "0.2.0",
   "status": "invalid_input",
   "case_file": "path/as/given.json",
   "errors": [

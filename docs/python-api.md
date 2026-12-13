@@ -8,6 +8,10 @@ The [example notebook](examples/metron-python-api.ipynb) runs a synthetic
 case, saves the JSON report, and shows how to read the decision and yield
 evidence.
 
+For the v0.2.0 candidate, see [uncertainty analysis](uncertainty.md) for
+the optional `hephaistos.uq` API. It uses inline material properties only.
+Install the candidate source tree to try it.
+
 ## Copy-paste example
 
 Run from the repository root (or any directory after `pip install .`):
