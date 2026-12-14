@@ -2,7 +2,7 @@
 
 **Release candidate:** synthetic-data candidate
 **Recorded:** 2026-12-09 (Asia/Shanghai)
-**Base:** `origin/main` at `4176b1d` (PR #10 merged), branch `codex/synthetic-release-candidate`
+**Base:** `origin/main` at `4176b1d` (PR #10 merged), on a feature branch since merged and deleted
 **Environment:** Windows, PowerShell, Python 3.14.6, FreeCAD 1.1.4 (Python 3.11.14), CalculiX 2.22
 
 Earlier verification records (2026-11-27 to 2026-12-08) are preserved in Git history
