@@ -4,8 +4,10 @@
 
 This 30–45 minute session tests whether a teammate can turn one real,
 non-safety-critical cantilever task into a Metron case and explain the screening
-result. It uses the published `hephaistos-metron==0.1.0`. The bench stiffness
-repeat has its own procedure and evidence. [Bench issue](https://github.com/yermukhamed0777/Hephaistos/issues/5)
+result. It uses the published `hephaistos-metron==0.2.0`. Record the time to the first
+report and the first point of confusion. No equipment is needed for this pilot.
+The separate [physical stiffness test](https://github.com/yermukhamed0777/Hephaistos/issues/5)
+remains pending until equipment is available.
 
 1. Give one teammate the [participant guide](participant-guide.md),
    [intake form](intake-form.md), and [feedback form](feedback-form.md). Ask

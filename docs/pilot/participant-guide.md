@@ -1,4 +1,4 @@
-# Robocon pilot participant guide for Metron v0.1.0
+# Robocon pilot participant guide for Metron v0.2.0
 
 Set aside 30–45 minutes to turn a real design question into a Metron case and
 explain the result. Try the guide independently and record where you need help.
@@ -9,10 +9,12 @@ as preliminary screening.
 
 ## 1. Install Metron and run the warm-up
 
-Follow the [PyPI quickstart](../../README.md#quickstart-from-pypi) in an empty
-pilot folder. It installs the published release, downloads one tagged example
-and creates `report.md`. Save the report or check it before replacing it with
-your own result.
+Start a timer before setup. Follow the
+[PyPI quickstart](../../README.md#quickstart-from-pypi) in an empty
+pilot folder. The quickstart installs `hephaistos-metron==0.2.0`, downloads
+the matching synthetic case and creates `report.md`. Record the time to your
+first report and any help needed. Rename `report.md` to `warmup.md` before running
+your own case. This pilot uses the deterministic solver. UQ is optional.
 
 The reference case should select **4 mm** stock at **21.6 g**. The reference
 properties and bundled catalog are synthetic teaching data.

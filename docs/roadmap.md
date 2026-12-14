@@ -1,20 +1,23 @@
 # Roadmap
 
+## Released in v0.2.0
+
+[Metron v0.2.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.2.0)
+is available on [PyPI](https://pypi.org/project/hephaistos-metron/0.2.0/).
+The [uncertainty quantification module](uncertainty.md) adds seeded Monte Carlo
+analysis, Sobol sensitivity indices and reliability-based sizing for inline
+cases. See the [release notes](release-notes/v0.2.0.md) and the
+[pre-release checklist](release-checklist-v0.2.0.md). Physical validation
+remains pending until equipment is available.
+
 ## Released in v0.1.0
 
 [Metron v0.1.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.1.0)
-is available on [PyPI](https://pypi.org/project/hephaistos-metron/). The release includes
+is available on [PyPI](https://pypi.org/project/hephaistos-metron/0.1.0/). The release includes
 an offline solver for a static rectangular cantilever, a versioned JSON case format,
 a public Python API, Markdown reports, and optional FreeCAD geometry and STEP export.
 It includes synthetic material examples and a CalculiX mesh study. The physical
 stiffness comparison remains open. [Release notes](release-notes/v0.1.0.md)
-
-## v0.2.0 release candidate
-
-The [UQ module](uncertainty.md) adds seeded Monte Carlo analysis, Sobol indices
-and reliability-based sizing for inline cases. See the [draft notes](release-notes/v0.2.0.md)
-and [checklist](release-checklist-v0.2.0.md). Publication is on hold. Physical
-validation awaits equipment independently of the computational release.
 
 ## Next milestones
 
@@ -30,7 +33,8 @@ validation awaits equipment independently of the computational release.
 3. **Pilot-driven follow-up release.** Fix the highest-impact onboarding or
    reporting issue, and test the update from an installed wheel. Keep the CLI,
    JSON and Python contracts compatible or document and test a migration.
-4. **Traceable user-supplied material data.** Document how to supply records with
+4. **Traceable user-supplied material data.** Test the
+   [catalog guide](material-catalog.md) with a user supplying records with
    an applicable grade, temper, product form, thickness interval and exact
    source locator. Bundle real values only when their provenance and
    redistribution rights are established.

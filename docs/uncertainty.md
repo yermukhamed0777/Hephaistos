@@ -1,13 +1,16 @@
 # Cantilever uncertainty and reliability
 
-This optional module uses only the Python standard library. Install the v0.2.0 source
-candidate while publication is on hold. The published v0.1.0 wheel predates UQ. No changes to the CLI, case
-schema, deterministic solver or report format are required.
+The optional `hephaistos.uq` module ships in
+[Metron 0.2.0](https://pypi.org/project/hephaistos-metron/0.2.0/)
+and uses only the Python standard library. The CLI, case schema, deterministic
+solver and report format remain unchanged.
 
-From the repository root in a fresh Python 3.10+ environment, run
+For the example and tests, use the root of the
+[v0.2.0 source tree](https://github.com/yermukhamed0777/Hephaistos/tree/v0.2.0)
+in a fresh Python 3.10+ virtual environment.
 
 ```sh
-python -m pip install .
+python -m pip install hephaistos-metron==0.2.0
 python docs/examples/uq_study.py
 python -m unittest tests.test_uq
 ```
