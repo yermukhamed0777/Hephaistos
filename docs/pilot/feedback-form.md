@@ -5,6 +5,10 @@ Complete this after trying your case. If you got stuck, record the last successf
 **Participant:** ____________________  **Time started:** __________  **Time finished:** __________
 **Total time spent (minutes):** __________  (target 30–45)
 
+**Metron version used:** __________  **OS / Python:** __________
+
+**Minutes to first warm-up report, or first blocker if no report:** __________
+
 ## Four feedback questions
 
 1. **Which inputs were unclear?** Any field, unit, definition or sketch label you had to guess

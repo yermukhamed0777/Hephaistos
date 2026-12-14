@@ -19,38 +19,21 @@ measurement comparison and the bench repeat that is awaiting equipment.
 
 ---
 
-## Try the v0.2.0 release candidate
-
-Publication is on hold. To try [uncertainty analysis](docs/uncertainty.md),
-use a fresh Python 3.10+ environment in this source tree or an extracted
-candidate source archive. The wheel alone does not include the cases or examples.
-
-```sh
-python -m pip install .
-python docs/examples/uq_study.py
-```
-
-In the synthetic example, a 95% reliability target selects 5 mm low-density
-stock at 18 g. A 99% target selects 5 mm aluminium-like stock at 27 g.
-See the [release notes](docs/release-notes/v0.2.0.md) for the assumptions.
-
 ## Quickstart from PyPI
 
-The commands below reproduce the published v0.1.0 workflow in a separate
-environment. That wheel predates `hephaistos.uq`.
-
-Use Python 3.10 or newer. From an empty working folder, install the
-[Metron 0.1.0 release](https://pypi.org/project/hephaistos-metron/) in a virtual
-environment and download the [matching reference case](https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.1.0/cases/support_arm_reference.json).
-The wheel includes the CLI, Python API and report tool. The reference case is a
-separate download.
+Use Python 3.10 or newer and an empty working folder. The
+[Metron 0.2.0 wheel](https://pypi.org/project/hephaistos-metron/0.2.0/)
+includes the CLI, Python API, Markdown report tool and uncertainty quantification
+module (`hephaistos.uq`). The commands below download the
+[matching synthetic case](https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.2.0/cases/support_arm_reference.json)
+separately. After setup, the calculation and report run offline.
 
 **Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install hephaistos-metron==0.1.0
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.1.0/cases/support_arm_reference.json' -OutFile support_arm_reference.json
+.\.venv\Scripts\python.exe -m pip install hephaistos-metron==0.2.0
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.2.0/cases/support_arm_reference.json' -OutFile support_arm_reference.json
 .\.venv\Scripts\python.exe -m metron .\support_arm_reference.json | Out-File -Encoding utf8 .\result.json
 .\.venv\Scripts\python.exe -m metron.report_markdown .\result.json -o .\report.md
 ```
@@ -62,8 +45,8 @@ On Debian or Ubuntu, install your distribution's `python3-venv` package if
 
 ```bash
 python3 -m venv .venv
-./.venv/bin/python -m pip install hephaistos-metron==0.1.0
-curl -fsSL https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.1.0/cases/support_arm_reference.json -o support_arm_reference.json
+./.venv/bin/python -m pip install hephaistos-metron==0.2.0
+curl -fsSL https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.2.0/cases/support_arm_reference.json -o support_arm_reference.json
 ./.venv/bin/python -m metron support_arm_reference.json > result.json
 ./.venv/bin/python -m metron.report_markdown result.json -o report.md
 ```
@@ -72,6 +55,27 @@ Open `report.md`. The synthetic reference case selects **4 mm** stock at
 **21.6 g**. The solver writes `"status": "feasible"` to `result.json` and exits
 with code `0`. PowerShell's `Out-File -Encoding utf8` keeps the JSON readable
 by the report command on Windows PowerShell 5.1.
+
+## Try uncertainty quantification in v0.2.0
+
+How much mass does a higher reliability target cost? In the synthetic
+two-material example, a 95% target selects 5 mm low-density stock at 18 g.
+At 99%, Metron selects 5 mm aluminium-like stock at 27 g.
+
+The wheel omits the example scripts and case files. Download and extract
+[`hephaistos_metron-0.2.0.tar.gz` from the v0.2.0 release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.2.0).
+With a Python 3.10+ virtual environment activated, run these commands from
+the extracted folder containing `pyproject.toml`.
+
+```sh
+python -m pip install hephaistos-metron==0.2.0
+python docs/examples/uq_study.py
+```
+
+See the [UQ guide](docs/uncertainty.md) and [release notes](docs/release-notes/v0.2.0.md)
+for the assumptions. These probabilities describe the model. The
+[physical stiffness test](https://github.com/yermukhamed0777/Hephaistos/issues/5)
+still awaits equipment.
 
 ## Examples from a source checkout
 
