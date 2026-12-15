@@ -178,6 +178,34 @@ candidate. A case with no qualifying candidate exits 1 and writes neither file. 
 
 ---
 
+## Load envelope from a source checkout
+
+How much tip load can each stock option carry under the two model limits?
+Run this **unreleased** example from the repository root with Python 3.10+.
+The published 0.2.0 wheel does not include `metron.envelope`.
+
+```sh
+python -m metron.envelope cases/support_arm_reference.json
+```
+
+The CSV includes every material and thickness pair, even those that fail at
+the specified load. For the synthetic 4 mm arm, the deflection limit permits
+11.2 N and the required yield safety factor permits 40 N. The smaller limit
+governs. At a 10 N reference load, the reserve ratio is 11.2 / 10 = 1.12.
+A ratio below 1 means the requested load exceeds a model limit.
+
+For positive reference load F, predicted deflection δ and yield safety factor SF,
+the two limits are F × δ_max / δ and F × SF / SF_min. This assumes linear
+elastic bending with an ideal clamp and a static tip load. The CSV labels
+the controlling constraint `deflection`, `yield` or `both` (relative tolerance
+1e-12). It always uses the smaller numerical limit.
+
+Use inline properties only. A case containing any `catalog_id` exits with
+code 2 and no CSV, so this example cannot bypass catalog evidence checks.
+These deterministic teaching results do not establish a rated load or
+failure probability. [Physical validation](https://github.com/yermukhamed0777/Hephaistos/issues/5)
+awaits equipment.
+
 ## The support-arm question
 
 This is an illustrative teaching example, not a real Robocon part.
