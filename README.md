@@ -188,7 +188,7 @@ The published 0.2.0 wheel does not include `metron.envelope`.
 python -m metron.envelope cases/support_arm_reference.json
 ```
 
-The CSV includes every material and thickness pair, even those that fail at
+The UTF-8 CSV includes every material and thickness pair, even those that fail at
 the specified load. For the synthetic 4 mm arm, the deflection limit permits
 11.2 N and the required yield safety factor permits 40 N. The smaller limit
 governs. At a 10 N reference load, the reserve ratio is 11.2 / 10 = 1.12.

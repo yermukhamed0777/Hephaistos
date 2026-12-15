@@ -1,8 +1,12 @@
 """Independent checks for the teaching envelope and inline-only input policy."""
 
 import csv
+import io
+import json
+import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -84,6 +88,28 @@ class EnvelopeTests(unittest.TestCase):
             [sys.executable, "-m", "metron.envelope", str(ROOT / "cases" / filename)],
             cwd=ROOT, text=True, capture_output=True, check=False,
         )
+
+    def test_cli_redirected_csv_preserves_unicode_and_embedded_newlines(self):
+        data = json.loads((ROOT / "cases/support_arm_reference.json").read_text(encoding="utf-8"))
+        material_id = '\u6750\u6599,"A"\r\nB'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "case.json"
+            data["materials"][0]["id"] = material_id
+            path.write_text(json.dumps(data), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "metron.envelope", str(path)],
+                cwd=ROOT, capture_output=True, env=dict(os.environ, PYTHONIOENCODING="ascii"),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            rows = list(csv.DictReader(io.StringIO(result.stdout.decode("utf-8"), newline="")))
+            self.assertEqual([r["material_id"] for r in rows], [material_id] * 3)
+
+            for invalid in ('{"broken":', json.dumps(data).replace(r"\u6750", r"\ud800")):
+                path.write_text(invalid, encoding="utf-8")
+                rejected = self.run_cli(path)
+                self.assertEqual(rejected.returncode, 2)
+                self.assertEqual(rejected.stdout, "")
+                self.assertNotIn("Traceback", rejected.stderr)
 
     def test_cli_csv_covers_all_pairs(self):
         filename = "support_arm_material_choice.json"

@@ -73,9 +73,14 @@ def main() -> None:
     args = parser.parse_args()
     try:
         rows = load_envelope(load_case_file(args.case_file))
+        # Reject unpaired JSON surrogates before writing even the header.
+        for row in rows:
+            row.material_id.encode("utf-8")
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    writer = csv.writer(sys.stdout, lineterminator="\n")
+    # Redirected Windows stdout may default to a legacy code page.
+    sys.stdout.reconfigure(encoding="utf-8", newline="")
+    writer = csv.writer(sys.stdout)
     writer.writerow(field.name for field in fields(LoadLimit))
     writer.writerows(astuple(row) for row in rows)
 
