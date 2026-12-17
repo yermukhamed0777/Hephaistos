@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 961 964" role="img">
+<title>Reliability of fixed stock</title>
+<rect width="100%" height="100%" fill="#f5f8fc"/>
+<g font-family="sans-serif" fill="#142f4a" font-size="15">
+<text x="24" y="36" font-size="23" font-weight="bold">Reliability of fixed stock</text>
+<text x="24" y="61">Static tip load  /  common scale 0–100 %</text>
+<text x="24" y="100" font-weight="bold">6 N</text>
+<text x="24" y="126">SYN-AL-01 / 3 mm</text>
+<rect x="296" y="113" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="113" width="2.7606" height="14" fill="#00776d"/>
+<text x="740" y="126">0.6420002003 %</text>
+<text x="24" y="154">SYN-AL-01 / 4 mm</text>
+<rect x="296" y="141" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="141" width="430.0000" height="14" fill="#00776d"/>
+<text x="740" y="154">100 %</text>
+<text x="24" y="182">SYN-AL-01 / 5 mm</text>
+<rect x="296" y="169" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="169" width="430.0000" height="14" fill="#00776d"/>
+<text x="740" y="182">100 %</text>
+<text x="24" y="210">SYN-LD-02 / 3 mm</text>
+<rect x="296" y="197" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="197" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="210">0 %</text>
+<text x="24" y="238">SYN-LD-02 / 4 mm</text>
+<rect x="296" y="225" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="225" width="304.3957" height="14" fill="#00776d"/>
+<text x="740" y="238">70.78970507 %</text>
+<text x="24" y="266">SYN-LD-02 / 5 mm</text>
+<rect x="296" y="253" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="253" width="430.0000" height="14" fill="#00776d"/>
+<text x="740" y="266">100 %</text>
+<text x="24" y="316" font-weight="bold">10 N</text>
+<text x="24" y="342">SYN-AL-01 / 3 mm</text>
+<rect x="296" y="329" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="329" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="342">0 %</text>
+<text x="24" y="370">SYN-AL-01 / 4 mm</text>
+<rect x="296" y="357" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="357" width="359.6193" height="14" fill="#00776d"/>
+<text x="740" y="370">83.63238722 %</text>
+<text x="24" y="398">SYN-AL-01 / 5 mm</text>
+<rect x="296" y="385" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="385" width="430.0000" height="14" fill="#00776d"/>
+<text x="740" y="398">100 %</text>
+<text x="24" y="426">SYN-LD-02 / 3 mm</text>
+<rect x="296" y="413" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="413" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="426">0 %</text>
+<text x="24" y="454">SYN-LD-02 / 4 mm</text>
+<rect x="296" y="441" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="441" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="454">0 %</text>
+<text x="24" y="482">SYN-LD-02 / 5 mm</text>
+<rect x="296" y="469" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="469" width="424.4773" height="14" fill="#00776d"/>
+<text x="740" y="482">98.71565803 %</text>
+<text x="24" y="532" font-weight="bold">14 N</text>
+<text x="24" y="558">SYN-AL-01 / 3 mm</text>
+<rect x="296" y="545" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="545" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="558">0 %</text>
+<text x="24" y="586">SYN-AL-01 / 4 mm</text>
+<rect x="296" y="573" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="573" width="5.4572" height="14" fill="#00776d"/>
+<text x="740" y="586">1.269112252 %</text>
+<text x="24" y="614">SYN-AL-01 / 5 mm</text>
+<rect x="296" y="601" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="601" width="430.0000" height="14" fill="#00776d"/>
+<text x="740" y="614">100 %</text>
+<text x="24" y="642">SYN-LD-02 / 3 mm</text>
+<rect x="296" y="629" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="629" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="642">0 %</text>
+<text x="24" y="670">SYN-LD-02 / 4 mm</text>
+<rect x="296" y="657" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="657" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="670">0 %</text>
+<text x="24" y="698">SYN-LD-02 / 5 mm</text>
+<rect x="296" y="685" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="685" width="69.6393" height="14" fill="#00776d"/>
+<text x="740" y="698">16.19517531 %</text>
+<text x="24" y="748" font-weight="bold">22 N</text>
+<text x="24" y="774">SYN-AL-01 / 3 mm</text>
+<rect x="296" y="761" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="761" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="774">0 %</text>
+<text x="24" y="802">SYN-AL-01 / 4 mm</text>
+<rect x="296" y="789" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="789" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="802">0 %</text>
+<text x="24" y="830">SYN-AL-01 / 5 mm</text>
+<rect x="296" y="817" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="817" width="207.6287" height="14" fill="#00776d"/>
+<text x="740" y="830">48.28574449 %</text>
+<text x="24" y="858">SYN-LD-02 / 3 mm</text>
+<rect x="296" y="845" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="845" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="858">0 %</text>
+<text x="24" y="886">SYN-LD-02 / 4 mm</text>
+<rect x="296" y="873" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="873" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="886">0 %</text>
+<text x="24" y="914">SYN-LD-02 / 5 mm</text>
+<rect x="296" y="901" width="430" height="14" fill="#dde5ef"/>
+<rect x="296" y="901" width="0.0000" height="14" fill="#00776d"/>
+<text x="740" y="914">0 %</text>
+</g>
+</svg>

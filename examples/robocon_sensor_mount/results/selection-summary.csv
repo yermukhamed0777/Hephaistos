@@ -1,0 +1,5 @@
+scenario_load_n,status,material_id,material_name,thickness_mm,nominal_mass_g,predicted_tip_deflection_mm,maximum_bending_stress_mpa,yield_safety_factor,governing_constraint,deflection_utilization,yield_utilization,reliability_of_selected_nominal_design,failure_probability,note
+6,feasible,SYN-LD-02,Synthetic low-density teaching material 02,4,14.400000000000004,0.46875000000000017,11.25,10.666666666666666,tip_deflection,0.93750000000000022,0.1875,0.70789705071719589,0.29210294928280411,
+10,feasible,SYN-LD-02,Synthetic low-density teaching material 02,5,18,0.40000000000000002,11.999999999999998,10.000000000000002,tip_deflection,0.80000000000000004,0.19999999999999996,0.98715658025429009,0.012843419745709905,
+14,feasible,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,0.32000000000000001,16.800000000000001,8.9285714285714288,tip_deflection,0.64000000000000001,0.224,1,0,
+22,no_feasible_candidate,,,,,,,,,,,,,"No supplied material/thickness pair satisfies both constraints. The candidate screen, when present, shows why. No zero or placeholder mass/thickness is substituted."

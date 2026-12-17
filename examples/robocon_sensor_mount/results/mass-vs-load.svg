@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 897 852" role="img">
+<title>Selected mass by target</title>
+<rect width="100%" height="100%" fill="#f5f8fc"/>
+<g font-family="sans-serif" fill="#142f4a" font-size="15">
+<text x="24" y="36" font-size="23" font-weight="bold">Selected mass by target</text>
+<text x="24" y="61">Static tip load  /  common scale 0–27 g</text>
+<text x="24" y="100" font-weight="bold">6 N</text>
+<text x="24" y="126">Nominal</text>
+<rect x="232" y="113" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="113" width="229.3333" height="14" fill="#365c98"/>
+<text x="676" y="126">14.4 g</text>
+<text x="24" y="154">Target 0.9</text>
+<rect x="232" y="141" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="141" width="286.6667" height="14" fill="#00776d"/>
+<text x="676" y="154">18 g</text>
+<text x="24" y="182">Target 0.95</text>
+<rect x="232" y="169" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="169" width="286.6667" height="14" fill="#00776d"/>
+<text x="676" y="182">18 g</text>
+<text x="24" y="210">Target 0.99</text>
+<rect x="232" y="197" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="197" width="286.6667" height="14" fill="#00776d"/>
+<text x="676" y="210">18 g</text>
+<text x="24" y="238">Target 0.999</text>
+<rect x="232" y="225" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="225" width="286.6667" height="14" fill="#00776d"/>
+<text x="676" y="238">18 g</text>
+<text x="24" y="288" font-weight="bold">10 N</text>
+<text x="24" y="314">Nominal</text>
+<rect x="232" y="301" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="301" width="286.6667" height="14" fill="#365c98"/>
+<text x="676" y="314">18 g</text>
+<text x="24" y="342">Target 0.9</text>
+<rect x="232" y="329" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="329" width="286.6667" height="14" fill="#00776d"/>
+<text x="676" y="342">18 g</text>
+<text x="24" y="370">Target 0.95</text>
+<rect x="232" y="357" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="357" width="286.6667" height="14" fill="#00776d"/>
+<text x="676" y="370">18 g</text>
+<text x="24" y="398">Target 0.99</text>
+<rect x="232" y="385" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="385" width="430.0000" height="14" fill="#00776d"/>
+<text x="676" y="398">27 g</text>
+<text x="24" y="426">Target 0.999</text>
+<rect x="232" y="413" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="413" width="430.0000" height="14" fill="#00776d"/>
+<text x="676" y="426">27 g</text>
+<text x="24" y="476" font-weight="bold">14 N</text>
+<text x="24" y="502">Nominal</text>
+<rect x="232" y="489" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="489" width="430.0000" height="14" fill="#365c98"/>
+<text x="676" y="502">27 g</text>
+<text x="24" y="530">Target 0.9</text>
+<rect x="232" y="517" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="517" width="430.0000" height="14" fill="#00776d"/>
+<text x="676" y="530">27 g</text>
+<text x="24" y="558">Target 0.95</text>
+<rect x="232" y="545" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="545" width="430.0000" height="14" fill="#00776d"/>
+<text x="676" y="558">27 g</text>
+<text x="24" y="586">Target 0.99</text>
+<rect x="232" y="573" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="573" width="430.0000" height="14" fill="#00776d"/>
+<text x="676" y="586">27 g</text>
+<text x="24" y="614">Target 0.999</text>
+<rect x="232" y="601" width="430" height="14" fill="#dde5ef"/>
+<rect x="232" y="601" width="430.0000" height="14" fill="#00776d"/>
+<text x="676" y="614">27 g</text>
+<text x="24" y="664" font-weight="bold">22 N</text>
+<text x="24" y="690">Nominal</text>
+<text x="676" y="690">No stock</text>
+<text x="24" y="718">Target 0.9</text>
+<text x="676" y="718">No stock</text>
+<text x="24" y="746">Target 0.95</text>
+<text x="676" y="746">No stock</text>
+<text x="24" y="774">Target 0.99</text>
+<text x="676" y="774">No stock</text>
+<text x="24" y="802">Target 0.999</text>
+<text x="676" y="802">No stock</text>
+</g>
+</svg>
