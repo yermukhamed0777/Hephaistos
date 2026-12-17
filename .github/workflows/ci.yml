@@ -110,5 +110,8 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Check verifier negative controls
+        run: python scripts/test_standalone_verifier.py -v
+
       - name: Verify the example against the published PyPI package
         run: python scripts/verify_standalone_example.py --example-dir examples/robocon_sensor_mount

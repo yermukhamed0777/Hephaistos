@@ -53,7 +53,7 @@ SVG_NAMES = ("mass-vs-load.svg", "reliability-vs-load.svg")
 CSV_NAMES = ("selection-summary.csv", "reliability-summary.csv")
 
 NUMERIC_TOLERANCE = {"rel_tol": 1e-12, "abs_tol": 1e-12}
-MISSING_SENTINELS = {"", "not_applicable", "n/a", "na"}
+MISSING_SENTINELS = {"", "not_applicable"}
 
 SELECTION_NUMERIC = {
     "scenario_load_n",
@@ -129,12 +129,14 @@ import unittest
 from pathlib import Path
 
 
-def iter_tests(test):
-    if isinstance(test, unittest.TestSuite):
-        for child in test:
-            yield from iter_tests(child)
-    else:
-        yield test
+class ExecutionResult(unittest.TestResult):
+    def __init__(self):
+        super().__init__()
+        self.test_ids = []
+
+    def startTest(self, test):
+        super().startTest(test)
+        self.test_ids.append(test.id())
 
 
 def main():
@@ -155,15 +157,13 @@ def main():
         module = __import__("importlib.util").util.module_from_spec(spec)
         spec.loader.exec_module(module)
         suite = unittest.defaultTestLoader.loadTestsFromModule(module)
-        result_payload["test_ids"] = [
-            test.id() for test in iter_tests(suite)
-        ]
-        result = unittest.TestResult()
+        result = ExecutionResult()
         suite.run(result)
+        result_payload["test_ids"] = result.test_ids
         result_payload["tests_run"] = result.testsRun
         result_payload["failures"] = [
             {"test": test.id(), "traceback": traceback}
-            for test, traceback in result.failures
+            for test, traceback in result.failures + result.expectedFailures
         ]
         result_payload["errors"] = [
             {"test": test.id(), "traceback": traceback}
@@ -174,8 +174,8 @@ def main():
             for test, reason in result.skipped
         ]
         result_payload["unexpected_successes"] = [
-            {"test": test.id(), "traceback": traceback}
-            for test, traceback in result.unexpectedSuccesses
+            {"test": test.id()}
+            for test in result.unexpectedSuccesses
         ]
     except BaseException as exc:  # noqa: BLE001 - report import/setup failures
         result_payload["fatal"] = f"{type(exc).__name__}: {exc}"
@@ -233,19 +233,10 @@ def require_success(proc: subprocess.CompletedProcess[str], description: str) ->
 
 def parse_pin(requirements: Path) -> str:
     text = requirements.read_text(encoding="utf-8")
-    for raw_line in text.splitlines():
-        line = raw_line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        name, separator, specifier = line.partition("==")
-        if separator and name.strip().lower().replace("_", "-") == "hephaistos-metron":
-            pin = specifier.strip().split(";", 1)[0].strip()
-            if pin:
-                return pin
-    raise HarnessError(
-        f"{requirements} does not pin hephaistos-metron==<version>; "
-        "the example must declare an exact published version"
-    )
+    pins = [line.split("#", 1)[0].strip() for line in text.splitlines()]
+    if list(filter(None, pins)) != ["hephaistos-metron==0.2.0"]:
+        raise HarnessError(f"{requirements} must pin only hephaistos-metron==0.2.0")
+    return "0.2.0"
 
 
 def is_under(path: Path, parent: Path) -> bool:
@@ -273,6 +264,7 @@ def verify_installed_package(
     """Check version, import provenance and the absence of a dev-only API."""
     script = r"""
 import importlib.metadata as metadata
+import importlib.util
 import json
 import os
 import sys
@@ -283,17 +275,13 @@ import metron
 prefix = os.path.realpath(sys.prefix)
 
 
-def inside(path):
-    path = os.path.realpath(path)
-    return path == prefix or path.startswith(prefix + os.sep)
-
-
 print(json.dumps({
     "version": metadata.version("hephaistos-metron"),
     "hephaistos": os.path.realpath(hephaistos.__file__),
     "metron": os.path.realpath(metron.__file__),
     "prefix": prefix,
-    "has_envelope": hasattr(metron, "envelope"),
+    "has_envelope": importlib.util.find_spec("metron.envelope") is not None,
+    "isolated": sys.prefix != sys.base_prefix,
 }))
 """
     proc = run_command(
@@ -337,6 +325,8 @@ print(json.dumps({
                     f"{key} resolved inside the repository/example checkout: {path}",
                 )
             )
+    if not info["isolated"]:
+        problems.append(Problem("installed-package", "expected a virtual environment"))
     if bool(info["has_envelope"]):
         problems.append(
             Problem(
@@ -346,7 +336,7 @@ print(json.dumps({
             )
         )
 
-    pip_check = run_command([python, "-m", "pip", "check"], cwd=workspace, timeout=120)
+    pip_check = run_command([python, "-I", "-m", "pip", "check"], cwd=workspace, timeout=120)
     require_success(pip_check, "pip check")
     if problems:
         raise HarnessError("\n".join(str(problem) for problem in problems))
@@ -362,7 +352,7 @@ def create_venv(workspace: Path, requirements: Path, pin: str) -> Path:
     venv = workspace / "venv"
     print_step(f"creating isolated virtual environment under {venv}")
     proc = run_command(
-        [sys.executable, "-m", "venv", str(venv)],
+        [sys.executable, "-I", "-m", "venv", str(venv)],
         timeout=300,
     )
     require_success(proc, "virtual environment creation")
@@ -371,13 +361,14 @@ def create_venv(workspace: Path, requirements: Path, pin: str) -> Path:
     proc = run_command(
         [
             python,
-            "-m",
-            "pip",
-            "install",
+            "-I", "-m", "pip", "--isolated", "install",
+            "--index-url", "https://pypi.org/simple",
+            "--only-binary=:all:",
             "--no-cache-dir",
             "-r",
             str(requirements),
         ],
+        cwd=workspace,
         timeout=300,
     )
     require_success(proc, "PyPI installation")
@@ -424,6 +415,13 @@ def compare_csv(
     )
     key_fields = SELECTION_KEY if name == "selection-summary.csv" else RELIABILITY_KEY
 
+    for side, rows in (("generated", generated_rows), ("reference", reference_rows)):
+        for index, row in enumerate(rows, 2):
+            if None in row or None in row.values():
+                problems.append(Problem(name, f"{side} row {index} has wrong field count"))
+    if problems:
+        return problems
+
     def key_for(row: dict[str, str]) -> tuple[str, ...]:
         values = []
         for field in key_fields:
@@ -463,6 +461,9 @@ def compare_csv(
                 expected_number = numeric_value(expected)
                 actual_number = numeric_value(actual)
                 if expected_number is None and actual_number is None:
+                    if expected != actual or expected not in MISSING_SENTINELS:
+                        problems.append(Problem(name, f"row {key!r} invalid or mismatched "
+                                                f"{field}: {expected!r} vs {actual!r}"))
                     continue
                 if expected_number is None or actual_number is None:
                     problems.append(
@@ -473,7 +474,9 @@ def compare_csv(
                         )
                     )
                     continue
-                if not math.isclose(
+                if not math.isfinite(actual_number) or not math.isfinite(expected_number):
+                    problems.append(Problem(name, f"row {key!r} non-finite {field}"))
+                elif not math.isclose(
                     expected_number,
                     actual_number,
                     **NUMERIC_TOLERANCE,
@@ -608,8 +611,9 @@ def validate_svg(path: Path) -> list[Problem]:
                             Problem(path.name, f"non-finite coordinate in {name!r}")
                         )
     text = " ".join(part.strip() for part in root.itertext() if part.strip())
+    labels = {part.strip() for part in root.itertext()}
     for load in ("6 N", "10 N", "14 N", "22 N"):
-        if load not in text:
+        if load not in labels:
             problems.append(Problem(path.name, f"missing scenario label {load!r}"))
     if path.name == "mass-vs-load.svg":
         if "No stock" not in text:
@@ -637,7 +641,7 @@ def validate_svg(path: Path) -> list[Problem]:
                     "missing 22 N calculated reliability (48.28574449%)",
                 )
             )
-        if "0 %" not in text:
+        if "0 %" not in labels:
             problems.append(
                 Problem(path.name, "missing genuine zero-probability candidates")
             )
@@ -833,7 +837,7 @@ def semantic_problems(generated: Path) -> list[Problem]:
                 "absolute_mass_increase_g",
                 "mass_penalty_percent",
             ):
-                if (row.get(field) or "").strip().lower() not in MISSING_SENTINELS:
+                if row.get(field) != "not_applicable":
                     problems.append(
                         Problem(
                             "reliability-summary.csv",
@@ -866,6 +870,12 @@ def semantic_problems(generated: Path) -> list[Problem]:
     else:
         report = report_path.read_text(encoding="utf-8")
         lowered = report.lower()
+        headings = re.findall(r"^## (\d+)\. .+", report, re.MULTILINE)
+        if headings != [str(i) for i in range(1, 12)]:
+            problems.append(Problem(report_path.name, "missing or reordered report sections"))
+        for image in SVG_NAMES:
+            if not re.search(r"!\[[^\]]*\]\(" + re.escape(image) + r"\)", report):
+                problems.append(Problem(report_path.name, f"missing figure link {image}"))
         for required in (
             "synthetic",
             "physical validation remains pending",
@@ -968,6 +978,8 @@ def validate_suite(payload: dict[str, object]) -> tuple[list[Problem], dict[str,
 
     raw_ids = payload.get("test_ids", [])
     ids = [str(test_id) for test_id in raw_ids] if isinstance(raw_ids, list) else []
+    if tests_run != len(ids) or len(set(ids)) != tests_run:
+        problems.append(Problem("test-suite", "execution count differs from unique test IDs"))
     for class_name, minimum_methods, expected_methods in EXPECTED_CLASSES:
         class_tests = [
             test_id
@@ -1189,7 +1201,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                 return 2
             shutil.copy2(args.test_module, src / "test_study.py")
         if args.python is not None:
-            python = args.python.resolve()
+            python = args.python.absolute()  # Keep POSIX venv symlinks intact.
             if not python.is_file():
                 print(f"FAIL: interpreter not found: {python}", file=sys.stderr)
                 return 2
@@ -1285,7 +1297,7 @@ def main(argv: Iterable[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except HarnessError as exc:
+    except (HarnessError, UnicodeError, csv.Error) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         raise SystemExit(1)
     except KeyboardInterrupt:

@@ -269,7 +269,16 @@ python scripts/verify_standalone_example.py
 
 The harness exits nonzero if any test fails, errors or skips unexpectedly, any
 output is missing or empty, repeated generations differ, or outputs differ from
-the committed references. Existing references are never rewritten.
+the committed references. The verifier never rewrites references. Repeat runs must match byte for byte.
+Reference checks compare numeric CSV fields with relative and absolute
+tolerances of 1e-12, preserve missing values exactly, normalize Markdown
+line endings and compare canonical SVG XML.
+
+Run `python scripts/test_standalone_verifier.py -v` from the repository root
+to exercise the verifier's offline negative controls. For an intentional
+reference update, use the pinned environment and run `python -I study.py
+--output results` from this example directory. Inspect the full diff and
+rerun verification before committing.
 
 A successful run establishes reproducibility of this synthetic study under the
 pinned published package and confirms that the 27 regression tests execute. It
