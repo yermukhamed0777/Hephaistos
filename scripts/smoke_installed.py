@@ -16,8 +16,25 @@ from importlib import metadata, resources
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import hephaistos
+import metron
+import metron.envelope
 from hephaistos import Metron, __version__
 from metron.report_markdown import render_markdown
+
+
+def check_installed_modules() -> None:
+    """Fail clearly if an import resolves from the checkout rather than the wheel."""
+    site = Path(
+        str(metadata.distribution("hephaistos-metron").locate_file(""))
+    ).resolve()
+    for module in (hephaistos, metron, metron.envelope):
+        module_path = Path(module.__file__).resolve()
+        assert module_path.is_relative_to(site), (
+            f"{module.__name__} resolved to {module_path}, outside installed site "
+            f"packages {site}"
+        )
+    print("Installed package paths OK: hephaistos, metron and metron.envelope")
 
 
 def check_cli_case(
@@ -131,6 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     assert result["selection"]["selected"] is not None
 
     assert metadata.version("hephaistos-metron") == __version__ == result["tool_version"]
+    check_installed_modules()
     assert "hephaistos.uq" not in sys.modules, "UQ should be opt-in"
     markdown = render_markdown(result)
     assert f"| Tool | metron {__version__} |" in markdown
