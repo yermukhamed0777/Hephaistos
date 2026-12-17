@@ -1,0 +1,17 @@
+scenario_load_n,reliability_target,status,material_id,material_name,thickness_mm,nominal_mass_g,calculated_reliability,deterministic_mass_g,absolute_mass_increase_g,mass_penalty_percent,note
+6,0.90000000000000002,selected,SYN-LD-02,Synthetic low-density teaching material 02,5,18,1,14.400000000000004,3.5999999999999961,24.999999999999964,
+6,0.94999999999999996,selected,SYN-LD-02,Synthetic low-density teaching material 02,5,18,1,14.400000000000004,3.5999999999999961,24.999999999999964,
+6,0.98999999999999999,selected,SYN-LD-02,Synthetic low-density teaching material 02,5,18,1,14.400000000000004,3.5999999999999961,24.999999999999964,
+6,0.999,selected,SYN-LD-02,Synthetic low-density teaching material 02,5,18,1,14.400000000000004,3.5999999999999961,24.999999999999964,
+10,0.90000000000000002,selected,SYN-LD-02,Synthetic low-density teaching material 02,5,18,0.98715658025429009,18,0,0,
+10,0.94999999999999996,selected,SYN-LD-02,Synthetic low-density teaching material 02,5,18,0.98715658025429009,18,0,0,
+10,0.98999999999999999,selected,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,1,18,9.0000000000000036,50.000000000000021,
+10,0.999,selected,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,1,18,9.0000000000000036,50.000000000000021,
+14,0.90000000000000002,selected,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,1,27.000000000000004,0,0,
+14,0.94999999999999996,selected,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,1,27.000000000000004,0,0,
+14,0.98999999999999999,selected,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,1,27.000000000000004,0,0,
+14,0.999,selected,SYN-AL-01,Synthetic aluminium-like teaching material 01,5,27.000000000000004,1,27.000000000000004,0,0,
+22,0.90000000000000002,no_qualifying_stock,,,,,,not_applicable,not_applicable,not_applicable,No deterministic candidate and no supplied stock meets the requested reliability target. Mass comparisons are not applicable.
+22,0.94999999999999996,no_qualifying_stock,,,,,,not_applicable,not_applicable,not_applicable,No deterministic candidate and no supplied stock meets the requested reliability target. Mass comparisons are not applicable.
+22,0.98999999999999999,no_qualifying_stock,,,,,,not_applicable,not_applicable,not_applicable,No deterministic candidate and no supplied stock meets the requested reliability target. Mass comparisons are not applicable.
+22,0.999,no_qualifying_stock,,,,,,not_applicable,not_applicable,not_applicable,No deterministic candidate and no supplied stock meets the requested reliability target. Mass comparisons are not applicable.

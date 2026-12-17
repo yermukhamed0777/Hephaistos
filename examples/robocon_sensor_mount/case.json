@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "case_id": "robocon-sensor-mount",
+  "title": "Robocon sensor mount: material selection under uncertainty",
+  "description": "Synthetic teaching case for a simplified 100 mm x 20 mm rectangular cantilever sensor mount. Stock thicknesses are 3, 4 and 5 mm. The base record uses a 10 N tip load; study.py independently constructs the 6, 10, 14 and 22 N scenarios. Deflection is limited to 0.50 mm and the minimum yield safety factor is 2.0. Both materials are invented synthetic teaching fixtures, not real alloys, manufacturer data or design recommendations.",
+  "beam": {
+    "length_mm": 100.0,
+    "width_mm": 20.0,
+    "tip_force_n": 10.0
+  },
+  "constraints": {
+    "max_tip_deflection_mm": 0.5,
+    "min_yield_safety_factor": 2.0
+  },
+  "stock_thicknesses_mm": [
+    3.0,
+    4.0,
+    5.0
+  ],
+  "materials": [
+    {
+      "id": "SYN-AL-01",
+      "name": "Synthetic aluminium-like teaching material 01",
+      "provenance": "Synthetic teaching fixture invented for this example. Not a real alloy grade, not manufacturer data, and not for design use.",
+      "elastic_modulus_gpa": 70.0,
+      "density_kg_m3": 2700.0,
+      "yield_strength_mpa": 150.0
+    },
+    {
+      "id": "SYN-LD-02",
+      "name": "Synthetic low-density teaching material 02",
+      "provenance": "Synthetic teaching fixture invented for this example. Not a real material, not manufacturer data, and not for design use.",
+      "elastic_modulus_gpa": 40.0,
+      "density_kg_m3": 1800.0,
+      "yield_strength_mpa": 120.0
+    }
+  ]
+}

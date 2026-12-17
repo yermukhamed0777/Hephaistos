@@ -77,6 +77,14 @@ for the assumptions. These probabilities describe the model. The
 [physical stiffness test](https://github.com/yermukhamed0777/Hephaistos/issues/5)
 still awaits equipment.
 
+## Standalone example — robotics sensor mount
+
+[Run the sensor-mount study](examples/robocon_sensor_mount/) with the published
+`hephaistos-metron==0.2.0` package. At 10 N, the lightest nominal choice weighs
+18 g. Requiring 99% modeled reliability increases that to 27 g (+50%).
+The [worked report](examples/robocon_sensor_mount/results/engineering-report.md)
+uses synthetic inputs. Physical validation remains pending.
+
 ## Examples from a source checkout
 
 The following examples use the files in a source checkout. Start in the
