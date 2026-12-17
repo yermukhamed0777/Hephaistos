@@ -39,8 +39,8 @@ imports `metron.envelope`, so a development wheel built from the sdist is checke
 for that module too.
 
 The existing `test` job still runs Ubuntu Python 3.10 and 3.13; the new
-`portability` job runs Windows and macOS with Python 3.13. macOS native tests
-are not run locally and are awaited from GitHub Actions.
+`portability` job runs Windows and macOS with Python 3.13. The GitHub-hosted
+macOS job passed on the corrected commit; local macOS native tests were not run.
 
 ## Synthetic data replacement
 
