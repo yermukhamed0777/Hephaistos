@@ -10,6 +10,40 @@ through commit `4176b1d`. They describe milestones that used manufacturer datash
 values and published measurements. Those records and readings were replaced on
 2026-12-09; the history was not rewritten.
 
+## Installed-wheel portability verification (PR #21)
+
+**Scope:** the development-source wheel, not the published 0.2.0 wheel. The
+published `hephaistos-metron` 0.2.0 wheel does not contain `metron.envelope`;
+the merged development source does. This section records the PR's installed-wheel
+coverage without changing that artifact boundary.
+
+| Check | Result |
+| --- | --- |
+| Source unit suite | `Ran 160 tests`, `OK (skipped=7)`, exit 0; 7 skips = 5 optional FreeCAD skips plus 2 portability tests that skip when run from the source checkout without an installed wheel |
+| Fresh wheel build | `hephaistos_metron-0.2.0-py3-none-any.whl` built from the development checkout |
+| Clean virtual-environment install | wheel installed with `pip`; `python -m pip check` exit 0 |
+| Installed-package smoke | ran the checkout’s `scripts/smoke_installed.py` from outside the checkout against the installed wheel; API, catalog, Markdown, selection, withheld and UQ checks pass |
+| Import provenance | `hephaistos`, `metron` and `metron.envelope` resolve under the installed site-packages; the checkout is not imported |
+| Load envelope CLI | `python -I -m metron.envelope cases/support_arm_reference.json` exit 0; CSV parses; 3 stock rows; 4 mm mass 21.6 g, deflection limit 11.2 N, yield limit 40 N, reserve 1.12, governing `deflection` |
+| Withheld envelope case | exit 2, empty stdout, clear diagnostic, no partial CSV |
+| Portable CLI regression | temporary `run ä space` directory, LF/CRLF JSON, Unicode material `SYN-ÅL-01`, Markdown report and installed imports; 2 tests pass in the installed-wheel helper with 0 skips |
+| Windows/macOS installed-wheel CI | configured in `.github/workflows/ci.yml` (`portability` job, Python 3.13); the corrected re-run and counts are recorded in PR #21 |
+
+The helper builds a fresh wheel in a temporary subdirectory, preserving existing
+files in the output directory. It installs the wheel in a clean virtual environment
+and runs the checks outside the checkout.
+The portability suite runs through `run_portability_tests.py`, which uses structured
+unittest results and fails on zero-test, skipped, failed or erroring runs. It does
+not install the published PyPI 0.2.0 package. The existing Ubuntu test matrix and
+package job are otherwise unchanged; the package job's installed smoke now also
+imports `metron.envelope`, so a development wheel built from the sdist is checked
+for that module too.
+
+Ubuntu runs the source suite on Python 3.10 and 3.13. The Windows and macOS
+jobs use Python 3.13. In [run 50010149712](https://github.com/yermukhamed0777/Hephaistos/actions/runs/50010149712)
+each hosted platform ran both installed tests with zero skips, failures or errors.
+The 132-test results below refer to the earlier synthetic-data release candidate.
+
 ## Synthetic data replacement
 
 | Item | Before | Now |
@@ -26,7 +60,7 @@ values and published measurements. Those records and readings were replaced on
 3.001 mm is rejected. `THIRD_PARTY_NOTICES.md` now records that no third-party material is
 bundled.
 
-## Local checks
+## Historical local checks (2026-12-09)
 
 | Check | Result |
 | --- | --- |
@@ -47,7 +81,7 @@ CLI smoke checks:
 | `support_arm_synthetic_sheet.json` | 0 | feasible, 4.7625 mm, 25.527 g |
 | `support_arm_withheld_10mm.json` | 1 | no feasible candidate, `lacks_applicable_evidence` |
 
-## Artifacts
+## Historical artifacts (2026-12-09)
 
 Built with `python -m build`: wheel 40,900 B, sdist 163,955 B.
 
@@ -64,7 +98,7 @@ Built with `python -m build`: wheel 40,900 B, sdist 163,955 B.
 The generated `metron.exe` launcher is blocked by this machine's Application Control
 policy; `python -m metron` is the verified CLI entry point.
 
-## What remains open
+## Open items at the time of the 2026-12-09 checks
 
 - The physical bench repeat (issue #5) is still awaiting equipment.
 - The first public release is on hold until the maintainer lifts it; no tag or release was
