@@ -95,3 +95,23 @@ jobs:
 
       - name: Verify the installed development wheel
         run: python scripts/verify_portable_wheel.py --dist-dir dist --cases cases
+
+  standalone-example:
+    name: Standalone engineering example
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Check verifier negative controls
+        run: python scripts/test_standalone_verifier.py -v
+
+      - name: Verify the example against the published PyPI package
+        run: python scripts/verify_standalone_example.py --example-dir examples/robocon_sensor_mount
