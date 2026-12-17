@@ -26,15 +26,17 @@ coverage without changing that artifact boundary.
 | Import provenance | `hephaistos`, `metron` and `metron.envelope` resolve under the installed site-packages; the checkout is not imported |
 | Load envelope CLI | `python -I -m metron.envelope cases/support_arm_reference.json` exit 0; CSV parses; 3 stock rows; 4 mm mass 21.6 g, deflection limit 11.2 N, yield limit 40 N, reserve 1.12, governing `deflection` |
 | Withheld envelope case | exit 2, empty stdout, clear diagnostic, no partial CSV |
-| Portable CLI regression | temporary `run ä space` directory, LF/CRLF JSON, Unicode material `SYN-ÅL-01`, Markdown report and installed imports; 2 tests pass in the installed-wheel helper |
-| Windows/macOS installed-wheel CI | configured in `.github/workflows/ci.yml` (`portability` job, Python 3.13); results pending this draft PR |
+| Portable CLI regression | temporary `run ä space` directory, LF/CRLF JSON, Unicode material `SYN-ÅL-01`, Markdown report and installed imports; 2 tests pass in the installed-wheel helper with 0 skips |
+| Windows/macOS installed-wheel CI | configured in `.github/workflows/ci.yml` (`portability` job, Python 3.13); the corrected re-run and counts are recorded in PR #21 |
 
 The helper builds a fresh wheel, installs exactly that wheel in a clean virtual
 environment, and runs the installed checks from a directory outside the checkout.
-It does not install the published PyPI 0.2.0 package. The existing Ubuntu test
-matrix and package job are otherwise unchanged; the package job's installed smoke
-now also imports `metron.envelope`, so a development wheel built from the sdist
-is checked for that module too.
+The portability suite runs through `run_portability_tests.py`, which uses structured
+unittest results and fails on zero-test, skipped, failed or erroring runs. It does
+not install the published PyPI 0.2.0 package. The existing Ubuntu test matrix and
+package job are otherwise unchanged; the package job's installed smoke now also
+imports `metron.envelope`, so a development wheel built from the sdist is checked
+for that module too.
 
 The existing `test` job still runs Ubuntu Python 3.10 and 3.13; the new
 `portability` job runs Windows and macOS with Python 3.13. macOS native tests

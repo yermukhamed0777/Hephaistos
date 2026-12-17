@@ -3,7 +3,8 @@
 These tests run against an installed package outside the source checkout. They
 skip in the source-only CI jobs so unit-test runs do not depend on an editable
 install; the portability jobs install a freshly built development wheel and
-execute this file with an isolated interpreter.
+execute this file through ``scripts/run_portability_tests.py`` with an isolated
+interpreter. The direct entry point is also executable for manual runs.
 """
 
 from __future__ import annotations
@@ -111,3 +112,7 @@ class PortableCliTests(unittest.TestCase):
                 Path(module_path).resolve().is_relative_to(prefix),
                 (module_path, prefix),
             )
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

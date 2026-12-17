@@ -5,8 +5,10 @@ Usage: python scripts/verify_portable_wheel.py [--dist-dir DIST] [--cases CASES]
 The helper is deliberately standard-library only: it builds a wheel from the
 current checkout, installs exactly that wheel into a fresh virtual environment,
 and runs the installed CLI smoke test, the load-envelope CLI and the portable
-CLI regression tests from a working directory outside the checkout. It does not
-install a published PyPI release.
+CLI regression tests from a working directory outside the checkout. The
+portability suite is executed through ``run_portability_tests.py``, which uses
+structured unittest results and fails on zero-test, skipped, failed or erroring
+runs. It does not install a published PyPI release.
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ def run(
     *,
     cwd: Path,
     label: str,
+    show_output: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     completed = subprocess.run(
         command,
@@ -55,6 +58,8 @@ def run(
         print(completed.stdout, file=sys.stderr)
         print(completed.stderr, file=sys.stderr)
         raise SystemExit(completed.returncode)
+    if show_output:
+        print(completed.stdout, end="")
     return completed
 
 
@@ -249,11 +254,21 @@ def main(argv: list[str] | None = None) -> int:
 
         run(
             [
-                str(venv_python), "-I",
+                str(venv_python),
+                "-I",
+                str(CHECKOUT / "scripts" / "run_portability_tests.py"),
+                "--test-file",
                 str(CHECKOUT / "tests" / "test_portability.py"),
+                "--checkout",
+                str(CHECKOUT),
+                "--prefix",
+                str(venv),
+                "--min-tests",
+                "2",
             ],
             cwd=temporary,
             label="portable CLI tests",
+            show_output=True,
         )
 
     print(f"Portable wheel verification OK: {wheel.name}")
