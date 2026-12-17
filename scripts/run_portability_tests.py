@@ -112,10 +112,9 @@ def main(argv: list[str] | None = None) -> int:
     failures = len(result.failures)
     errors = len(result.errors)
     passed = (
-        tests_run >= arguments.min_tests
+        tests_run >= max(1, arguments.min_tests)
         and skipped == 0
-        and failures == 0
-        and errors == 0
+        and result.wasSuccessful()
     )
 
     print()

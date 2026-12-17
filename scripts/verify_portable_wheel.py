@@ -19,7 +19,6 @@ import io
 import json
 import math
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,9 +63,7 @@ def run(
 
 
 def build_wheel(dist_dir: Path) -> Path:
-    if dist_dir.exists():
-        shutil.rmtree(dist_dir)
-    dist_dir.mkdir(parents=True)
+    dist_dir.mkdir(parents=True, exist_ok=False)
     run(
         [sys.executable, "-m", "build", "--wheel", "--outdir", str(dist_dir)],
         cwd=CHECKOUT,
@@ -138,7 +135,7 @@ def check_envelope_reference(
     )
     rows = read_envelope(completed.stdout)
     thicknesses = {float(row["thickness_mm"]) for row in rows}
-    if thicknesses != {3.0, 4.0, 5.0}:
+    if len(rows) != 3 or thicknesses != {3.0, 4.0, 5.0}:
         raise AssertionError(f"unexpected thickness set: {sorted(thicknesses)}")
     row = next((item for item in rows if float(item["thickness_mm"]) == 4.0), None)
     if row is None:
@@ -210,8 +207,18 @@ def main(argv: list[str] | None = None) -> int:
         if not path.is_file():
             raise AssertionError(f"missing case: {path}")
 
-    wheel = build_wheel(arguments.dist_dir.resolve())
-    verify_wheel_contents(wheel)
+    # The caller owns the output directory. Only clean up our private staging area.
+    output = arguments.dist_dir.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output, prefix="wheel-check-") as staging:
+        wheel = build_wheel(Path(staging) / "dist")
+        verify_wheel_contents(wheel)
+        # Keep the wheel available until the isolated installation finishes.
+        verify_install(wheel, cases, reference, withheld)
+    return 0
+
+
+def verify_install(wheel: Path, cases: Path, reference: Path, withheld: Path) -> None:
 
     with tempfile.TemporaryDirectory(prefix="metron-portable-") as directory:
         temporary = Path(directory)
@@ -272,7 +279,6 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print(f"Portable wheel verification OK: {wheel.name}")
-    return 0
 
 
 if __name__ == "__main__":
