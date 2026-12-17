@@ -252,6 +252,30 @@ both SVGs are present and match the committed reference outputs. Repeating the
 run into a second output folder should produce identical files; the application
 does not embed runtime timestamps or machine-specific paths.
 
+## Repository CI verification
+
+The CI workflow runs this example against the published PyPI package rather
+than the repository checkout. The Linux `Standalone engineering example` job
+creates an isolated environment, installs `hephaistos-metron==0.2.0` from PyPI,
+runs all 27 regression tests, generates the five artifacts twice, and compares
+them with the committed references. It does not install the repository as a
+dependency and does not use an editable install.
+
+From the repository root, the same check can be run locally:
+
+```bash
+python scripts/verify_standalone_example.py
+```
+
+The harness exits nonzero if any test fails, errors or skips unexpectedly, any
+output is missing or empty, repeated generations differ, or outputs differ from
+the committed references. Existing references are never rewritten.
+
+A successful run establishes reproducibility of this synthetic study under the
+pinned published package and confirms that the 27 regression tests execute. It
+does not establish physical validation, real material behavior, or independent
+external adoption.
+
 ## Provenance and boundaries
 
 - Repository: <https://github.com/yermukhamed0777/Hephaistos>
