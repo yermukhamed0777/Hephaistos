@@ -1,0 +1,40 @@
+name: Documentation issue
+description: Report incorrect, confusing, incomplete, or broken documentation.
+title: "[Docs]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the guides. Point to the exact page or section and describe what was wrong or unclear. Remove confidential or personal material, credentials, private URLs, or data you do not have permission to share before posting.
+
+        Security vulnerabilities have a separate reporting path; see [SECURITY.md](https://github.com/yermukhamed0777/Hephaistos/blob/main/SECURITY.md).
+  - type: input
+    id: location
+    attributes:
+      label: Location
+      description: File path, section heading, or URL of the documentation.
+      placeholder: docs/development.md - section 11
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or unclear?
+      description: Quote the incorrect, confusing, missing, or broken instruction or link.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested correction
+      description: Optional. Proposed wording, corrected command, or link target.
+  - type: input
+    id: version
+    attributes:
+      label: Relevant version or source boundary
+      description: Optional. Published release, tag, main branch, or commit if this concerns version-specific behavior.
+  - type: textarea
+    id: context
+    attributes:
+      label: Reproduction context
+      description: Optional. Operating system, Python version, installation method, and exact command if a documented command failed.

@@ -470,6 +470,17 @@ matplotlib are inventoried in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); those tools are not
 distributed.
 
+## Contributing and maintenance
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report bugs and propose
+engineering, documentation, or template changes. [docs/development.md](docs/development.md)
+covers reproducible setup, tests, reports, packaging, and installed-wheel checks
+on Windows, Linux, and macOS; [docs/architecture.md](docs/architecture.md) maps
+the code and follows the reference calculation; and
+[docs/release-availability.md](docs/release-availability.md) distinguishes
+published releases from unreleased main-only features. Report security concerns
+as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
 ## Next milestones
 
 The [roadmap](docs/roadmap.md) tracks the Robocon usability pilot, the physical
