@@ -62,9 +62,9 @@ the issue forms described in [CONTRIBUTING.md](CONTRIBUTING.md):
 
 ## Scope and versions
 
-The current published release line is v0.2.0; current `main` may contain
-unreleased changes and still reports version `0.2.0`. This repository declares
-no security backport window or support schedule. When reporting an issue that
+The current published release line is v0.2.0; the v0.3.0 candidate on
+branch `codex/next-maintenance-release` is unreleased and reports version `0.3.0`. This repository
+declares no security backport window or support schedule. When reporting an issue that
 is not sensitive, include the version output, installation method, operating
 system, Python version and exact command. If you are unsure whether something
 is sensitive, omit the sensitive details until a private channel is available.

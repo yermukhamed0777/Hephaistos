@@ -13,7 +13,7 @@ body:
     attributes:
       label: Hephaistos/Metron version
       description: Output of `python -m metron --version` or the installed distribution version.
-      placeholder: "metron 0.2.0"
+      placeholder: "metron 0.3.0 or your installed version"
     validations:
       required: true
   - type: dropdown

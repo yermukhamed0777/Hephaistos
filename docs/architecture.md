@@ -1,10 +1,13 @@
 # Hephaistos architecture
 
-**Baseline described:** `main` commit
-`b4585df1b61fda857fb530c075149c1f4d66c264` (PR #24 merged), observed
-2026-12-18. The onboarding documentation added in this change does not alter
-runtime behavior. All bundled materials, catalogs, examples, and readings are
-synthetic teaching fixtures; physical validation remains pending under
+**Baseline described:** candidate branch `codex/next-maintenance-release`, based on
+`main` commit `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae` (PR #25 merged), observed
+2026-12-18. The candidate adds release documentation and version metadata only;
+runtime behavior matches the PR #25 main baseline. Merged `main` still declares
+distribution version `0.2.0`; this candidate declares `0.3.0`. The onboarding
+documentation added in this change does not alter runtime behavior. All bundled
+materials, catalogs, examples, and readings are synthetic teaching fixtures;
+physical validation remains pending under
 [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5).
 
 This guide describes the code that exists on that baseline. Planned work is
@@ -49,8 +52,8 @@ Hephaistos/
 │   ├── pilot/                           # Robocon usability-pilot packet
 │   ├── python-api.md
 │   ├── release-availability.md
-│   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md
-│   ├── release-notes/v0.1.0.md, v0.2.0.md
+│   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md, release-checklist-v0.3.0.md
+│   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md
 │   ├── roadmap.md
 │   ├── synthetic-extrusion-selection.md
 │   ├── uncertainty.md
@@ -364,7 +367,7 @@ those package boundaries or runtime dependencies.
   metadata/version agreement, packaged catalog use, API/report rendering, and
   optional release cases from outside the checkout. It imports
   `metron.envelope`, so it targets development wheels built from current main
-  (not the published v0.2.0 wheel).
+  or the v0.3.0 candidate branch (not the published v0.2.0 wheel).
 - **`scripts/verify_portable_wheel.py`** builds a fresh development wheel,
   installs it into a clean venv, checks imports, runs `smoke_installed.py`,
   checks envelope CSV behavior, and runs `scripts/run_portability_tests.py`
@@ -471,7 +474,7 @@ interpreter where FreeCAD imports; they skip otherwise. See
 
 ## Load-envelope functionality
 
-`metron.envelope` is available on main only (PR #20); it is not in the
+`metron.envelope` is available on `main` and the v0.3.0 candidate branch (PR #20); it is not in the
 published v0.2.0 wheel or sdist and not in v0.1.0. It reads one validated
 inline case with `load_case_file`, refuses any `catalog_id`, calls
 `evaluate_case(case)` without a catalog, and emits CSV rows for every
@@ -489,7 +492,7 @@ pinned to the published `hephaistos-metron==0.2.0` package. It has its own
 README, case JSON, study script, regression tests, and committed results
 (CSV, Markdown, SVG). It does not import repository modules; `study.py`
 resolves its inputs relative to its own file and supports custom paths/output
-directories. It is a repository example on main only, not part of the
+directories. It is a repository example on `main` and the candidate branch, not part of the
 published v0.2.0 wheel/sdist.
 
 The reproducibility harness lives in `scripts/`: `verify_standalone_example.py`
@@ -614,8 +617,8 @@ yield while still being rejected for `lacks_applicable_evidence`.
 
 PR #24, merged as `b4585df` after the v0.2.0 tag, changed how
 `elastic_modulus_gpa` and `density_kg_m3` are resolved from a referenced
-catalog record. This behavior is on current main only and is **not** in
-published v0.2.0. The rules implemented in `metron/solver.py` are:
+published v0.2.0. This behavior is on current `main` and the v0.3.0 candidate
+branch and is **not** in published v0.2.0. The rules implemented in `metron/solver.py` are:
 
 - An inline material (no `catalog_id`) uses its inline values. In a direct
   solver call, `catalog=None`, a missing catalog material record, or no rows

@@ -186,11 +186,12 @@ candidate. A case with no qualifying candidate exits 1 and writes neither file. 
 
 ---
 
-## Load envelope from a source checkout
+## Load envelope (unreleased candidate)
 
 How much tip load can each stock option carry under the two model limits?
-Run this **unreleased** example from the repository root with Python 3.10+.
-The published 0.2.0 wheel does not include `metron.envelope`.
+The v0.3.0 candidate includes `metron.envelope`; it is not published on PyPI
+yet. The published 0.2.0 wheel does not include it. Run this example from the
+repository root with Python 3.10+.
 
 ```sh
 python -m metron.envelope cases/support_arm_reference.json
