@@ -44,6 +44,35 @@ jobs use Python 3.13. In [run 50010149712](https://github.com/yermukhamed0777/He
 each hosted platform ran both installed tests with zero skips, failures or errors.
 The 132-test results below refer to the earlier synthetic-data release candidate.
 
+## Deterministic catalog modulus and density resolution (PR #24)
+
+**Scope:** the development source wheel built from this branch, not the published
+0.2.0 wheel. Base: `origin/main` at
+`58635dbeef13c68fce00c25e4436b8829e02819d` (PR #23 merged), on branch
+`codex/deterministic-catalog-properties`. Environment: Windows, PowerShell,
+Python 3.14.9. All synthetic fixtures below are invented teaching data, not
+material data.
+
+| Check | Result |
+| --- | --- |
+| Source unit suite | `Ran 192 tests`, `OK (skipped=7)`, exit 0; 7 skips = 5 optional FreeCAD skips plus 2 portability tests that skip when run from the source checkout without an installed wheel |
+| Focused regression file | `python -m unittest tests.test_catalog_resolution` → `Ran 32 tests`, `OK`, exit 0 |
+| Before-fix reproduction | Synthetic copies of `SYN-AL-B`: modulus `[35, 70]` GPa selected 5 mm / 27.0 g, `[70, 35]` selected 4 mm / 21.6 g; density `[2700, 3000]` kg/m³ gave 21.6 g, `[3000, 2700]` gave 24.0 g; absent modulus and density rows kept the inline 4 mm / 21.6 g |
+| Regression file before the fix | `Ran 32 tests`, `FAILED (failures=37, errors=12)` (subtest counts) |
+| After-fix reproduction | Both modulus permutations and both density permutations raise `CatalogResolutionError` at the first candidate; no selection is produced; the untouched catalog and the absent-row fallback are unchanged at 4 mm / 21.6 g |
+| `git diff --check` | exit 0 |
+| Wheel and sdist | `python -m build`: wheel 50,977 B, sdist 200,925 B, built in a temporary output directory |
+| Fresh virtual-environment install | wheel installed with `pip` outside the checkout; `python -m pip check` exit 0; `hephaistos` and `metron` resolve under the virtual environment's `site-packages`, not the checkout |
+| Installed-wheel API checks | Reference 4 mm / 21.6 g with deflection 0.446429 mm, stress 18.75 MPa, safety factor 8; extrusion case 4 mm / 21.6 g; unique 100 GPa modulus row 0.3125 mm deflection; unique 3000 kg/m³ density row 24 g; withheld 10 mm case still `lacks_applicable_evidence` |
+| Installed-wheel ambiguity checks | Ambiguous modulus and ambiguous density both raise `CaseValidationError` with code `invalid_catalog` and path naming the material and property; both diagnostic texts are identical across row permutations; the installed CLI exits 2 with `invalid_input`, `invalid_catalog`, empty stderr and the same message as the API |
+| Installed-wheel CLI parity | Reference and extrusion reports match the API byte-for-byte; missing catalog still exits 2 with `catalog_required`; withheld 10 mm still exits 1 |
+| Installed-wheel Markdown report | `render_markdown` and `python -m metron.report_markdown` render the valid extrusion result |
+| Sdist test suite | Extracted sdist: `Ran 192 tests`, `OK (skipped=7)` |
+| Portable wheel helper | `python scripts/verify_portable_wheel.py` → installed import paths, smoke, envelope and 2 portable CLI tests pass with 0 skips |
+
+The published PyPI 0.2.0 wheel does not contain this change; these checks refer
+only to the wheel built from this branch.
+
 ## Synthetic data replacement
 
 | Item | Before | Now |

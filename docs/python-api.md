@@ -75,6 +75,16 @@ material sets `catalog_id`, `None` raises `CaseValidationError` with code
 `catalog_required`, matching the CLI's `invalid_input` envelope. A missing or malformed
 catalog raises the same exception type with code `invalid_catalog`.
 
+Catalog problems that depend on the candidate thickness are found during evaluation,
+because a thickness interval decides whether a row applies. If a catalog record for
+`elastic_modulus_gpa` or `density_kg_m3` is ambiguous (two or more rows apply at the same
+thickness) or unusable at a candidate thickness, `.evaluate()`, `.report()` and
+`.select()` raise `CaseValidationError` with code `invalid_catalog` and the offending
+record's path, for example
+`$.catalog.materials[SYN-AL-B].properties[elastic_modulus_gpa]`. No partial selection is
+returned. The CLI prints the same message and exits `2`. Direct `metron.solver.evaluate_case`
+callers receive `metron.catalog.CatalogResolutionError` (also exported from `metron`).
+
 ## Errors
 
 `hephaistos.CaseValidationError` carries a tuple of issues, each with `path`, `code` and

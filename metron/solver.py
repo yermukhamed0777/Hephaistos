@@ -13,6 +13,12 @@ from .beam import (
     yield_safety_factor,
 )
 from .case import Case, Material
+from .catalog import (
+    CODE_AMBIGUOUS_RECORD,
+    CODE_DUPLICATE_MATERIAL,
+    CODE_INVALID_RECORD,
+    CatalogResolutionError,
+)
 
 STATUS_FEASIBLE = "feasible"
 STATUS_NO_FEASIBLE_CANDIDATE = "no_feasible_candidate"
@@ -249,6 +255,15 @@ def _resolve_yield_from_catalog(
     )
 
 
+# Authoritative catalog fields for the properties resolved deterministically
+# below. The convenience fields (value_pa, value_g_cm3) are never read, so a
+# stale convenience value cannot change a design.
+_PROPERTY_FIELDS: dict[str, tuple[str, float, str]] = {
+    "elastic_modulus_gpa": ("value_gpa", 1e9, "GPa"),
+    "density_kg_m3": ("value_kg_m3", 1.0, "kg/m^3"),
+}
+
+
 def _resolve_property_from_catalog(
     material: Material,
     thickness_m: float,
@@ -256,11 +271,31 @@ def _resolve_property_from_catalog(
     property_name: str,
     default_value: float,
 ) -> float:
-    """Resolve a material property (density, modulus, or yield) from the catalog.
+    """Resolve a stiffness or density property from the catalog deterministically.
 
-    If the material has a catalog_id and the catalog contains the requested
-    property with a thickness interval, the catalog value is used if thickness
-    falls within the interval. Otherwise, the material's default value is used.
+    Only the properties whose catalog record is a plain value plus an optional
+    thickness interval are resolved here. Yield strength keeps its own evidence
+    contract in :func:`_resolve_yield_from_catalog`.
+
+    The contract, in order:
+
+    * Inline material (no ``catalog_id``) or no catalog: the inline value.
+    * No catalog record with this id: the inline value.
+    * No record for this property: the inline value.
+    * Exactly one applicable record: its value, converted to SI.
+    * Two or more applicable records: :class:`CatalogResolutionError`. The
+      result must never depend on record order, so the solver neither picks a
+      record nor averages them.
+    * No applicable record (every interval excludes the thickness): the inline
+      value.
+
+    A record applies when its ``thickness_interval_mm`` contains the candidate
+    thickness, or when the interval is ``null``, which documents that the value
+    is available at every thickness. A record whose value field is JSON ``null``
+    supplies no value and is skipped, matching the shipped catalog template's
+    "null means unknown" rule. Any other unusable value or interval raises
+    :class:`CatalogResolutionError` instead of silently becoming an engineering
+    input.
 
     Parameters
     ----------
@@ -271,10 +306,10 @@ def _resolve_property_from_catalog(
     catalog : dict or None
         Material catalog dict as loaded from materials_catalog.json.
     property_name : str
-        Name of the property to resolve: "yield_strength_mpa", "elastic_modulus_gpa",
-        or "density_kg_m3".
+        Name of the property to resolve: "elastic_modulus_gpa" or
+        "density_kg_m3".
     default_value : float
-        The material's default value to use if catalog is not applicable.
+        The material's inline value in SI units.
 
     Returns
     -------
@@ -285,59 +320,166 @@ def _resolve_property_from_catalog(
     if catalog_id is None or catalog is None:
         return default_value
 
-    # Convert thickness from metres to millimetres for interval comparison
-    thickness_mm = thickness_m * 1e3
-
-    # Look up the material record in the catalog
-    mat_record = catalog.get("materials", [])
-    selected_mat = None
-    for m in mat_record:
-        if m.get("id") == catalog_id:
-            selected_mat = m
-            break
-
-    if selected_mat is None:
-        # Catalog ID not found; use default value
+    value_field, multiplier, source_unit = _PROPERTY_FIELDS[property_name]
+    record = _single_catalog_record(catalog, catalog_id)
+    if record is None:
+        return default_value
+    rows = [
+        prop
+        for prop in record.get("properties", [])
+        if prop.get("property") == property_name
+    ]
+    if not rows:
         return default_value
 
-    # Resolve the requested property from catalog
-    for prop in selected_mat.get("properties", []):
-        if prop.get("property") == property_name:
-            ti = prop.get("thickness_interval_mm")
-            if ti is not None:
-                parsed = _parse_interval(ti)
-                if parsed is not None:
-                    lo, hi, left_incl, right_incl = parsed
-                    if _is_within_interval(lo, hi, left_incl, right_incl, thickness_mm):
-                        # Thickness within documented interval
-                        resolved = prop.get("value_mpa") if property_name == "yield_strength_mpa" else \
-                                   prop.get("value_gpa") if property_name == "elastic_modulus_gpa" else \
-                                   prop.get("value_kg_m3")
-                        if resolved is not None:
-                            if property_name == "yield_strength_mpa":
-                                return resolved * 1e6
-                            elif property_name == "elastic_modulus_gpa":
-                                return resolved * 1e9
-                            elif property_name == "density_kg_m3":
-                                return resolved
-                # If interval doesn't apply, fall through to default
-            else:
-                # No thickness interval; catalog value applies broadly
-                resolved = prop.get("value_mpa") if property_name == "yield_strength_mpa" else \
-                           prop.get("value_gpa") if property_name == "elastic_modulus_gpa" else \
-                           prop.get("value_kg_m3")
-                if resolved is not None:
-                    if property_name == "yield_strength_mpa":
-                        return resolved * 1e6
-                    elif property_name == "elastic_modulus_gpa":
-                        return resolved * 1e9
-                    elif property_name == "density_kg_m3":
-                        return resolved
-                # If no resolved value in property, fall through to default
+    thickness_mm = thickness_m * 1e3
+    applicable: list[tuple[tuple[float, float, bool, bool], str, float]] = []
+    for prop in rows:
+        interval = _catalog_applicability(
+            catalog_id, property_name, prop, thickness_mm
+        )
+        if interval is not None and not _is_within_interval(*interval, thickness_mm):
+            continue
+        if value_field not in prop:
+            raise CatalogResolutionError(
+                code=CODE_INVALID_RECORD,
+                catalog_id=catalog_id,
+                property_name=property_name,
+                thickness_m=thickness_m,
+                message=(
+                    f"catalog material {catalog_id!r}: property {property_name!r} "
+                    f"omits the authoritative {value_field} at {thickness_mm:g} mm. "
+                    f"Expected a finite positive number in {source_unit}; use JSON "
+                    "null only to document that the value is unknown."
+                ),
+            )
+        raw_value = prop[value_field]
+        if raw_value is None:
+            # Documented "unknown" marker: the record supplies no value.
+            continue
+        value = _finite_positive_number(raw_value)
+        if value is None:
+            raise CatalogResolutionError(
+                code=CODE_INVALID_RECORD,
+                catalog_id=catalog_id,
+                property_name=property_name,
+                thickness_m=thickness_m,
+                message=(
+                    f"catalog material {catalog_id!r}: property {property_name!r} "
+                    f"has no usable {value_field} at {thickness_mm:g} mm. Expected "
+                    f"a finite positive number in {source_unit}; got {raw_value!r}."
+                ),
+            )
+        applicable.append((_interval_sort_key(interval), _interval_text(interval), value))
 
-    # Catalog record found but property not found or interval not applicable;
-    # use the material's default value
+    if len(applicable) == 1:
+        _, _, value = applicable[0]
+        return value * multiplier
+
+    if len(applicable) > 1:
+        applicable.sort(key=lambda item: item[0])
+        texts = ", ".join(item[1] for item in applicable)
+        raise CatalogResolutionError(
+            code=CODE_AMBIGUOUS_RECORD,
+            catalog_id=catalog_id,
+            property_name=property_name,
+            thickness_m=thickness_m,
+            message=(
+                f"catalog material {catalog_id!r}: property {property_name!r} is "
+                f"ambiguous at {thickness_mm:g} mm because {len(applicable)} "
+                f"records apply ({texts}). Ambiguous records are rejected instead "
+                "of choosing one by record order; keep the applicable thickness "
+                "ranges disjoint."
+            ),
+        )
+
     return default_value
+
+
+def _single_catalog_record(catalog: dict, catalog_id: str) -> dict | None:
+    """Return the one catalog record with this id, or None when absent."""
+    matches = [
+        record
+        for record in catalog.get("materials", [])
+        if record.get("id") == catalog_id
+    ]
+    if len(matches) > 1:
+        raise CatalogResolutionError(
+            code=CODE_DUPLICATE_MATERIAL,
+            catalog_id=catalog_id,
+            property_name=None,
+            thickness_m=None,
+            message=(
+                f"catalog material {catalog_id!r} appears {len(matches)} times. "
+                "Catalog ids must be unique so that a property lookup cannot "
+                "depend on record order."
+            ),
+        )
+    return matches[0] if matches else None
+
+
+def _finite_positive_number(value: object) -> float | None:
+    """Return the value as a finite positive float, or None when unusable."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    try:
+        number = float(value)
+    except (OverflowError, ValueError):
+        return None
+    if not math.isfinite(number) or number <= 0.0:
+        return None
+    return number
+
+
+def _catalog_applicability(
+    catalog_id: str,
+    property_name: str,
+    prop: dict,
+    thickness_mm: float,
+) -> tuple[float, float, bool, bool] | None:
+    """Parse a record's thickness interval; None means every thickness.
+
+    A malformed interval is rejected because the solver cannot tell whether the
+    record covers the candidate; falling back to the inline value would let a
+    typo silently change the design.
+    """
+    raw = prop.get("thickness_interval_mm")
+    if raw is None:
+        return None
+    interval = _parse_interval(raw)
+    if interval is None:
+        raise CatalogResolutionError(
+            code=CODE_INVALID_RECORD,
+            catalog_id=catalog_id,
+            property_name=property_name,
+            thickness_m=thickness_mm / 1e3,
+            message=(
+                f"catalog material {catalog_id!r}: property {property_name!r} has "
+                f"an unusable thickness_interval_mm {raw!r} at {thickness_mm:g} mm. "
+                'Use two finite bounds such as "[3, 6)" or null for all thicknesses.'
+            ),
+        )
+    return interval
+
+
+def _interval_text(interval: tuple[float, float, bool, bool] | None) -> str:
+    """Canonical description used in diagnostics, independent of record order."""
+    if interval is None:
+        return "all thicknesses"
+    lo, hi, left_inclusive, right_inclusive = interval
+    return (
+        f"{'[' if left_inclusive else '('}{lo:g}, {hi:g}"
+        f"{']' if right_inclusive else ')'}"
+    )
+
+
+def _interval_sort_key(
+    interval: tuple[float, float, bool, bool] | None,
+) -> tuple[float, float, bool, bool]:
+    """Order applicable records by their documented coverage, not their index."""
+    if interval is None:
+        return (0.0, math.inf, True, True)
+    return interval
 
 
 def _require_representable(
@@ -447,6 +589,15 @@ def evaluate_case(
                 f"{'/'.join(required_forms)}; case declares {material.product_form or 'none'}"
             )
         for thickness_m in case.stock_thicknesses_m:
+            # Catalog property resolution is an input-validation step, so it runs
+            # outside the numeric-range guard below: an ambiguous or unusable
+            # record must never be reported as an overflow.
+            modulus_pa = _resolve_property_from_catalog(
+                material, thickness_m, catalog, "elastic_modulus_gpa", material.elastic_modulus_pa
+            )
+            density_kg_m3 = _resolve_property_from_catalog(
+                material, thickness_m, catalog, "density_kg_m3", material.density_kg_m3
+            )
             try:
                 inertia = second_moment_of_area(beam.width_m, thickness_m)
                 stress = maximum_bending_stress(
@@ -454,13 +605,6 @@ def evaluate_case(
                     beam.length_m,
                     beam.width_m,
                     thickness_m,
-                )
-                # Resolve density and modulus from catalog if material references it
-                modulus_pa = _resolve_property_from_catalog(
-                    material, thickness_m, catalog, "elastic_modulus_gpa", material.elastic_modulus_pa
-                )
-                density_kg_m3 = _resolve_property_from_catalog(
-                    material, thickness_m, catalog, "density_kg_m3", material.density_kg_m3
                 )
                 deflection = tip_deflection(
                     beam.tip_force_n,

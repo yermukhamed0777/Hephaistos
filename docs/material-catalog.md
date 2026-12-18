@@ -51,11 +51,80 @@ example, `"[3, 6)"` and `"[6, 10]"` assign 6 mm to exactly one row.
 Metron checks the yield number, declared basis, nonempty applicability note,
 thickness interval and any declared yield product form. It reports the source
 identity, URL and locator when provided. The author must establish that the
-grade, temper, test condition and source actually match the stock. Use the
-catalog record for stiffness and density only across the stock and conditions
-its source covers. For these properties Metron uses the first usable row for
-the thickness, or the inline value when there is no usable row. A `null`
-interval for these two properties makes the row available at every thickness.
+grade, temper, test condition and source actually match the stock.
+
+### Stiffness and density rows
+
+Use the catalog record for stiffness and density only across the stock and
+conditions its source covers. The selected design, calculated deflection,
+candidate mass and eligibility must not depend on the order of the rows in the
+catalog, so `elastic_modulus_gpa` and `density_kg_m3` resolve deterministically:
+
+| Rows for the property | Value used |
+|---|---|
+| Exactly one row applies at the candidate thickness | That row's `value_gpa` (GPa → Pa) or `value_kg_m3` (unchanged). |
+| No row applies (the property is absent, or every interval excludes the thickness) | The case material's inline value. |
+| Two or more rows apply at the same thickness | Rejected as ambiguous (`invalid_catalog`, exit code 2). Metron does not pick the first, last, average or most favourable row. |
+
+A row applies at a thickness when its `thickness_interval_mm` contains the
+thickness, or when the interval is `null`, which states that the value is
+offered at every thickness. Endpoint inclusion is exactly as written: with
+`"(0, 3]"` and `"(3, 6]"`, 3 mm belongs only to the first row and 3.001 mm only
+to the second; with `"(0, 3]"` and `"[3, 6]"`, 3 mm belongs to both and is
+ambiguous. A `null` interval is broad, so a broad row and a thickness-specific
+row for the same property always overlap and are rejected as ambiguous. Two
+applicable rows are ambiguous even when they carry the same number.
+
+Only `value_gpa` and `value_kg_m3` are read. The convenience fields `value_pa`
+and `value_g_cm3` are not used in any calculation, so a stale convenience value
+cannot change a result; keep them consistent with the value you enter.
+
+A value of `null` in the value field is the template's "unknown" marker: the row
+supplies no value and is skipped, which leaves the inline value in use. A row
+that instead omits the value field, or gives a non-numeric, boolean, non-finite
+or non-positive value, or gives an interval other than two finite bounds or
+`null`, cannot be used at the thickness it claims to cover and is rejected with
+`invalid_catalog` rather than silently falling back to the inline value. A row
+whose documented interval excludes the candidate thickness never enters the
+calculation.
+
+`lacks_applicable_evidence` is a different outcome: it is an engineering
+rejection of a candidate whose catalog-backed yield lacks a uniquely applicable,
+sourced record, while the calculation itself is well defined. `invalid_catalog`
+means the catalog data could not be resolved into one design at all, so no
+candidate is selected.
+
+Minimal synthetic example of the two rows (invented teaching data, not material
+data): a single valid modulus row and density row for the stock in
+`my_catalog.json`, shown without the unrelated yield record:
+
+```json
+{
+  "materials": [
+    {
+      "id": "SYN-AL-B",
+      "properties": [
+        {
+          "property": "elastic_modulus_gpa",
+          "value_gpa": 70.0,
+          "thickness_interval_mm": "(0, 6.30]"
+        },
+        {
+          "property": "density_kg_m3",
+          "value_kg_m3": 2700.0,
+          "thickness_interval_mm": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+Adding a second density row such as
+`{"property": "density_kg_m3", "value_kg_m3": 3000.0, "thickness_interval_mm": null}`
+makes both density rows apply at 4 mm. The run then exits 2 with
+`invalid_catalog` and names the material, the property, the thickness and both
+applicable ranges, in an order that does not depend on which row came first.
 
 ## 2. Connect a case to the catalog
 
@@ -108,6 +177,7 @@ source revisions together.
 | --- | --- |
 | A candidate qualifies | The numerical checks passed and exactly one applicable yield record supported the catalog-backed decision. Check the source against the actual stock. |
 | `lacks_applicable_evidence` | Check `yield_evidence.missing` in the JSON or the report's evidence details. Verify the catalog ID, form, thickness, basis and note. If rows overlap, use disjoint bounds supported by the source. The report may show a nominal inline yield calculation while withholding selection. |
+| `invalid_catalog` | Exit code 2, no selection. A catalog file is unreadable or malformed, a material ID is duplicated, or a `elastic_modulus_gpa`/`density_kg_m3` row that applies at a candidate thickness is ambiguous or unusable. The message names the catalog material, the property and the thickness or ranges involved. Make the applicable ranges disjoint and enter finite positive numbers. |
 | `catalog_required` | Pass `--catalog my_catalog.json` when the case declares a catalog ID. |
 
 Keep private supplier or certificate files with the team. Share stock data,
