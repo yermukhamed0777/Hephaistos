@@ -6,14 +6,12 @@ CAD tests, and CI troubleshooting. For contribution expectations and reporting
 guidance, see [CONTRIBUTING.md](../CONTRIBUTING.md). For module boundaries and
 the calculation trace, see [architecture.md](architecture.md).
 
-During verification of this guide, the Windows PowerShell setup, reference
-calculation, report, API, test, packaging, and installed-wheel commands were
-run against this checkout in a disposable virtual environment on Windows
-(Python 3.14.6, Windows PowerShell 5.1). FreeCAD was not available there, so
-the optional CAD geometry tests skipped and the no-FreeCAD export refusal was
-checked; the placeholder FreeCAD interpreter commands in section 12 were not
-executed. The Linux/macOS commands use the same standard-library commands and
-project scripts but were not separately run natively during this edit. The
+The Windows walkthrough was verified in a disposable environment, including
+the editable install, reference calculation, Markdown report, API, tests and
+a fresh wheel installed outside the checkout. A separate run with FreeCAD
+1.1 on Windows passed all ten CAD tests and exported the reference case to
+FCStd and STEP. The Linux/macOS shell walkthrough was not run end to end
+during this review. The
 repository CI configuration defines jobs that run related source, packaging
 and portability checks on Ubuntu, Windows and macOS. On macOS, use Terminal
 (`zsh`) with the same `.venv/bin/python` commands shown for Linux. Use the
@@ -364,44 +362,53 @@ staging directory under `dist/` (preserving existing files), and removes the
 staging directory after the run. It tests a wheel built from the current
 checkout, not the published PyPI package.
 
-For a manual check, build first, then install the wheel into a disposable
-directory outside the repository.
+For a manual check, run the following from the repository root after
+installing `build` in the development environment. Build into a new temporary
+directory so older files in `dist/` cannot affect the result. Stop if a command
+fails. Both examples leave the temporary directory available for inspection.
 
 Windows PowerShell:
 
 ```powershell
 $repo = (Get-Location).Path
-$check = Join-Path $env:TEMP "metron-wheel-check"
-if (Test-Path $check) { Remove-Item -Recurse -Force $check }
-New-Item -ItemType Directory -Path $check | Out-Null
-python -m venv "$check\.venv"
-$wheel = Get-ChildItem "$repo\dist\*.whl" | Select-Object -First 1
-& "$check\.venv\Scripts\python.exe" -m pip install $wheel.FullName
-Set-Location $check
-& "$check\.venv\Scripts\python.exe" -I -c "import sys, hephaistos, metron; print(sys.prefix); print(hephaistos.__file__); print(metron.__file__)"
-& "$check\.venv\Scripts\python.exe" -I "$repo\scripts\smoke_installed.py" "$repo\cases\support_arm_synthetic_extrusion.json"
-Set-Location $repo
+$check = Join-Path $env:TEMP ("metron-wheel-check-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $check -ErrorAction Stop | Out-Null
+.\.venv\Scripts\python.exe -m build --wheel --outdir "$check\dist"
+$wheel = @(Get-ChildItem "$check\dist\hephaistos_metron-*.whl" -File)
+if ($wheel.Count -ne 1) { throw "Expected exactly one new wheel" }
+.\.venv\Scripts\python.exe -m venv "$check\.venv"
+& "$check\.venv\Scripts\python.exe" -m pip install --no-index $wheel[0].FullName
+Push-Location -LiteralPath $check -ErrorAction Stop
+try {
+    & ".\.venv\Scripts\python.exe" -I -c "import sys, hephaistos, metron; print(sys.prefix); print(hephaistos.__file__); print(metron.__file__)"
+    & ".\.venv\Scripts\python.exe" -I "$repo\scripts\smoke_installed.py" "$repo\cases\support_arm_synthetic_extrusion.json"
+} finally {
+    Pop-Location
+}
 ```
 
 Linux/macOS:
 
 ```sh
-repo="$PWD"
-check="$(mktemp -d)"
-python3 -m venv "$check/.venv"
-wheel="$(ls "$repo"/dist/hephaistos_metron-*.whl | head -n 1)"
-"$check/.venv/bin/python" -m pip install "$wheel"
 (
+  set -e
+  repo="$PWD"
+  check="$(mktemp -d)"
+  ./.venv/bin/python -m build --wheel --outdir "$check/dist"
+  set -- "$check"/dist/hephaistos_metron-*.whl
+  [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "Expected exactly one new wheel" >&2; exit 1; }
+  ./.venv/bin/python -m venv "$check/.venv"
+  "$check/.venv/bin/python" -m pip install --no-index "$1"
   cd "$check"
-  "$check/.venv/bin/python" -I -c "import sys, hephaistos, metron; print(sys.prefix); print(hephaistos.__file__); print(metron.__file__)"
-  "$check/.venv/bin/python" -I "$repo/scripts/smoke_installed.py" "$repo/cases/support_arm_synthetic_extrusion.json"
+  ./.venv/bin/python -I -c "import sys, hephaistos, metron; print(sys.prefix); print(hephaistos.__file__); print(metron.__file__)"
+  ./.venv/bin/python -I "$repo/scripts/smoke_installed.py" "$repo/cases/support_arm_synthetic_extrusion.json"
 )
 ```
 
 The `-I` flag runs Python in isolated mode so the current directory is not
 accidentally placed ahead of site-packages. Confirm printed module paths are
 under the clean virtual environment's `site-packages` (for example
-`...\metron-wheel-check\.venv\Lib\site-packages\...` on Windows or
+`...\metron-wheel-check-<id>\.venv\Lib\site-packages\...` on Windows or
 `.../.venv/lib/python3.X/site-packages/...` on Linux/macOS), and `sys.prefix`
 is the clean venv. The smoke script is intended for a development wheel built from current
 `main`; it imports `metron.envelope`, which the published v0.2.0 wheel omits.
@@ -433,8 +440,7 @@ portability tests.
 
 FreeCAD is optional. Without `FreeCAD`/`Part` importable, five geometry tests
 skip; the five selection-only CAD checks still run, and the other Metron
-features work normally. FreeCAD was not present in the environment used to
-verify this guide, so these geometry tests were only observed to skip. With
+features work normally. With
 FreeCAD's bundled Python, run the CAD test file from the repository root:
 
 Windows PowerShell (replace the example FreeCAD path with your installation):
@@ -540,8 +546,8 @@ example, and UQ functions do not require FreeCAD. Run CAD commands with
 FreeCAD's bundled Python.
 
 **A built wheel appears to be missing new code.** The version may still read
-`0.2.0` because main has not changed `pyproject.toml`/`_metron/_version.py`
-since the release. Check the source commit and capability behavior, not just
+`0.2.0` because `pyproject.toml` and `metron/_version.py` still declare
+the release version. Check the source commit and capability behavior, not just
 the version number. Confirm imports resolve under the venv's `site-packages`
 using the isolated command from section 11, and see
 [release-availability.md](release-availability.md) for the published v0.1.0 /

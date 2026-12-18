@@ -397,9 +397,9 @@ flowchart TD
     CATVALID --> EVAL
     EVAL --> PAIR["For each material × thickness pair"]
     PAIR --> RESOLVE["Resolve elastic_modulus_gpa and density_kg_m3 from catalog or inline; reject ambiguous or unusable records"]
-    RESOLVE --> YIELD["Resolve yield evidence and applicable yield_strength_mpa"]
-    YIELD --> BEAM["metron.beam: I, stress, tip deflection, mass, yield safety factor"]
-    BEAM --> CHECKS["Check deflection limit, yield safety factor and catalog evidence eligibility"]
+    RESOLVE --> BEAM["metron.beam: I, stress, tip deflection, mass"]
+    BEAM --> YIELD["Resolve yield evidence and compute yield safety factor"]
+    YIELD --> CHECKS["Check deflection limit, yield safety factor and catalog evidence eligibility"]
     CHECKS --> CAND["CandidateResult: values, checks, rejection codes, utilizations, yield_evidence"]
     CAND --> MORE{"More pairs?"}
     MORE -- yes --> PAIR
@@ -407,7 +407,7 @@ flowchart TD
     SELECT --> EVALRES["Evaluation: status, candidates, selected"]
     EVALRES --> REPORT["metron.report.report_dict"]
     REPORT --> ENVELOPE["Versioned JSON result envelope (schema 1.0)"]
-    ENVELOPE --> CLI["metron.cli / python -m metron: JSON on stdout, exit 0/1/2"]
+    ENVELOPE --> CLI["metron.cli / python -m metron: JSON on stdout, exit 0 or 1"]
     ENVELOPE --> API["hephaistos.Metron.report(): Python dict"]
     ENVELOPE -. saved JSON, renderer never reruns solver .-> MD["metron.report_markdown / metron-report: Markdown"]
     EVALRES --> CAD["hephaistos.cad / metron-export: optional FreeCAD + STEP export"]

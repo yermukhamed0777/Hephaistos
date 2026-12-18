@@ -24,7 +24,7 @@ artifacts. See [How to determine what you have](#how-to-determine-what-you-have)
 | --- | --- | --- | --- | --- |
 | v0.1.0 | tag `v0.1.0` | `abeb8e15d4e6dcea6fcf456481be6dae54f26bb6` | 2026-12-09 | First Metron release: solver, CLI, Python API, Markdown report, optional CAD export, synthetic catalogs and examples. |
 | v0.2.0 | tag `v0.2.0` | `0cde899eb25285eb0d86547722696e4bf4fc69eb` | 2026-12-13 | Adds optional `hephaistos.uq` uncertainty analysis, docs/examples and expanded tests. |
-| Current main | `main` | `b4585df1b61fda857fb530c075149c1f4d66c264` | Unreleased | Includes PR #19–#24 after v0.2.0: onboarding/pilot docs, load envelope, portability checks, standalone robotics example and deterministic catalog modulus/density resolution. |
+| Reviewed baseline | `main` at PR #24 | `b4585df1b61fda857fb530c075149c1f4d66c264` | Unreleased | Includes PR #19–#24 after v0.2.0: onboarding/pilot docs, load envelope, portability checks, standalone robotics example and deterministic catalog modulus/density resolution. |
 
 Release pages: [v0.1.0 GitHub release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.1.0),
 [v0.2.0 GitHub release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.2.0),
@@ -74,7 +74,7 @@ are in [v0.1.0 release notes](release-notes/v0.1.0.md) and
 | Load-envelope example `metron.envelope` / `python -m metron.envelope` | Unavailable | Unavailable | Main only; not released |
 | Deterministic catalog modulus and density resolution (PR #24) | Unavailable | Unavailable (v0.2.0 predates PR #24) | Main only; not released |
 | Standalone robotics sensor-mount example (`examples/robocon_sensor_mount/`) | Unavailable | Unavailable | Repository example on main only; pins published `hephaistos-metron==0.2.0` |
-| Portability and standalone verification helpers (`scripts/verify_portable_wheel.py`, `run_portability_tests.py`, `verify_standalone_example.py`, `smoke_installed.py`) | Only the older smoke helper existed in the repository; none are in the wheel or sdist | Not in the wheel or sdist | Repository infrastructure on main only; not packaged |
+| Portability and standalone verification helpers (`scripts/verify_portable_wheel.py`, `run_portability_tests.py`, `verify_standalone_example.py`, `smoke_installed.py`) | Only the older smoke helper existed in the repository; none are in the wheel or sdist | Not in the wheel or sdist | Repository tools, including the earlier smoke helper. None are packaged |
 | CI workflows (`.github/workflows/ci.yml`) | Repository infrastructure at the tag; not in wheel or sdist | Repository infrastructure at the tag; not in wheel or sdist | Runs source tests, packaging, Windows/macOS portability and standalone-example jobs |
 | Physical three-cycle bench validation | Unavailable; pending equipment | Unavailable; pending equipment | Unavailable; pending equipment under [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5) |
 
