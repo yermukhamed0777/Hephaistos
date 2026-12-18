@@ -9,7 +9,7 @@ from typing import Sequence
 
 from ._version import __version__
 from .case import CaseValidationError, ValidationIssue, load_case_file
-from .catalog import load_catalog_file
+from .catalog import CatalogResolutionError, load_catalog_file
 from .report import RESULT_SCHEMA_VERSION, report_dict
 from .solver import STATUS_FEASIBLE, NumericalRangeError, evaluate_case
 
@@ -129,6 +129,23 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         result = report_dict(evaluate_case(case, catalog=catalog))
+    except CatalogResolutionError as exc:
+        # An ambiguous or unusable catalog record is bad input, not a numeric
+        # overflow, so it keeps the invalid_catalog code and exit code 2.
+        _emit(
+            _invalid_payload(
+                args.case_file,
+                [
+                    ValidationIssue(
+                        path=exc.path,
+                        code="invalid_catalog",
+                        message=str(exc),
+                    )
+                ],
+            ),
+            args.compact,
+        )
+        return EXIT_INVALID_INPUT
     except NumericalRangeError as exc:
         _emit(
             _invalid_payload(

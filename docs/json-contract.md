@@ -128,6 +128,10 @@ feasible        = pass_deflection and pass_strength
 
 Selection: minimum unrounded `mass_kg` over feasible candidates. Exact mass ties: `material_id` ascending by Unicode code point, then `thickness_m` ascending.
 
+`E` and `ρ` are the values resolved by the modulus and density rule in section 3.
+`S_y` is the yield value actually used for the candidate, from the yield evidence
+rule in section 3.
+
 Supported mechanical model: Euler–Bernoulli bending of a straight, slender, homogeneous, isotropic, linearly elastic prismatic beam, ideal clamp, static transverse point load at the free end, small deflections. The full assumptions are echoed in the result.
 
 ## 3. Result envelope
@@ -296,6 +300,48 @@ The CLI requires `--catalog` if any material sets `catalog_id`. Omitting it prod
 
 See [Add your own stock data](material-catalog.md) for the catalog template, source fields and applicability rules.
 
+### Modulus and density resolution
+
+`elastic_modulus_gpa` and `density_kg_m3` are resolved per candidate from the
+material's catalog record (`catalog_id`), independently of the order of the
+rows in the catalog:
+
+- Inline material (`catalog_id` absent): the case's inline value.
+- Exactly one catalog row applies at the candidate thickness: its `value_gpa`
+  (GPa converted to Pa) or `value_kg_m3` (kg/m³ unchanged).
+- No row applies (the property is absent, or every interval excludes the
+  thickness): the case's inline value.
+- Two or more rows apply: `invalid_input` with error code `invalid_catalog` and
+  exit code 2. No selection is produced.
+
+A row applies when its `thickness_interval_mm` contains the thickness, or when
+the interval is `null`, which states that the value is offered at every
+thickness. Endpoint inclusion follows the interval as written: `"(0, 3]"` and
+`"(3, 6]"` each cover exactly one of 3 mm and 3.001 mm, while `"(0, 3]"` and
+`"[3, 6]"` both cover 3 mm and are rejected as ambiguous. A broad (`null`)
+row and a thickness-specific row always overlap. Two applicable rows are
+ambiguous even when their numbers are equal; the solver does not pick the
+first or last row, average them, or prefer the inline value.
+
+A row whose value field is `null` is missing an authoritative value and is
+rejected with `invalid_catalog`; it is not skipped and does not fall back to
+the inline value. The yield template's `null` marker is not applied to modulus
+or density. A row that omits the value field, or gives a non-numeric, boolean,
+non-finite or non-positive value, or gives an interval other than two finite
+bounds or `null`, is rejected with `invalid_catalog` when it claims the
+candidate thickness, rather than silently falling back to the inline value.
+The converted SI value must also be finite.
+Only `value_gpa` and `value_kg_m3` are read; `value_pa` and `value_g_cm3` are
+convenience fields and never affect a calculation. Catalog material IDs must be
+unique.
+
+`invalid_catalog` is distinct from `lacks_applicable_evidence`. The former means
+the catalog cannot be resolved into one deterministic design (CLI exit code 2,
+an invalid_input envelope with no selection). The latter is a normal `no_feasible_candidate` outcome for
+a candidate whose catalog-backed yield lacks a uniquely applicable sourced
+record (CLI exit code 1). Degenerate yield rows keep that existing
+evidence-withholding behavior and do not become `invalid_catalog`.
+
 Multiple codes may appear for a candidate in the order listed above.
 
 ### No-feasible selection fields
@@ -329,6 +375,8 @@ For a feasible selection, `failed_constraints` is an empty list and `reason` is 
 ```
 
 Error codes are stable strings such as `missing_field`, `unknown_field`, `wrong_type`, `non_finite`, `not_positive`, `out_of_range`, `duplicate_value`, `empty_value`, `unsupported_schema`, `invalid_json`, `file_not_found` and `file_unreadable`.
+
+In the CLI envelope, `invalid_catalog` (path `$.catalog` or the offending record, exit code `2`) reports an unreadable or malformed catalog, a duplicated catalog material ID, or an ambiguous or unusable `elastic_modulus_gpa`/`density_kg_m3` row at a candidate thickness. The `path` names the catalog material and property, for example `$.catalog.materials[SYN-AL-B].properties[elastic_modulus_gpa]`, and the message is built from sorted details so it does not depend on row order.
 
 `out_of_range` means a finite input became non-finite or underflowed to zero when converted to SI. `numerical_range` means the inputs were individually valid, but a finite result could not be represented safely during evaluation; it is reported with the same `invalid_input` envelope and exit code `2`, never as a successful no-feasible result.
 

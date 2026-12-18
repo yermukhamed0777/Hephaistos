@@ -13,7 +13,7 @@ from metron.case import (
     load_case_file,
     parse_case_document,
 )
-from metron.catalog import load_catalog_file, validate_catalog
+from metron.catalog import CatalogResolutionError, load_catalog_file, validate_catalog
 from metron.report import report_dict
 from metron.solver import CandidateResult, Evaluation, evaluate_case
 
@@ -124,8 +124,22 @@ class Metron:
         return self._catalog
 
     def evaluate(self) -> Evaluation:
-        """Run the existing solver over every material/thickness pair."""
-        return evaluate_case(self._case, catalog=self._catalog)
+        """Run the existing solver over every material/thickness pair.
+
+        Raises
+        ------
+        CaseValidationError
+            With code ``invalid_catalog`` when a catalog record for modulus or
+            density cannot be resolved to exactly one value at a candidate
+            thickness. This is reported like any other catalog input problem,
+            not as a numeric-range failure.
+        """
+        try:
+            return evaluate_case(self._case, catalog=self._catalog)
+        except CatalogResolutionError as exc:
+            raise CaseValidationError(
+                [ValidationIssue(path=exc.path, code="invalid_catalog", message=str(exc))]
+            ) from exc
 
     def report(self) -> dict[str, object]:
         """Return the stable JSON-ready result envelope."""

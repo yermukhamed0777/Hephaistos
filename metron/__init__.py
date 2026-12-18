@@ -16,6 +16,7 @@ from .beam import (
     yield_safety_factor,
 )
 from .case import Case, CaseValidationError, load_case_file, parse_case_document
+from .catalog import CatalogResolutionError
 from .report import report_dict
 from .solver import (
     CandidateResult,
@@ -29,6 +30,7 @@ __all__ = [
     "CandidateResult",
     "Case",
     "CaseValidationError",
+    "CatalogResolutionError",
     "Evaluation",
     "NumericalRangeError",
     "YieldEvidence",
