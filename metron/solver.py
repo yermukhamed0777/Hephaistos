@@ -335,6 +335,11 @@ def _resolve_property_from_catalog(
 
     thickness_mm = thickness_m * 1e3
     applicable: list[tuple[tuple[float, float, bool, bool], str, float]] = []
+    # Stabilize the first diagnostic even if several rows are malformed.
+    # This ordering never breaks ties between applicable property values.
+    rows.sort(key=lambda p: (
+        repr(p.get("thickness_interval_mm")), value_field in p, repr(p.get(value_field))
+    ))
     for prop in rows:
         interval = _catalog_applicability(
             catalog_id, property_name, prop, thickness_mm
@@ -368,7 +373,7 @@ def _resolve_property_from_catalog(
                 ),
             )
         value = _finite_positive_number(raw_value)
-        if value is None:
+        if value is None or not math.isfinite(value * multiplier):
             raise CatalogResolutionError(
                 code=CODE_INVALID_RECORD,
                 catalog_id=catalog_id,
@@ -377,7 +382,7 @@ def _resolve_property_from_catalog(
                 message=(
                     f"catalog material {catalog_id!r}: property {property_name!r} "
                     f"has no usable {value_field} at {thickness_mm:g} mm. Expected "
-                    f"a finite positive number in {source_unit}; got {raw_value!r}."
+                    f"a finite positive number in {source_unit} representable in SI; got {raw_value!r}."
                 ),
             )
         applicable.append((_interval_sort_key(interval), _interval_text(interval), value))

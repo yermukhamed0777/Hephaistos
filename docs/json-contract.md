@@ -330,13 +330,14 @@ or density. A row that omits the value field, or gives a non-numeric, boolean,
 non-finite or non-positive value, or gives an interval other than two finite
 bounds or `null`, is rejected with `invalid_catalog` when it claims the
 candidate thickness, rather than silently falling back to the inline value.
+The converted SI value must also be finite.
 Only `value_gpa` and `value_kg_m3` are read; `value_pa` and `value_g_cm3` are
 convenience fields and never affect a calculation. Catalog material IDs must be
 unique.
 
 `invalid_catalog` is distinct from `lacks_applicable_evidence`. The former means
 the catalog cannot be resolved into one deterministic design (CLI exit code 2,
-no result envelope). The latter is a normal `no_feasible_candidate` outcome for
+an invalid_input envelope with no selection). The latter is a normal `no_feasible_candidate` outcome for
 a candidate whose catalog-backed yield lacks a uniquely applicable sourced
 record (CLI exit code 1). Degenerate yield rows keep that existing
 evidence-withholding behavior and do not become `invalid_catalog`.

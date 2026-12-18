@@ -343,6 +343,25 @@ class OrderIndependenceTests(unittest.TestCase):
 
 
 class MalformedRecordTests(unittest.TestCase):
+    def test_multiple_invalid_rows_have_stable_diagnostics(self) -> None:
+        for prop in (MODULUS, DENSITY):
+            rows = [row(prop, None), row(prop, -2), row(prop, 1, "bad")]
+            messages = set()
+            for order in itertools.permutations(rows):
+                catalog = with_rows(load_catalog(), prop, list(order))
+                with self.assertRaises(CaseValidationError) as caught:
+                    Metron(case_at(4), catalog).report()
+                self.assertEqual(caught.exception.issues[0].code, "invalid_catalog")
+                messages.add(str(caught.exception))
+            self.assertEqual(len(messages), 1)
+
+    def test_modulus_must_remain_finite_in_pascals(self) -> None:
+        catalog = with_rows(load_catalog(), MODULUS, [row(MODULUS, 1e308)])
+        with self.assertRaises(CaseValidationError) as caught:
+            Metron(case_at(4), catalog).report()
+        self.assertEqual(caught.exception.issues[0].code, "invalid_catalog")
+        self.assertIn(MODULUS, caught.exception.issues[0].path)
+
     """R24-15 and R24-16: unusable records cannot become engineering input."""
 
     def test_r24_14_malformed_modulus_values_are_rejected(self) -> None:
