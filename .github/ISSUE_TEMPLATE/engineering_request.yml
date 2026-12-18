@@ -1,0 +1,74 @@
+name: Engineering request
+description: Ask about or propose a change to mechanics, material evidence, units, or uncertainty analysis.
+title: "[Engineering]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for engineering questions, model limitations, or proposed changes to the mechanics, material evidence, units, or uncertainty analysis. Do not include credentials, private URLs, personal data, or confidential documents; use synthetic values and state when data cannot be shared.
+
+        Security vulnerabilities have a separate reporting path; see [SECURITY.md](https://github.com/yermukhamed0777/Hephaistos/blob/main/SECURITY.md). Physical bench validation remains pending and is not implied by a calculation or solid-model study.
+  - type: textarea
+    id: question
+    attributes:
+      label: Engineering question or proposal
+      description: What are you trying to evaluate or change?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Beam equations or mechanics
+        - Case JSON schema or unit conversion
+        - Material catalog or yield evidence
+        - Selection or tie-breaking
+        - Uncertainty analysis (hephaistos.uq)
+        - Markdown report or API
+        - CAD/STEP export
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: inputs_units
+    attributes:
+      label: Inputs, units, and assumptions
+      description: List the quantities, units, geometry, boundary conditions, and model assumptions involved.
+    validations:
+      required: true
+  - type: textarea
+    id: current_behavior
+    attributes:
+      label: Current behavior or limitation
+      description: What does Metron or its documentation currently do? Include a formula or result if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: desired_behavior
+    attributes:
+      label: Desired behavior or proposed change
+      description: What outcome should be supported, and what is explicitly outside the request?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Independent evidence or calculation
+      description: Optional. Include a hand calculation, reference equation, source identity and locator, applicability range, or controlled comparison. Label synthetic data clearly.
+  - type: textarea
+    id: example
+    attributes:
+      label: Smallest synthetic example
+      description: Optional. A shareable case JSON or Python snippet using invented values if real data is unavailable or confidential.
+      render: json
+  - type: textarea
+    id: verification
+    attributes:
+      label: Suggested verification
+      description: Optional. How could a reviewer independently check the result or boundary behavior?
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and limitations
+      description: Optional. Note any schema `"1.0"`, API, CLI, catalog, or release-availability impact you anticipate.

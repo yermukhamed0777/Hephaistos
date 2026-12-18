@@ -1,0 +1,79 @@
+name: Bug report
+description: Report a reproducible numerical, CLI, API, packaging, or runtime defect.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide a small reproduction and remove confidential or personal material before posting. Do not include API keys, passwords, tokens, private URLs, team or supplier documents, or data you do not have permission to share. Replace sensitive values with synthetic ones that still reproduce the issue.
+
+        Security vulnerabilities have a separate reporting path; see [SECURITY.md](https://github.com/yermukhamed0777/Hephaistos/blob/main/SECURITY.md). Do not post vulnerability details here. For questions or proposed changes to mechanics, evidence, units, or uncertainty, use the engineering request form.
+  - type: input
+    id: version
+    attributes:
+      label: Hephaistos/Metron version
+      description: Output of `python -m metron --version` or the installed distribution version.
+      placeholder: "metron 0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation method
+      options:
+        - PyPI release
+        - Editable checkout (pip install -e .)
+        - Wheel built from source
+        - Extracted source distribution
+        - Other or unsure
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, and any relevant optional tool or shell.
+      placeholder: |
+        OS: Windows 11
+        Python: 3.14.6
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Exact command or Python snippet
+      description: The smallest command or snippet that reproduces the problem.
+      placeholder: python -m metron cases/support_arm_reference.json
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: minimal_case
+    attributes:
+      label: Smallest shareable case JSON
+      description: Remove unrelated materials, thicknesses, and description text. Use synthetic values if needed. Do not include confidential data.
+      render: json
+  - type: textarea
+    id: catalog_details
+    attributes:
+      label: Catalog details
+      description: If the case uses `catalog_id`, share a catalog only if you may. Otherwise say it cannot be shared and describe the relevant record fields with invented values.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect, and why? Include any relevant hand calculation, equation, or unit check.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened, including exit code, result status, and complete error output or traceback.
+    validations:
+      required: true
+  - type: textarea
+    id: numerical_check
+    attributes:
+      label: Independent numerical check
+      description: For a numerical discrepancy, show the calculation, units, and assumptions used. Do not present this as physical validation.
