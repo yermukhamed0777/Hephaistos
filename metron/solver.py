@@ -292,8 +292,9 @@ def _resolve_property_from_catalog(
     A record applies when its ``thickness_interval_mm`` contains the candidate
     thickness, or when the interval is ``null``, which documents that the value
     is available at every thickness. A record whose value field is JSON ``null``
-    supplies no value and is skipped, matching the shipped catalog template's
-    "null means unknown" rule. Any other unusable value or interval raises
+    is missing an authoritative value and is rejected at any thickness it
+    claims to cover; it is not skipped and does not fall back to the inline
+    value. Any other unusable value or interval raises
     :class:`CatalogResolutionError` instead of silently becoming an engineering
     input.
 
@@ -349,14 +350,23 @@ def _resolve_property_from_catalog(
                 message=(
                     f"catalog material {catalog_id!r}: property {property_name!r} "
                     f"omits the authoritative {value_field} at {thickness_mm:g} mm. "
-                    f"Expected a finite positive number in {source_unit}; use JSON "
-                    "null only to document that the value is unknown."
+                    f"Expected a finite positive number in {source_unit}."
                 ),
             )
         raw_value = prop[value_field]
         if raw_value is None:
-            # Documented "unknown" marker: the record supplies no value.
-            continue
+            raise CatalogResolutionError(
+                code=CODE_INVALID_RECORD,
+                catalog_id=catalog_id,
+                property_name=property_name,
+                thickness_m=thickness_m,
+                message=(
+                    f"catalog material {catalog_id!r}: property {property_name!r} "
+                    f"has a JSON null {value_field} at {thickness_mm:g} mm. "
+                    f"Expected a finite positive number in {source_unit}; a null "
+                    "value is missing, not an unknown that may be ignored."
+                ),
+            )
         value = _finite_positive_number(raw_value)
         if value is None:
             raise CatalogResolutionError(

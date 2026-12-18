@@ -203,15 +203,19 @@ class UniqueApplicabilityTests(unittest.TestCase):
         self.assertIsNotNone(selected)
         self.assertAlmostEqual(selected.mass_kg, expected_mass_kg(2700.0, 0.004), places=15)
 
-    def test_r24_07_explicit_null_value_supplies_no_evidence(self) -> None:
-        # The shipped catalog template marks unknown values with JSON null.
-        # A null value must keep the documented inline fallback, not reject.
-        catalog = with_rows(load_catalog(), MODULUS, [row(MODULUS, None)])
-        selected = evaluate_case(case_at(4.0), catalog=catalog).selected
-        self.assertIsNotNone(selected)
-        self.assertAlmostEqual(
-            selected.tip_deflection_m, expected_deflection_m(70e9, 0.004), places=15
-        )
+    def test_r24_07_explicit_null_value_is_rejected(self) -> None:
+        for property_name, field in VALUE_FIELDS.items():
+            with self.subTest(property=property_name):
+                # A null value is missing, not the template's "unknown" marker.
+                catalog = with_rows(
+                    load_catalog(), property_name, [row(property_name, None)]
+                )
+                with self.assertRaises(CatalogResolutionError) as context:
+                    evaluate_case(case_at(4.0), catalog=catalog)
+                self.assertEqual(context.exception.code, CODE_INVALID_RECORD)
+                self.assertIn(field, str(context.exception))
+                self.assertIn("null", str(context.exception))
+                self.assertIn("missing", str(context.exception))
 
 
 class ThicknessIntervalTests(unittest.TestCase):

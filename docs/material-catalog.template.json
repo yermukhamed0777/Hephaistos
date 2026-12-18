@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "notes": "Blank starter for user-supplied stock data. Replace fields from traceable sources. A null value or yield thickness interval supplies no evidence.",
+  "notes": "Blank starter for user-supplied stock data. Replace fields from traceable sources. A null modulus or density value is invalid; fill it or remove the row. A null yield value or yield thickness interval supplies no evidence.",
   "materials": [
     {
       "id": "REPLACE-WITH-STOCK-ID",

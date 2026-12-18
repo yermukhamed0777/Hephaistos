@@ -323,8 +323,10 @@ row and a thickness-specific row always overlap. Two applicable rows are
 ambiguous even when their numbers are equal; the solver does not pick the
 first or last row, average them, or prefer the inline value.
 
-A `null` value field is the catalog template's "unknown" marker and supplies no
-value. A row that omits the value field, or gives a non-numeric, boolean,
+A row whose value field is `null` is missing an authoritative value and is
+rejected with `invalid_catalog`; it is not skipped and does not fall back to
+the inline value. The yield template's `null` marker is not applied to modulus
+or density. A row that omits the value field, or gives a non-numeric, boolean,
 non-finite or non-positive value, or gives an interval other than two finite
 bounds or `null`, is rejected with `invalid_catalog` when it claims the
 candidate thickness, rather than silently falling back to the inline value.

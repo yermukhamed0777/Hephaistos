@@ -79,14 +79,15 @@ Only `value_gpa` and `value_kg_m3` are read. The convenience fields `value_pa`
 and `value_g_cm3` are not used in any calculation, so a stale convenience value
 cannot change a result; keep them consistent with the value you enter.
 
-A value of `null` in the value field is the template's "unknown" marker: the row
-supplies no value and is skipped, which leaves the inline value in use. A row
-that instead omits the value field, or gives a non-numeric, boolean, non-finite
-or non-positive value, or gives an interval other than two finite bounds or
-`null`, cannot be used at the thickness it claims to cover and is rejected with
-`invalid_catalog` rather than silently falling back to the inline value. A row
-whose documented interval excludes the candidate thickness never enters the
-calculation.
+A row whose value field is `null` is missing an authoritative value and is
+rejected with `invalid_catalog`; it is not skipped and does not fall back to
+the inline value. The yield template's `null` marker is not applied to modulus
+or density. A row that instead omits the value field, or gives a non-numeric,
+boolean, non-finite or non-positive value, or gives an interval other than two
+finite bounds or `null`, cannot be used at the thickness it claims to cover and
+is rejected with `invalid_catalog` rather than silently falling back to the
+inline value. A row whose documented interval excludes the candidate thickness
+never enters the calculation.
 
 `lacks_applicable_evidence` is a different outcome: it is an engineering
 rejection of a candidate whose catalog-backed yield lacks a uniquely applicable,
