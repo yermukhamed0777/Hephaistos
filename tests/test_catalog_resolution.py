@@ -203,7 +203,7 @@ class UniqueApplicabilityTests(unittest.TestCase):
         self.assertIsNotNone(selected)
         self.assertAlmostEqual(selected.mass_kg, expected_mass_kg(2700.0, 0.004), places=15)
 
-    def test_r24_07_explicit_null_value_is_rejected(self) -> None:
+    def test_null_modulus_and_density_values_are_rejected(self) -> None:
         for property_name, field in VALUE_FIELDS.items():
             with self.subTest(property=property_name):
                 # A null value is missing, not the template's "unknown" marker.
@@ -221,7 +221,7 @@ class UniqueApplicabilityTests(unittest.TestCase):
 class ThicknessIntervalTests(unittest.TestCase):
     """R24-08 to R24-11: disjoint bands, overlaps and shared boundaries."""
 
-    def test_r24_08_non_overlapping_intervals_resolve_by_thickness(self) -> None:
+    def test_r24_07_non_overlapping_intervals_resolve_by_thickness(self) -> None:
         catalog = with_rows(
             load_catalog(),
             MODULUS,
@@ -237,7 +237,7 @@ class ThicknessIntervalTests(unittest.TestCase):
                     places=15,
                 )
 
-    def test_r24_09_overlapping_intervals_are_rejected(self) -> None:
+    def test_r24_08_overlapping_intervals_are_rejected(self) -> None:
         catalog = with_rows(
             load_catalog(),
             MODULUS,
@@ -249,7 +249,7 @@ class ThicknessIntervalTests(unittest.TestCase):
         self.assertIn("(0, 6]", str(context.exception))
         self.assertIn("[4, 10]", str(context.exception))
 
-    def test_r24_10_inclusive_shared_boundary_is_ambiguous(self) -> None:
+    def test_r24_09_inclusive_shared_boundary_is_ambiguous(self) -> None:
         catalog = with_rows(
             load_catalog(),
             MODULUS,
@@ -260,7 +260,7 @@ class ThicknessIntervalTests(unittest.TestCase):
         self.assertEqual(context.exception.code, CODE_AMBIGUOUS_RECORD)
         self.assertIn("3 mm", str(context.exception))
 
-    def test_r24_11_exclusive_shared_boundary_is_unambiguous(self) -> None:
+    def test_r24_10_exclusive_shared_boundary_is_unambiguous(self) -> None:
         catalog = with_rows(
             load_catalog(),
             MODULUS,
@@ -275,7 +275,7 @@ class ThicknessIntervalTests(unittest.TestCase):
             thick.tip_deflection_m, expected_deflection_m(70e9, 0.003001), places=15
         )
 
-    def test_r24_12_broad_plus_thickness_specific_is_ambiguous(self) -> None:
+    def test_r24_11_broad_plus_thickness_specific_is_ambiguous(self) -> None:
         catalog = with_rows(
             load_catalog(),
             MODULUS,
@@ -299,7 +299,7 @@ class OrderIndependenceTests(unittest.TestCase):
             evaluate_case(case_at(4.0), catalog=catalog)
         self.assertEqual(context.exception.code, CODE_AMBIGUOUS_RECORD)
 
-    def test_r24_14_reversed_record_order_produces_identical_diagnostics(self) -> None:
+    def test_r24_12_reversed_record_order_produces_identical_diagnostics(self) -> None:
         rows = [row(MODULUS, 35.0, "(0, 5]"), row(MODULUS, 70.0, "[2, 6]"),
                 row(MODULUS, 105.0, "[4, 8]")]
         messages = set()
@@ -345,7 +345,7 @@ class OrderIndependenceTests(unittest.TestCase):
 class MalformedRecordTests(unittest.TestCase):
     """R24-15 and R24-16: unusable records cannot become engineering input."""
 
-    def test_r24_15_malformed_modulus_values_are_rejected(self) -> None:
+    def test_r24_14_malformed_modulus_values_are_rejected(self) -> None:
         for value in ("70", True, 0.0, -70.0, float("nan"), float("inf"), [70.0]):
             with self.subTest(value=value):
                 catalog = with_rows(load_catalog(), MODULUS, [row(MODULUS, value)])
@@ -354,7 +354,7 @@ class MalformedRecordTests(unittest.TestCase):
                 self.assertEqual(context.exception.code, CODE_INVALID_RECORD)
                 self.assertIn("value_gpa", str(context.exception))
 
-    def test_r24_16_malformed_density_values_are_rejected(self) -> None:
+    def test_r24_15_malformed_density_values_are_rejected(self) -> None:
         for value in ("2700", True, 0.0, -1.0, float("nan"), float("inf"), {}):
             with self.subTest(value=value):
                 catalog = with_rows(load_catalog(), DENSITY, [row(DENSITY, value)])
@@ -363,7 +363,7 @@ class MalformedRecordTests(unittest.TestCase):
                 self.assertEqual(context.exception.code, CODE_INVALID_RECORD)
                 self.assertIn("value_kg_m3", str(context.exception))
 
-    def test_r24_17_missing_authoritative_field_is_rejected(self) -> None:
+    def test_missing_authoritative_field_is_rejected(self) -> None:
         for property_name, field in VALUE_FIELDS.items():
             with self.subTest(property=property_name):
                 built = row(property_name, 1.0)
@@ -374,7 +374,7 @@ class MalformedRecordTests(unittest.TestCase):
                 self.assertEqual(context.exception.code, CODE_INVALID_RECORD)
                 self.assertIn(field, str(context.exception))
 
-    def test_r24_18_malformed_intervals_are_rejected(self) -> None:
+    def test_r24_16_malformed_intervals_are_rejected(self) -> None:
         for interval in ("(0-3]", "", "0,3", "(3, 0]", "(-1, 3]", "(0, inf]", 3.0, True):
             with self.subTest(interval=interval):
                 catalog = with_rows(load_catalog(), MODULUS, [row(MODULUS, 70.0, interval)])
@@ -426,7 +426,7 @@ class MalformedRecordTests(unittest.TestCase):
 class YieldEvidenceUnchangedTests(unittest.TestCase):
     """R24-19: catalog ambiguity for modulus must not change yield evidence."""
 
-    def test_duplicate_yield_records_still_withhold_selection(self) -> None:
+    def test_r24_17_existing_yield_evidence_rejection_is_unchanged(self) -> None:
         catalog = load_catalog()
         record = catalog_record(catalog)
         yield_row = next(
@@ -467,7 +467,7 @@ class ErrorSurfaceTests(unittest.TestCase):
             check=False,
         )
 
-    def test_r24_20_cli_reports_invalid_catalog_and_exit_two(self) -> None:
+    def test_r24_18_cli_reports_invalid_catalog_and_exit_two(self) -> None:
         case_path = temporary_path(suffix=".json")
         catalog_path = temporary_path(suffix=".json")
         try:
@@ -491,7 +491,7 @@ class ErrorSurfaceTests(unittest.TestCase):
         self.assertIn(MODULUS, error["message"])
         self.assertIn("4 mm", error["message"])
 
-    def test_r24_21_python_api_reports_the_same_structured_error(self) -> None:
+    def test_r24_19_python_api_reports_the_same_structured_error(self) -> None:
         client = Metron.from_file(EXTRUSION_CASE, catalog=self.catalog)
         for call in (client.evaluate, client.report, client.select):
             with self.subTest(call=call.__name__):
@@ -502,7 +502,7 @@ class ErrorSurfaceTests(unittest.TestCase):
                 self.assertEqual(issue.path, self.expected_path)
                 self.assertIn(MODULUS, issue.message)
 
-    def test_r24_22_ambiguous_catalog_cannot_return_a_selection(self) -> None:
+    def test_ambiguous_catalog_cannot_return_a_selection(self) -> None:
         for property_name, values in ((MODULUS, (35.0, 70.0)), (DENSITY, (2700.0, 3000.0))):
             with self.subTest(property=property_name):
                 catalog = with_rows(
@@ -558,7 +558,7 @@ class BundledCompatibilityTests(unittest.TestCase):
     def test_bundled_catalog_passes_validation(self) -> None:
         validate_catalog(load_catalog())
 
-    def test_bundled_cases_keep_their_selections(self) -> None:
+    def test_r24_20_existing_bundled_case_compatibility(self) -> None:
         catalog = load_catalog()
         expectations = (
             ("support_arm_reference.json", None, "4", "21.6"),
