@@ -3,7 +3,7 @@
 **Baseline described:** candidate branch `codex/next-maintenance-release`, based on
 `main` commit `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae` (PR #25 merged), observed
 2026-12-18. The candidate adds release documentation and version metadata only;
-runtime behavior matches the PR #25 main baseline. Merged `main` still declares
+runtime behavior matches the PR #25 main baseline. The PR #25 baseline declared
 distribution version `0.2.0`; this candidate declares `0.3.0`. The onboarding
 documentation added in this change does not alter runtime behavior. All bundled
 materials, catalogs, examples, and readings are synthetic teaching fixtures;

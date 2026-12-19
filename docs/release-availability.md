@@ -2,14 +2,14 @@
 
 **Snapshot date:** 2026-12-18
 
-**Current `main` baseline:** `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae`
+**PR #25 `main` baseline:** `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae`
 (PR #25 merged)
 
 **Published releases compared:** `v0.1.0` and `v0.2.0`
 
 This page separates what users can get from a published release, what a source
 checkout or locally built distribution contains, and what exists only on
-current `main` or the candidate branch. It was checked against the GitHub tags and release metadata,
+the PR #25 baseline or the candidate branch. It was checked against the GitHub tags and release metadata,
 the release notes, and the file contents of the published wheels and source
 distributions. It does not forecast future releases.
 
@@ -18,13 +18,13 @@ declares version `0.3.0`, while published `v0.2.0` remains `0.2.0`. Wheels
 and sdists built from the candidate contain post-v0.2.0 changes and are **not**
 the published v0.2.0 artifacts. See [How to determine what you have](#how-to-determine-what-you-have).
 
-## Published releases and current main
+## Published releases and source snapshots
 
 | Line | Git reference | Commit | Published | Summary |
 | --- | --- | --- | --- | --- |
 | v0.1.0 | tag `v0.1.0` | `abeb8e15d4e6dcea6fcf456481be6dae54f26bb6` | 2026-12-09 | First Metron release: solver, CLI, Python API, Markdown report, optional CAD export, synthetic catalogs and examples. |
 | v0.2.0 | tag `v0.2.0` | `0cde899eb25285eb0d86547722696e4bf4fc69eb` | 2026-12-13 | Adds optional `hephaistos.uq` uncertainty analysis, docs/examples and expanded tests. |
-| v0.3.0 candidate | branch `codex/next-maintenance-release` | base `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae` (PR #25 merged on main; candidate edits not merged) | Not published | Maintenance candidate: onboarding/pilot docs, load envelope, installed-wheel portability, standalone robotics example, deterministic catalog modulus/density resolution, and contributor/maintenance documentation after v0.2.0. |
+| v0.3.0 candidate | branch `codex/next-maintenance-release` | base `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae` (PR #25 merge) | Not published | Maintenance candidate: onboarding/pilot docs, load envelope, installed-wheel portability, standalone robotics example, deterministic catalog modulus/density resolution, and contributor/maintenance documentation after v0.2.0. |
 | Reviewed baseline (PR #24) | `main` at PR #24 | `b4585df1b61fda857fb530c075149c1f4d66c264` | Unreleased | Includes PR #19–#24 after v0.2.0: onboarding/pilot docs, load envelope, portability checks, standalone robotics example and deterministic catalog modulus/density resolution. |
 
 Release pages: [v0.1.0 GitHub release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.1.0),
@@ -49,7 +49,7 @@ are in [v0.1.0 release notes](release-notes/v0.1.0.md) and
 - **Repository infrastructure:** CI workflows, verification helpers and
   repository-only scripts. These are not installed by the wheel and are not a
   substitute for testing the installed package.
-- **Main only:** present in the current `main` source tree (and in artifacts
+- **Main only:** present in the the PR #25 baseline source tree (and in artifacts
   built from it) but absent from both published releases. No new release has
   been published for these changes.
 - **Optional external dependency:** code can be installed from the wheel, but
@@ -81,7 +81,7 @@ are in [v0.1.0 release notes](release-notes/v0.1.0.md) and
 
 ### What changed after v0.2.0 on main
 
-Compared with the `v0.2.0` tag, current `main` includes:
+Compared with the `v0.2.0` tag, the PR #25 baseline includes:
 
 - PR #19 onboarding and pilot documentation updates; it does not change the
   published v0.2.0 artifact boundary.
@@ -116,11 +116,11 @@ python -c "from importlib import metadata; import hephaistos, metron; print(meta
   `hephaistos-metron==0.2.0`, and check `importlib.metadata.version`. For a
   published v0.2.0 wheel, `hephaistos.uq` is available, while
   `python -c "import metron.envelope"` fails because the module is absent.
-- **Current `main` (source or locally built wheel):** reports `0.2.0`, even
-  though the tree includes PR #19–#25. A wheel built from current main also
+- **PR #25 baseline (source or locally built wheel):** reports `0.2.0`, even
+  though the tree includes PR #19–#25. A wheel built from that commit also
   reports `0.2.0`; it can contain unreleased features but is not the published
   0.2.0. Record the source commit when reporting a problem.
-- **v0.3.0 candidate branch (source or locally built wheel):** reports
+- **v0.3.0 candidate (PR #26 source or locally built wheel):** reports
   `0.3.0` and includes `metron.envelope`; `hephaistos.cad`, `metron` and
   `hephaistos` resolve under the target environment's `site-packages` when
   run outside the checkout. Record the source commit when reporting a problem.
@@ -143,7 +143,7 @@ python -c "from importlib import metadata; import hephaistos, metron; print(meta
   verify a committed artifact.
 - Baseline tests, packaging builds and installed-wheel checks for the current
   onboarding change are recorded in the contributing pull request and
-  [`docs/development.md`](development.md). They describe current main, not a
+  [`docs/development.md`](development.md). They describe the source tree, not a
   new published release.
 - The bundled FreeCAD interpreter passed 10 CAD tests with zero skips; the
   standard Python interpreter skips five optional FreeCAD tests. The

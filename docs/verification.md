@@ -137,7 +137,7 @@ policy; `python -m metron` is the verified CLI entry point.
 
 **Status:** preliminary candidate verification on `codex/next-maintenance-release`,
 based on `main` at the PR #25 merge. The candidate branch declares version `0.3.0`;
-merged `main` still declares `0.2.0`. These results are preliminary and do not
+the PR #25 baseline declared `0.2.0`. These results are preliminary and do not
 constitute verification of a committed release artifact.
 
 | Check | Preliminary result |
