@@ -3,7 +3,7 @@
 This guide covers a reproducible developer setup for Hephaistos/Metron,
 including a disposable-environment workflow, installed-wheel checks, optional
 CAD tests, and CI troubleshooting. For contribution expectations and reporting
-guidance, see [CONTRIBUTING.md](../CONTRIBUTING.md). For module boundaries and
+guidance, see [CONTRIBUTING.md](https://github.com/yermukhamed0777/Hephaistos/blob/main/CONTRIBUTING.md) (repository-only; not in the sdist). For module boundaries and
 the calculation trace, see [architecture.md](architecture.md).
 
 The Windows walkthrough was verified in a disposable environment, including
@@ -475,7 +475,7 @@ for invalid input, unavailable FreeCAD, or existing targets. See
 
 ## 13. Understanding CI failures and skips
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on pushes and
+[`.github/workflows/ci.yml`](https://github.com/yermukhamed0777/Hephaistos/blob/main/.github/workflows/ci.yml) runs on pushes and
 pull requests:
 
 | Job | Runner / Python | What it checks |
@@ -486,7 +486,8 @@ pull requests:
 | `standalone-example` | Ubuntu, Python 3.13 | `python scripts/test_standalone_verifier.py -v`; `python scripts/verify_standalone_example.py` installing pinned PyPI `hephaistos-metron==0.2.0` in an isolated environment and comparing generated outputs |
 
 GitHub Actions jobs are repository infrastructure, not installed package
-functionality. The standalone job requires network access to PyPI and tests
+functionality. The workflow file itself is repository-only and is not included
+in the sdist. The standalone job requires network access to PyPI and tests
 the published 0.2.0 package, so a PyPI/network outage is distinct from a local
 code regression. The portability job deliberately fails if its installed tests
 skip or run zero tests. In a local source run, 7 skips are expected at baseline

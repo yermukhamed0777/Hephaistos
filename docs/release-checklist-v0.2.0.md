@@ -65,7 +65,7 @@ below must be repeated at the eventual release commit.
   it. Install the exact candidate wheel into a new environment. From outside the
   checkout, verify distribution, Python and report versions agree. Confirm that
   importing Metron alone does not load UQ or require scientific packages.
-- [ ] Follow the [Package job](../.github/workflows/ci.yml) to run
+- [ ] Follow the [Package job](https://github.com/yermukhamed0777/Hephaistos/blob/main/.github/workflows/ci.yml) (repository-only; not in the sdist) to run
   `scripts/smoke_installed.py` from the checkout against the extracted cases.
   Verify the reference 4 mm / 21.6 g result, withheld evidence and invalid input.
   Run the worked UQ study with the installed interpreter and compare with the

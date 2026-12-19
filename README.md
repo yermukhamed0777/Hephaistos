@@ -79,11 +79,11 @@ still awaits equipment.
 
 ## Standalone example — robotics sensor mount
 
-[Run the sensor-mount study](examples/robocon_sensor_mount/) with the published
-`hephaistos-metron==0.2.0` package. At 10 N, the lightest nominal choice weighs
+The [standalone study](https://github.com/yermukhamed0777/Hephaistos/tree/main/examples/robocon_sensor_mount)
+runs with the published `hephaistos-metron==0.2.0` package. At 10 N, the lightest nominal choice weighs
 18 g. Requiring 99% modeled reliability increases that to 27 g (+50%).
-The [worked report](examples/robocon_sensor_mount/results/engineering-report.md)
-uses synthetic inputs. Physical validation remains pending.
+The [worked report](https://github.com/yermukhamed0777/Hephaistos/blob/main/examples/robocon_sensor_mount/results/engineering-report.md)
+uses synthetic inputs. The study and report are repository-only; they are not included in the published wheel or sdist. Physical validation remains pending.
 
 ## Examples from a source checkout
 
@@ -403,7 +403,7 @@ Coverage includes:
 - the synthetic catalog-backed selection, product-form and thickness rejection, and Python/CLI agreement;
 - the synthetic cantilever comparison workflow and the FreeCAD/CalculiX mesh study.
 
-The local result and exact commands are recorded in [`docs/verification.md`](docs/verification.md). GitHub Actions runs the same tests on push and pull request via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+The local result and exact commands are recorded in [`docs/verification.md`](docs/verification.md). GitHub Actions runs the same tests on push and pull request via [`.github/workflows/ci.yml`](https://github.com/yermukhamed0777/Hephaistos/blob/main/.github/workflows/ci.yml); the workflow file is repository-only and is not included in the sdist.
 
 **What the checks establish:** agreement between the implementation and the stated Euler–Bernoulli beam model. They do **not** establish that a physical arm behaves this way. Physical validation would require measured dimensions, measured material properties, a characterized clamp, controlled loading and deflection/strain measurements. The synthetic fixtures are not a substitute for any of that.
 
@@ -473,18 +473,20 @@ distributed.
 
 ## Contributing and maintenance
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how to report bugs and propose
+[CONTRIBUTING.md](https://github.com/yermukhamed0777/Hephaistos/blob/main/CONTRIBUTING.md) explains how to report bugs and propose
 engineering, documentation, or template changes. [docs/development.md](docs/development.md)
 covers reproducible setup, tests, reports, packaging, and installed-wheel checks
 on Windows, Linux, and macOS; [docs/architecture.md](docs/architecture.md) maps
 the code and follows the reference calculation; and
 [docs/release-availability.md](docs/release-availability.md) distinguishes
 published releases from unreleased main-only features. Report security concerns
-as described in [SECURITY.md](SECURITY.md), not in a public issue.
+as described in [SECURITY.md](https://github.com/yermukhamed0777/Hephaistos/blob/main/SECURITY.md), not in a public issue.
+CONTRIBUTING.md, SECURITY.md and `.github/workflows/ci.yml` are repository-only
+files, not included in the sdist; links open the GitHub source.
 
 ## Next milestones
 
 The [roadmap](docs/roadmap.md) tracks the Robocon usability pilot, the physical
 stiffness repeat and the next release. See the [pilot packet](docs/pilot/README.md)
-to try Metron on a team task, or the [contribution guide](CONTRIBUTING.md) to
+to try Metron on a team task, or the [contribution guide](https://github.com/yermukhamed0777/Hephaistos/blob/main/CONTRIBUTING.md) to
 report a reproducible issue.
