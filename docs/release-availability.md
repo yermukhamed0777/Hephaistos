@@ -49,7 +49,7 @@ are in [v0.1.0 release notes](release-notes/v0.1.0.md) and
 - **Repository infrastructure:** CI workflows, verification helpers and
   repository-only scripts. These are not installed by the wheel and are not a
   substitute for testing the installed package.
-- **Main only:** present in the the PR #25 baseline source tree (and in artifacts
+- **Main only:** present in the PR #25 baseline source tree (and in artifacts
   built from it) but absent from both published releases. No new release has
   been published for these changes.
 - **Optional external dependency:** code can be installed from the wheel, but
