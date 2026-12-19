@@ -3,4 +3,5 @@ graft cases
 graft docs
 graft benchmarks
 include tests/__init__.py
+include CHANGELOG.md
 global-exclude *.py[cod]

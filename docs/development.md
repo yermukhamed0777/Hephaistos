@@ -137,9 +137,9 @@ Confirm the installation metadata:
 ./.venv/bin/python -m metron --version
 ```
 
-Expected version output on the current baseline is `metron 0.2.0`. Remember
-that the version string is shared by published 0.2.0 and newer main-branch
-source; see [release-availability.md](release-availability.md).
+Expected version output when the v0.3.0 candidate is built or installed is `metron 0.3.0`.
+Published 0.2.0 remains available on PyPI; the candidate is not yet
+published. See [release-availability.md](release-availability.md).
 
 ## 5. Run the reference case
 
@@ -323,8 +323,9 @@ Linux/macOS:
 ls -l dist
 ```
 
-The current version produces `hephaistos_metron-0.2.0-py3-none-any.whl` and
-`hephaistos_metron-0.2.0.tar.gz`. Build isolation installs `setuptools>=77`
+The current candidate version produces
+`hephaistos_metron-0.3.0-py3-none-any.whl` and
+`hephaistos_metron-0.3.0.tar.gz`. Build isolation installs `setuptools>=77`
 from the package index; if you are offline, prepare that build environment
 separately rather than assuming `--no-isolation` works. Do not commit `dist/`,
 `build/`, or `*.egg-info/`; they are ignored by `.gitignore`.
@@ -333,8 +334,8 @@ The wheel contains the import packages and bundled synthetic catalog JSON. The
 sdist also ships `docs/`, `cases/`, `benchmarks/`, and the test suite as
 configured by `MANIFEST.in`. Neither distribution includes the repository
 `scripts/` helpers or the standalone example directory unless packaging
-configuration is intentionally changed. Rebuilt artifacts from current main
-still identify as version `0.2.0` even though they include main-only changes;
+configuration is intentionally changed. Rebuilt artifacts from the candidate branch
+still identify as version `0.3.0` even though they include main-only changes;
 do not confuse them with the published PyPI 0.2.0 wheel (see
 [release-availability.md](release-availability.md)).
 
@@ -410,8 +411,9 @@ accidentally placed ahead of site-packages. Confirm printed module paths are
 under the clean virtual environment's `site-packages` (for example
 `...\metron-wheel-check-<id>\.venv\Lib\site-packages\...` on Windows or
 `.../.venv/lib/python3.X/site-packages/...` on Linux/macOS), and `sys.prefix`
-is the clean venv. The smoke script is intended for a development wheel built from current
-`main`; it imports `metron.envelope`, which the published v0.2.0 wheel omits.
+is the clean venv. The smoke script is intended for a development wheel built from the v0.3.0
+candidate branch; it imports `metron.envelope`, which the published v0.2.0
+wheel omits.
 For the published release, install the pinned PyPI wheel and use only the
 published commands. `smoke_installed.py` also verifies `metron.envelope` is
 packaged in the development wheel and writes smoke artifacts in the current
@@ -546,9 +548,9 @@ example, and UQ functions do not require FreeCAD. Run CAD commands with
 FreeCAD's bundled Python.
 
 **A built wheel appears to be missing new code.** The version may still read
-`0.2.0` because `pyproject.toml` and `metron/_version.py` still declare
-the release version. Check the source commit and capability behavior, not just
-the version number. Confirm imports resolve under the venv's `site-packages`
+an older release such as `0.2.0` because the source or metadata has not been
+rebuilt for the candidate. Check the source commit and capability behavior,
+not just the version number. Confirm imports resolve under the venv's `site-packages`
 using the isolated command from section 11, and see
 [release-availability.md](release-availability.md) for the published v0.1.0 /
 v0.2.0 boundaries.

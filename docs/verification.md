@@ -132,3 +132,34 @@ policy; `python -m metron` is the verified CLI entry point.
 - The physical bench repeat (issue #5) is still awaiting equipment.
 - The first public release is on hold until the maintainer lifts it; no tag or release was
   created.
+
+## v0.3.0 candidate — preliminary verification (not final)
+
+**Status:** preliminary candidate verification on `codex/next-maintenance-release`,
+based on `main` at the PR #25 merge. The candidate branch declares version `0.3.0`;
+the PR #25 baseline declared `0.2.0`. These results are preliminary and do not
+constitute verification of a committed release artifact.
+
+| Check | Preliminary result |
+| --- | --- |
+| Source suite | `Ran 194 tests`, `OK (skipped=7)`, exit 0; 187 passed, 7 skipped (5 optional FreeCAD, 2 source-checkout portability) |
+| Focused catalog and envelope regression | 45 tests passed |
+| Catalog compatibility scenarios | 21 scenarios passed |
+| Independent engineering comparisons | 23 comparisons passed |
+| Maximum recorded relative error | approximately `2.27e-16` |
+| Installed-wheel verification | passed, including clean-environment installs and import paths |
+| Preliminary Twine strict checks | passed for the wheel and sdist |
+| FreeCAD verification | bundled FreeCAD interpreter: 10 CAD tests passed, 0 skipped; standard Python: 5 optional FreeCAD tests skipped |
+
+Reference case: 4 mm stock, 21.6 g, 0.4464285714 mm tip deflection, 18.75 MPa
+bending stress, yield safety factor 8, governed by tip deflection.
+
+Load envelope: 11.2 N deflection limit, 40 N yield limit, 1.12 load reserve
+ratio, governed by deflection.
+
+These are preliminary candidate results. Final committed-artifact verification
+remains pending after the candidate commit, rebuild, and review. No private
+paths or preliminary artifact hashes are included in this record.
+
+Physical validation remains pending under issue #5 and is separate from these
+software checks.
