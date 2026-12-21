@@ -10,6 +10,12 @@ materials, catalogs, examples, and readings are synthetic teaching fixtures;
 physical validation remains pending under
 [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5).
 
+**Current status — 2026-12-21:** v0.3.0 is published on GitHub and PyPI. This
+file remains a design/history record of the 2026-12-18 candidate baseline; its
+candidate and not-in-published-v0.2.0 wording is preserved as of that snapshot.
+Current availability is in [README.md](../README.md) and
+[release-availability.md](release-availability.md).
+
 This guide describes the code that exists on that baseline. Planned work is
 kept separate in [Existing architecture versus future proposals](#existing-architecture-versus-future-proposals).
 

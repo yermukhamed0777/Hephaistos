@@ -1,17 +1,23 @@
 # Release availability and source boundaries
 
-**Snapshot date:** 2026-12-18
+**Snapshot date:** 2026-12-18 (original); current status updated 2026-12-21
 
 **PR #25 `main` baseline:** `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae`
 (PR #25 merged)
 
-**Published releases compared:** `v0.1.0` and `v0.2.0`
+**Original releases compared:** `v0.1.0` and `v0.2.0`
 
 This page separates what users can get from a published release, what a source
 checkout or locally built distribution contains, and what exists only on
 the PR #25 baseline or the candidate branch. It was checked against the GitHub tags and release metadata,
 the release notes, and the file contents of the published wheels and source
 distributions. It does not forecast future releases.
+
+> **Current status — 2026-12-21.** v0.3.0 is published on GitHub and PyPI, and
+> the installed 0.3.0 package includes `metron.envelope`. The table below is the
+> 2026-12-18 pre-release snapshot; its candidate/not-published rows describe that
+> point in time. For current availability, see [README.md](../README.md) and the
+> [v0.3.0 release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.3.0).
 
 The version number alone is not a reliable boundary: the candidate branch
 declares version `0.3.0`, while published `v0.2.0` remains `0.2.0`. Wheels

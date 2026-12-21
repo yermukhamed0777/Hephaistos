@@ -1,5 +1,14 @@
 # Roadmap
 
+## Released in v0.3.0
+
+[v0.3.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.3.0) is
+published on [PyPI](https://pypi.org/project/hephaistos-metron/0.3.0/). It adds
+the load-envelope CLI (`metron.envelope`), installed-wheel portability checks,
+deterministic catalog modulus/density resolution, and the standalone robotics
+sensor-mount example. The published package and documentation are current;
+physical validation remains pending under [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5).
+
 ## Released in v0.2.0
 
 [Metron v0.2.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.2.0)

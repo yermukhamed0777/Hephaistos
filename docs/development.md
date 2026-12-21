@@ -137,9 +137,7 @@ Confirm the installation metadata:
 ./.venv/bin/python -m metron --version
 ```
 
-Expected version output when the v0.3.0 candidate is built or installed is `metron 0.3.0`.
-Published 0.2.0 remains available on PyPI; the candidate is not yet
-published. See [release-availability.md](release-availability.md).
+The checkout reports `metron 0.3.0`. The published 0.3.0 release is available on PyPI, and 0.2.0 remains available as the previous release. See [release-availability.md](release-availability.md).
 
 ## 5. Run the reference case
 
@@ -323,7 +321,7 @@ Linux/macOS:
 ls -l dist
 ```
 
-The current candidate version produces
+The current tree produces
 `hephaistos_metron-0.3.0-py3-none-any.whl` and
 `hephaistos_metron-0.3.0.tar.gz`. Build isolation installs `setuptools>=77`
 from the package index; if you are offline, prepare that build environment
@@ -334,9 +332,10 @@ The wheel contains the import packages and bundled synthetic catalog JSON. The
 sdist also ships `docs/`, `cases/`, `benchmarks/`, and the test suite as
 configured by `MANIFEST.in`. Neither distribution includes the repository
 `scripts/` helpers or the standalone example directory unless packaging
-configuration is intentionally changed. Rebuilt artifacts from the candidate branch
-still identify as version `0.3.0` even though they include main-only changes;
-do not confuse them with the published PyPI 0.2.0 wheel (see
+configuration is intentionally changed. Rebuilt artifacts from a main-only checkout
+still identify as version `0.3.0` even though they include changes beyond the
+published commit; do not confuse them with the published PyPI 0.3.0 wheel,
+and verify a digest against the release evidence (see
 [release-availability.md](release-availability.md)).
 
 ## 11. Test an installed wheel outside the checkout
@@ -411,11 +410,11 @@ accidentally placed ahead of site-packages. Confirm printed module paths are
 under the clean virtual environment's `site-packages` (for example
 `...\metron-wheel-check-<id>\.venv\Lib\site-packages\...` on Windows or
 `.../.venv/lib/python3.X/site-packages/...` on Linux/macOS), and `sys.prefix`
-is the clean venv. The smoke script is intended for a development wheel built from the v0.3.0
-candidate branch; it imports `metron.envelope`, which the published v0.2.0
-wheel omits.
-For the published release, install the pinned PyPI wheel and use only the
-published commands. `smoke_installed.py` also verifies `metron.envelope` is
+is the clean venv. The smoke script is intended for a development wheel built from this tree;
+it imports `metron.envelope`, which the published 0.3.0 wheel includes and
+the published 0.2.0 wheel omits.
+For the published release, install the pinned PyPI 0.3.0 wheel and use only
+the published commands. `smoke_installed.py` also verifies `metron.envelope` is
 packaged in the development wheel and writes smoke artifacts in the current
 `$check` directory.
 
@@ -483,7 +482,7 @@ pull requests:
 | `test` | Ubuntu, Python 3.10 and 3.13 | `python -m unittest discover -s tests -t . -v` and `python -m metron cases/support_arm_reference.json` smoke |
 | `package` | Ubuntu, Python 3.13 | `python -m build`; tests in extracted sdist; builds a wheel from the sdist; installs it in a clean venv; runs `scripts/smoke_installed.py` with `--release-cases` from outside the checkout |
 | `portability` | Windows and macOS, Python 3.13 | `python scripts/verify_portable_wheel.py --dist-dir dist --cases cases`; installed-wheel CLI, import paths, envelope CSV, Unicode/CRLF/path portability tests with zero allowed skips |
-| `standalone-example` | Ubuntu, Python 3.13 | `python scripts/test_standalone_verifier.py -v`; `python scripts/verify_standalone_example.py` installing pinned PyPI `hephaistos-metron==0.2.0` in an isolated environment and comparing generated outputs |
+| `standalone-example` | Ubuntu, Python 3.13 | `python scripts/test_standalone_verifier.py -v`; `python scripts/verify_standalone_example.py` installing the pinned PyPI `hephaistos-metron==0.2.0` in an isolated environment and comparing generated outputs (the standalone study pins 0.2.0 deliberately; this is a reproducibility fixture, not the current release) |
 
 GitHub Actions jobs are repository infrastructure, not installed package
 functionality. The workflow file itself is repository-only and is not included
@@ -549,12 +548,13 @@ example, and UQ functions do not require FreeCAD. Run CAD commands with
 FreeCAD's bundled Python.
 
 **A built wheel appears to be missing new code.** The version may still read
-an older release such as `0.2.0` because the source or metadata has not been
-rebuilt for the candidate. Check the source commit and capability behavior,
-not just the version number. Confirm imports resolve under the venv's `site-packages`
+an older release such as `0.2.0`, or a rebuilt `0.3.0` that is not the
+published wheel, because the source or metadata has not been rebuilt for the
+intended release. Check the source commit and capability behavior, not just
+the version number. Confirm imports resolve under the venv's `site-packages`
 using the isolated command from section 11, and see
 [release-availability.md](release-availability.md) for the published v0.1.0 /
-v0.2.0 boundaries.
+v0.2.0 / v0.3.0 boundaries.
 
 **`python -m build` fails offline or cannot find `setuptools>=77`.** The
 project uses the standard setuptools build backend with isolation enabled by
