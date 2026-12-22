@@ -7,6 +7,7 @@ Metron answers one engineering question:
 > For a rectangular cantilever under a static tip load, which supplied material and stock thickness meet both a tip-deflection limit and a yield safety factor at the lowest mass?
 
 It is a small, offline Python tool. It opens a unit-explicit JSON case, evaluates every supplied material/thickness pair, reports every rejection reason, and returns the lightest feasible option. The decision is reproducible and can be checked by hand.
+It is intended for students, robotics teams and engineers who need a transparent, inspectable starting point for a simple cantilever study. It is not a general FEA, structural-optimization or design-certification tool, and it has not been physically validated.
 
 **Every bundled material record is synthetic.** No case describes a real alloy, product or
 manufacturer. The catalog examples show both a supported selection and a candidate
@@ -22,18 +23,18 @@ measurement comparison and the bench repeat that is awaiting equipment.
 ## Quickstart from PyPI
 
 Use Python 3.10 or newer and an empty working folder. The
-[Metron 0.2.0 wheel](https://pypi.org/project/hephaistos-metron/0.2.0/)
+[Metron 0.3.0 wheel](https://pypi.org/project/hephaistos-metron/0.3.0/)
 includes the CLI, Python API, Markdown report tool and uncertainty quantification
 module (`hephaistos.uq`). The commands below download the
-[matching synthetic case](https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.2.0/cases/support_arm_reference.json)
+[matching synthetic case](https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.3.0/cases/support_arm_reference.json)
 separately. After setup, the calculation and report run offline.
 
 **Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install hephaistos-metron==0.2.0
-Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.2.0/cases/support_arm_reference.json' -OutFile support_arm_reference.json
+.\.venv\Scripts\python.exe -m pip install hephaistos-metron==0.3.0
+Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.3.0/cases/support_arm_reference.json' -OutFile support_arm_reference.json
 .\.venv\Scripts\python.exe -m metron .\support_arm_reference.json | Out-File -Encoding utf8 .\result.json
 .\.venv\Scripts\python.exe -m metron.report_markdown .\result.json -o .\report.md
 ```
@@ -45,8 +46,8 @@ On Debian or Ubuntu, install your distribution's `python3-venv` package if
 
 ```bash
 python3 -m venv .venv
-./.venv/bin/python -m pip install hephaistos-metron==0.2.0
-curl -fsSL https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.2.0/cases/support_arm_reference.json -o support_arm_reference.json
+./.venv/bin/python -m pip install hephaistos-metron==0.3.0
+curl -fsSL https://raw.githubusercontent.com/yermukhamed0777/Hephaistos/v0.3.0/cases/support_arm_reference.json -o support_arm_reference.json
 ./.venv/bin/python -m metron support_arm_reference.json > result.json
 ./.venv/bin/python -m metron.report_markdown result.json -o report.md
 ```
@@ -56,23 +57,27 @@ Open `report.md`. The synthetic reference case selects **4 mm** stock at
 with code `0`. PowerShell's `Out-File -Encoding utf8` keeps the JSON readable
 by the report command on Windows PowerShell 5.1.
 
-## Try uncertainty quantification in v0.2.0
+Full onboarding, exit codes and troubleshooting: [docs/quick-start.md](docs/quick-start.md).
+
+Load envelope (0.3.0): `python -m metron.envelope support_arm_reference.json` reports the 11.2 N / 40 N limits and a 1.12 reserve ratio at 10 N; it accepts inline properties only.
+
+## Try uncertainty quantification in v0.3.0
 
 How much mass does a higher reliability target cost? In the synthetic
 two-material example, a 95% target selects 5 mm low-density stock at 18 g.
 At 99%, Metron selects 5 mm aluminium-like stock at 27 g.
 
 The wheel omits the example scripts and case files. Download and extract
-[`hephaistos_metron-0.2.0.tar.gz` from the v0.2.0 release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.2.0).
+[`hephaistos_metron-0.3.0.tar.gz` from the v0.3.0 release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.3.0).
 With a Python 3.10+ virtual environment activated, run these commands from
 the extracted folder containing `pyproject.toml`.
 
 ```sh
-python -m pip install hephaistos-metron==0.2.0
+python -m pip install hephaistos-metron==0.3.0
 python docs/examples/uq_study.py
 ```
 
-See the [UQ guide](docs/uncertainty.md) and [release notes](docs/release-notes/v0.2.0.md)
+See the [UQ guide](docs/uncertainty.md) and [release notes](docs/release-notes/v0.3.0.md)
 for the assumptions. These probabilities describe the model. The
 [physical stiffness test](https://github.com/yermukhamed0777/Hephaistos/issues/5)
 still awaits equipment.
@@ -80,7 +85,7 @@ still awaits equipment.
 ## Standalone example — robotics sensor mount
 
 The [standalone study](https://github.com/yermukhamed0777/Hephaistos/tree/main/examples/robocon_sensor_mount)
-runs with the published `hephaistos-metron==0.2.0` package. At 10 N, the lightest nominal choice weighs
+runs with the published `hephaistos-metron==0.2.0` package, which the study pins deliberately. At 10 N, the lightest nominal choice weighs
 18 g. Requiring 99% modeled reliability increases that to 27 g (+50%).
 The [worked report](https://github.com/yermukhamed0777/Hephaistos/blob/main/examples/robocon_sensor_mount/results/engineering-report.md)
 uses synthetic inputs. The study and report are repository-only; they are not included in the published wheel or sdist. Physical validation remains pending.
@@ -186,12 +191,10 @@ candidate. A case with no qualifying candidate exits 1 and writes neither file. 
 
 ---
 
-## Load envelope (unreleased candidate)
+## Load envelope (published in v0.3.0)
 
 How much tip load can each stock option carry under the two model limits?
-The v0.3.0 candidate includes `metron.envelope`; it is not published on PyPI
-yet. The published 0.2.0 wheel does not include it. Run this example from the
-repository root with Python 3.10+.
+The published 0.3.0 wheel, sdist and GitHub release include `metron.envelope`; it is not in v0.2.0. Run this example from the repository root with Python 3.10+.
 
 ```sh
 python -m metron.envelope cases/support_arm_reference.json

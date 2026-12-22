@@ -10,7 +10,7 @@ evidence.
 
 For uncertainty analysis, see [uncertainty analysis](uncertainty.md) for
 the optional `hephaistos.uq` API. It uses inline material properties only.
-Install the candidate source tree to try it.
+Install `hephaistos-metron==0.3.0` to try it, or use the source tree.
 
 ## Copy-paste example
 
