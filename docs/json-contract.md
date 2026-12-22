@@ -284,6 +284,24 @@ control and does not imply that the yield evidence is eligible.
 
 These are additive fields: `schema_version` stays `"1.0"` and existing fields are unchanged.
 
+### Model-validity diagnostics
+
+Each candidate carries a `diagnostics` object that says where the closed-form model is still a fair
+teaching model. No diagnostic value takes part in a pass/fail check or in the selection.
+
+| Field | Meaning |
+|---|---|
+| `slenderness_ratio` | `L / t`. Euler-Bernoulli bending is defended at `L / t >= 10`. |
+| `slender_beam_applicable` | True when `slenderness_ratio >= 10.0`. |
+| `deflection_to_length_ratio` | This candidate's `tip_deflection_m / length_m`. Small-deflection guidance holds at `<= 0.05`. |
+| `yield_limit_small_deflection_valid` | True when the tip load that first reaches `min_yield_safety_factor` still keeps `delta / L <= 0.05`. Judged at the yield load, not at the applied load. |
+| `max_tip_load_yield_n` | Applied tip load at which the yield safety factor equals `min_yield_safety_factor` exactly. |
+| `self_weight_n` | `m g` with `g = 9.80665 m/s²`. |
+| `self_weight_tip_deflection_m`, `self_weight_tip_deflection_mm_display` | Tip deflection of the uniform self-weight load, `W L³ / (8 E I)`, which equals the tip load `3 W / 8`. Reported, never applied, so the limits stay those of the point-load model. |
+
+`assumptions.diagnostics` and `assumptions.self_weight` state the same thresholds, and
+`units.raw_output` declares a unit for each numeric diagnostic.
+
 Stable rejection codes:
 
 - `tip_deflection_exceeds_limit`
@@ -380,7 +398,68 @@ In the CLI envelope, `invalid_catalog` (path `$.catalog` or the offending record
 
 `out_of_range` means a finite input became non-finite or underflowed to zero when converted to SI. `numerical_range` means the inputs were individually valid, but a finite result could not be represented safely during evaluation; it is reported with the same `invalid_input` envelope and exit code `2`, never as a successful no-feasible result.
 
-## 4. API surface
+## 4. Teaching load envelope
+
+`python -m metron --envelope <case.json>` and `Metron.from_file(...).envelope()` return the
+per-stock-thickness limit view instead of a single selection. It answers, for every supplied
+material and stock thickness, the tip load at which each constraint is exactly met:
+
+```json
+{
+  "schema_version": "1.0",
+  "mode": "load_envelope",
+  "input_policy": "Inline teaching properties only: ...",
+  "case_id": "support-arm-reference",
+  "inputs": {"beam": {}, "constraints": {}, "stock_thicknesses_m": []},
+  "assumptions": {},
+  "limits": [
+    {
+      "material_id": "SYN-AL-01",
+      "thickness_mm": 3.0,
+      "mass_g": 16.2,
+      "deflection_limit_n": 4.725,
+      "yield_limit_n": 22.5,
+      "governing_limit_n": 4.725,
+      "governing_limit_n_display": "4.725",
+      "governing_constraint": "deflection",
+      "load_reserve_ratio": 0.4725,
+      "load_reserve_ratio_display": "0.4725",
+      "load_reserve_passes": false,
+      "diagnostics": {}
+    }
+  ],
+  "summary": {
+    "evaluated_count": 3,
+    "governing_constraint_counts": {"deflection": 3, "yield": 0, "both": 0},
+    "passing_pair_count": 2,
+    "min_load_reserve_ratio": 0.4725,
+    "max_load_reserve_ratio": 2.1875
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `deflection_limit_n` | Applied tip load at which the tip deflection equals `max_tip_deflection_m`. |
+| `yield_limit_n` | Applied tip load at which the yield safety factor equals `min_yield_safety_factor`. |
+| `governing_limit_n` | `min(deflection_limit_n, yield_limit_n)`. |
+| `governing_constraint` | `deflection`, `yield`, or `both` when the two limits agree within a 1e-12 relative tolerance. |
+| `load_reserve_ratio` | `governing_limit_n / tip_force_n`: how far the applied tip load is from the governing limit. |
+| `load_reserve_passes` | True when `load_reserve_ratio >= 1`. |
+| `diagnostics` | `slenderness_ratio`, `slender_beam_applicable`, `deflection_to_length_ratio`, `yield_limit_small_deflection_valid`, `max_tip_load_yield_n`, `self_weight_n`, `self_weight_tip_deflection_mm`. |
+
+The envelope is a teaching surface, so it accepts only inline material properties. A case whose
+materials carry `catalog_id` is rejected with `invalid_input` and error code
+`inline_properties_required` (exit code `2`), whether or not `--catalog` is supplied: teaching
+limits must never depend silently on catalog evidence resolution. `numerical_range` is reported the
+same way as in the result envelope.
+
+`python -m metron.envelope <case.json>` keeps rendering the same rows as CSV with the columns
+`material_id`, `thickness_mm`, `mass_g`, `deflection_limit_n`, `yield_limit_n`,
+`governing_limit_n`, `governing_constraint` and `load_reserve_ratio`. On a catalog-backed case it
+prints no rows, writes the reason to standard error and exits `2`.
+
+## 5. API surface
 
 The public Python entry point is `hephaistos.Metron`:
 

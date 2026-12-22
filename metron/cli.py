@@ -10,6 +10,7 @@ from typing import Sequence
 from ._version import __version__
 from .case import CaseValidationError, ValidationIssue, load_case_file
 from .catalog import CatalogResolutionError, load_catalog_file
+from .envelope import envelope_dict
 from .report import RESULT_SCHEMA_VERSION, report_dict
 from .solver import STATUS_FEASIBLE, NumericalRangeError, evaluate_case
 
@@ -35,6 +36,15 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--catalog",
         help="path to a materials catalog JSON file (required for cases with catalog IDs)",
+    )
+    parser.add_argument(
+        "--envelope",
+        action="store_true",
+        help=(
+            "emit the teaching load envelope (per stock thickness: deflection "
+            "limit, yield limit, governing constraint, load reserve) instead of "
+            "a single selection; requires inline material properties"
+        ),
     )
     parser.add_argument(
         "--version",
@@ -103,6 +113,28 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.compact,
         )
         return EXIT_INVALID_INPUT
+
+    if args.envelope:
+        try:
+            envelope = envelope_dict(case)
+        except ValueError as exc:
+            message = str(exc)
+            if "numerical range" in message:
+                code = "numerical_range"
+            elif "inline properties" in message:
+                code = "inline_properties_required"
+            else:
+                code = "invalid_case"
+            _emit(
+                _invalid_payload(
+                    args.case_file,
+                    [ValidationIssue(path="$.materials", code=code, message=message)],
+                ),
+                args.compact,
+            )
+            return EXIT_INVALID_INPUT
+        _emit(envelope, args.compact)
+        return EXIT_FEASIBLE
 
     if catalog_path is None and any(material.catalog_id for material in case.materials):
         _emit(

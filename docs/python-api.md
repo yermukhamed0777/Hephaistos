@@ -68,6 +68,7 @@ If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields on
 | `Metron(case, catalog=...)` | Wrap a `metron.case.Case` obtained from `load_case_file` or `parse_case_document`. |
 | `.evaluate()` | Return the solver's `Evaluation`. |
 | `.report()` | Return the stable JSON-ready result dict, identical to the CLI output. |
+| `.envelope()` | Return the teaching load envelope: per stock thickness, the deflection limit, yield limit, governing constraint and load reserve. Inline material properties only. |
 | `.select()` | Return the selected `CandidateResult`, or `None`. |
 
 `catalog` may be a path (`str` or `Path`), an already-loaded mapping, or `None`. If any
@@ -113,7 +114,7 @@ the `*_display` fields only for presentation.
 | Identity | `schema_version`, `tool`, `tool_version`, `status`, `case_id`, `title`, `description` |
 | Inputs | `inputs.beam` (`length_m`, `width_m`, `tip_force_n`), `inputs.constraints`, `inputs.stock_thicknesses_m` |
 | Materials | `materials[].id`, `name`, `provenance`, `product_form`, `elastic_modulus_pa`, `density_kg_m3`, `yield_strength_pa` and their `*_display` values |
-| Candidates | `material_id`, `thickness_m`, `second_moment_m4`, `max_bending_stress_pa`, `tip_deflection_m`, `mass_kg`, `yield_safety_factor`, `checks.tip_deflection`, `checks.yield_safety`, `meets_all_constraints`, `rejection_reasons[].code/message`, `outcome_category`, `governing_property`, `governing_source`, `uses_typical`, `reference_note`, `yield_evidence` (value, basis, applies, catalog source with URL and locator, product form, thickness interval, missing reason, nominal flag), `governing_constraint`, `deflection_utilization`, `yield_utilization` |
+| Candidates | `material_id`, `thickness_m`, `second_moment_m4`, `max_bending_stress_pa`, `tip_deflection_m`, `mass_kg`, `yield_safety_factor`, `checks.tip_deflection`, `checks.yield_safety`, `meets_all_constraints`, `rejection_reasons[].code/message`, `outcome_category`, `governing_property`, `governing_source`, `uses_typical`, `reference_note`, `yield_evidence` (value, basis, applies, catalog source with URL and locator, product form, thickness interval, missing reason, nominal flag), `governing_constraint`, `deflection_utilization`, `yield_utilization`, `diagnostics` (`slenderness_ratio`, `slender_beam_applicable`, `deflection_to_length_ratio`, `yield_limit_small_deflection_valid`, `max_tip_load_yield_n`, `self_weight_n`, `self_weight_tip_deflection_m`, `self_weight_tip_deflection_mm_display`) |
 | Selection | `selection.selected` (`material_id`, `material_name`, `thickness_m`, `mass_kg`), `rule`, `evaluated_count`, `feasible_count`, `failure_counts`, `failed_constraints`, `reason` |
 | Context | `assumptions` and `units`, which a report should reproduce rather than restate |
 

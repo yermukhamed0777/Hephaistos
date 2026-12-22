@@ -52,6 +52,21 @@ ASSUMPTIONS = {
         "values. Fields ending in _display are six-significant-digit strings "
         "for human display only and are never used for a decision."
     ),
+    "diagnostics": (
+        "Each candidate carries a diagnostics block that describes where the "
+        "closed-form model is still defensible: slenderness_ratio L/t (Euler-"
+        "Bernoulli guidance at L/t >= 10), deflection_to_length_ratio delta/L "
+        "(small-deflection guidance at delta/L <= 0.05), and the self-weight "
+        "cross-check. Diagnostic values never take part in a pass/fail "
+        "decision or in the selection."
+    ),
+    "self_weight": (
+        "Self-weight is reported, not applied: self_weight_n = m g with "
+        "g = 9.80665 m/s^2, and a uniform self-weight load deflects the tip by "
+        "W L^3 / (8 E I), which equals the tip load 3 W / 8. The load limits "
+        "in the envelope therefore exclude self-weight, matching the "
+        "point-load model."
+    ),
 }
 
 UNITS = {
@@ -80,6 +95,11 @@ UNITS = {
         "elastic_modulus_pa": "pascal",
         "density_kg_m3": "kilogram per cubic metre",
         "yield_strength_pa": "pascal",
+        "slenderness_ratio": "dimensionless",
+        "deflection_to_length_ratio": "dimensionless",
+        "max_tip_load_yield_n": "newton",
+        "self_weight_n": "newton",
+        "self_weight_tip_deflection_m": "metre",
     },
     "display_fields": (
         "Six-significant-digit display strings: lengths in mm, stress in "
@@ -171,6 +191,27 @@ def _yield_evidence_dict(evidence: YieldEvidence | None) -> dict[str, object] | 
     }
 
 
+def _diagnostics_dict(candidate: CandidateResult) -> dict[str, object]:
+    """Model-validity diagnostics; teaching aids, not pass/fail inputs."""
+    self_weight_deflection_m = candidate.self_weight_tip_deflection_m
+    return {
+        "slenderness_ratio": candidate.slenderness_ratio,
+        "slender_beam_applicable": candidate.slender_beam_applicable,
+        "deflection_to_length_ratio": candidate.deflection_to_length_ratio,
+        "yield_limit_small_deflection_valid": (
+            candidate.yield_limit_small_deflection_valid
+        ),
+        "max_tip_load_yield_n": candidate.max_tip_load_yield_n,
+        "self_weight_n": candidate.self_weight_n,
+        "self_weight_tip_deflection_m": self_weight_deflection_m,
+        "self_weight_tip_deflection_mm_display": (
+            None
+            if self_weight_deflection_m is None
+            else _display(self_weight_deflection_m * M_TO_MM)
+        ),
+    }
+
+
 def _candidate_dict(candidate: CandidateResult, case: Case) -> dict[str, object]:
     return {
         "material_id": candidate.material.material_id,
@@ -213,6 +254,7 @@ def _candidate_dict(candidate: CandidateResult, case: Case) -> dict[str, object]
         "governing_constraint": candidate.governing_constraint,
         "deflection_utilization": candidate.deflection_utilization,
         "yield_utilization": candidate.yield_utilization,
+        "diagnostics": _diagnostics_dict(candidate),
     }
 
 

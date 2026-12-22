@@ -155,5 +155,54 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(result["status"], "feasible")
 
 
+class EnvelopeFlagTests(unittest.TestCase):
+    """``--envelope`` is an extra flag, not a replacement for normal mode."""
+
+    def test_envelope_flag_emits_the_teaching_envelope(self) -> None:
+        completed = run_cli("--envelope", str(REFERENCE_CASE))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertEqual(payload["mode"], "load_envelope")
+        self.assertEqual(payload["schema_version"], "1.0")
+        self.assertEqual(payload["case_id"], "support-arm-reference")
+        self.assertEqual(len(payload["limits"]), 3)
+
+    def test_envelope_flag_leaves_normal_mode_alone(self) -> None:
+        completed = run_cli(str(REFERENCE_CASE))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertEqual(payload["status"], "feasible")
+        self.assertNotIn("mode", payload)
+        self.assertNotIn("limits", payload)
+
+    def test_envelope_flag_rejects_catalog_cases_with_exit_2(self) -> None:
+        completed = run_cli(
+            "--envelope", str(REFERENCE_CASE.with_name("support_arm_withheld_10mm.json"))
+        )
+        self.assertEqual(completed.returncode, 2)
+        self.assertNotIn("Traceback", completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertEqual(payload["status"], "invalid_input")
+        self.assertEqual(payload["errors"][0]["code"], "inline_properties_required")
+
+    def test_envelope_flag_reports_a_missing_file_without_a_traceback(self) -> None:
+        completed = run_cli("--envelope", "cases/does-not-exist.json")
+        self.assertEqual(completed.returncode, 2)
+        self.assertNotIn("Traceback", completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertEqual(payload["errors"][0]["code"], "file_not_found")
+
+    def test_envelope_flag_accepts_a_temporary_inline_case(self) -> None:
+        document = json.loads(REFERENCE_CASE.read_text(encoding="utf-8"))
+        document["case_id"] = "temporary-envelope"
+        path = temporary_case(document)
+        try:
+            completed = run_cli("--envelope", str(path))
+        finally:
+            path.unlink(missing_ok=True)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(json.loads(completed.stdout)["case_id"], "temporary-envelope")
+
+
 if __name__ == "__main__":
     unittest.main()

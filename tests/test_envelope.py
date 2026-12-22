@@ -11,8 +11,20 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
+from metron.beam import (
+    maximum_bending_stress,
+    self_weight_force,
+    self_weight_tip_deflection,
+    tip_deflection,
+    yield_safety_factor,
+)
 from metron.case import load_case_file
-from metron.envelope import load_envelope
+from metron.envelope import (
+    ENVELOPE_SCHEMA_VERSION,
+    diagnostics_envelope,
+    envelope_dict,
+    load_envelope,
+)
 from metron.solver import evaluate_case
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,3 +148,231 @@ class EnvelopeTests(unittest.TestCase):
                 self.assertNotIn("Traceback", result.stderr)
                 if filename.startswith("support_arm"):
                     self.assertIn("inline properties", result.stderr)
+
+
+class EnvelopeDiagnosticsTests(unittest.TestCase):
+    """The envelope reports model validity; it never changes a limit."""
+
+    def setUp(self):
+        self.case = load_case_file(ROOT / "cases" / "support_arm_reference.json")
+        self.limits = load_envelope(self.case)
+        self.diagnostics = diagnostics_envelope(self.case)
+
+    def test_diagnostics_align_one_to_one_with_limits(self):
+        self.assertEqual(len(self.diagnostics), len(self.limits))
+        self.assertEqual(
+            [(d.material_id, d.thickness_mm) for d in self.diagnostics],
+            [(row.material_id, row.thickness_mm) for row in self.limits],
+        )
+
+    def test_reference_4mm_pair_reads_slender_and_small_deflection(self):
+        row = self.diagnostics[1]
+        self.assertAlmostEqual(row.thickness_mm, 4)
+        self.assertAlmostEqual(row.slenderness_ratio, 25.0)
+        self.assertTrue(row.slender_beam_applicable)
+        self.assertAlmostEqual(row.deflection_to_length_ratio, 0.004464286, places=9)
+        self.assertTrue(row.yield_limit_small_deflection_valid)
+
+    def test_deflection_ratio_is_published_tip_deflection_over_span(self):
+        selected = evaluate_case(self.case).selected
+        row = next(r for r in self.diagnostics if r.thickness_mm == 4)
+        self.assertAlmostEqual(
+            row.deflection_to_length_ratio,
+            selected.tip_deflection_m / self.case.beam.length_m,
+            places=12,
+        )
+
+    def test_yield_diagnostic_matches_the_envelope_yield_limit(self):
+        yield_row = next(r for r in self.limits if r.thickness_mm == 4)
+        diagnostic = next(r for r in self.diagnostics if r.thickness_mm == 4)
+        self.assertAlmostEqual(diagnostic.max_tip_load_yield_n, yield_row.yield_limit_n)
+
+    def test_yield_load_reaches_exactly_the_minimum_safety_factor(self):
+        diagnostic = next(r for r in self.diagnostics if r.thickness_mm == 4)
+        stress = maximum_bending_stress(
+            diagnostic.max_tip_load_yield_n,
+            self.case.beam.length_m,
+            self.case.beam.width_m,
+            0.004,
+        )
+        self.assertAlmostEqual(
+            yield_safety_factor(
+                self.case.materials[0].yield_strength_pa, stress
+            ),
+            self.case.constraints.min_yield_safety_factor,
+            places=12,
+        )
+
+    def test_self_weight_tip_deflection_equals_the_equivalent_tip_load(self):
+        diagnostic = next(r for r in self.diagnostics if r.thickness_mm == 4)
+        mass_kg = next(r for r in self.limits if r.thickness_mm == 4).mass_g / 1000
+        expected_m = self_weight_tip_deflection(
+            mass_kg,
+            self.case.beam.length_m,
+            self.case.beam.width_m,
+            0.004,
+            self.case.materials[0].elastic_modulus_pa,
+        )
+        self.assertAlmostEqual(
+            diagnostic.self_weight_tip_deflection_mm, expected_m * 1000, places=12
+        )
+        self.assertAlmostEqual(
+            diagnostic.self_weight_tip_deflection_mm,
+            tip_deflection(
+                0.375 * self_weight_force(mass_kg),
+                self.case.beam.length_m,
+                self.case.beam.width_m,
+                0.004,
+                self.case.materials[0].elastic_modulus_pa,
+            )
+            * 1000,
+            places=12,
+        )
+
+    def test_self_weight_is_reported_but_not_applied_to_the_limits(self):
+        diagnostic = next(r for r in self.diagnostics if r.thickness_mm == 4)
+        row = next(r for r in self.limits if r.thickness_mm == 4)
+        self.assertAlmostEqual(diagnostic.self_weight_n, 0.0216 * 9.80665)
+        self.assertAlmostEqual(row.deflection_limit_n, 11.2)
+        self.assertAlmostEqual(row.load_reserve_ratio, 1.12)
+
+    def test_thin_pair_is_flagged_as_no_longer_slender(self):
+        case = replace(self.case, stock_thicknesses_m=(0.020,))
+        diagnostic = diagnostics_envelope(case)[0]
+        self.assertAlmostEqual(diagnostic.slenderness_ratio, 5.0)
+        self.assertFalse(diagnostic.slender_beam_applicable)
+
+    def test_flexible_yield_governed_pair_fails_the_small_deflection_check(self):
+        material = replace(self.case.materials[0], yield_strength_pa=300e6)
+        case = replace(
+            self.case,
+            materials=(material,),
+            stock_thicknesses_m=(0.001,),
+            constraints=replace(self.case.constraints, max_tip_deflection_m=0.050),
+        )
+        row = load_envelope(case)[0]
+        diagnostic = diagnostics_envelope(case)[0]
+        self.assertEqual(row.governing_constraint, "yield")
+        self.assertTrue(diagnostic.slender_beam_applicable)
+        self.assertFalse(diagnostic.yield_limit_small_deflection_valid)
+        self.assertGreater(diagnostic.deflection_to_length_ratio, 0.05)
+
+    def test_diagnostics_reject_catalog_backed_cases(self):
+        catalog = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
+        with self.assertRaises(ValueError) as caught:
+            diagnostics_envelope(catalog)
+        self.assertIn("inline properties", str(caught.exception))
+
+
+class EnvelopeJsonTests(unittest.TestCase):
+    """`python -m metron --envelope` is the same payload as `envelope_dict`."""
+
+    def setUp(self):
+        self.case = load_case_file(ROOT / "cases" / "support_arm_reference.json")
+        self.payload = envelope_dict(self.case)
+
+    def run_metron(self, *args):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+        return subprocess.run(
+            [sys.executable, "-m", "metron", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+    def test_payload_declares_schema_mode_and_policy(self):
+        self.assertEqual(self.payload["schema_version"], ENVELOPE_SCHEMA_VERSION)
+        self.assertEqual(ENVELOPE_SCHEMA_VERSION, "1.0")
+        self.assertEqual(self.payload["mode"], "load_envelope")
+        self.assertIn("catalog IDs", self.payload["input_policy"])
+        self.assertEqual(self.payload["case_id"], "support-arm-reference")
+
+    def test_payload_carries_one_limit_and_diagnostic_per_pair(self):
+        limits = self.payload["limits"]
+        self.assertEqual(len(limits), 3)
+        for entry in limits:
+            self.assertEqual(
+                set(entry),
+                {
+                    "material_id",
+                    "thickness_mm",
+                    "mass_g",
+                    "deflection_limit_n",
+                    "yield_limit_n",
+                    "governing_limit_n",
+                    "governing_limit_n_display",
+                    "governing_constraint",
+                    "load_reserve_ratio",
+                    "load_reserve_ratio_display",
+                    "load_reserve_passes",
+                    "diagnostics",
+                },
+            )
+            self.assertEqual(
+                set(entry["diagnostics"]),
+                {
+                    "slenderness_ratio",
+                    "slender_beam_applicable",
+                    "deflection_to_length_ratio",
+                    "yield_limit_small_deflection_valid",
+                    "max_tip_load_yield_n",
+                    "self_weight_n",
+                    "self_weight_tip_deflection_mm",
+                },
+            )
+            self.assertEqual(
+                float(entry["governing_limit_n_display"]),
+                float(format(entry["governing_limit_n"], ".6g")),
+            )
+            self.assertAlmostEqual(
+                entry["governing_limit_n"],
+                min(entry["deflection_limit_n"], entry["yield_limit_n"]),
+            )
+
+    def test_summary_counts_every_evaluated_pair(self):
+        summary = self.payload["summary"]
+        self.assertEqual(summary["evaluated_count"], len(self.payload["limits"]))
+        self.assertEqual(
+            sum(summary["governing_constraint_counts"].values()),
+            summary["evaluated_count"],
+        )
+        self.assertLessEqual(summary["passing_pair_count"], summary["evaluated_count"])
+        self.assertLessEqual(
+            summary["min_load_reserve_ratio"], summary["max_load_reserve_ratio"]
+        )
+
+    def test_cli_envelope_matches_the_builder(self):
+        result = self.run_metron("--envelope", "cases/support_arm_reference.json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), self.payload)
+
+    def test_cli_envelope_rejects_catalog_cases_with_exit_2(self):
+        result = self.run_metron(
+            "--envelope", "cases/support_arm_withheld_10mm.json"
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertNotIn("limits", result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["status"], "invalid_input")
+        self.assertEqual(
+            [issue["code"] for issue in payload["errors"]],
+            ["inline_properties_required"],
+        )
+        self.assertIn("inline properties", payload["errors"][0]["message"])
+
+    def test_cli_envelope_ignores_a_supplied_catalog(self):
+        result = self.run_metron(
+            "--envelope",
+            "cases/support_arm_withheld_10mm.json",
+            "--catalog",
+            "metron/data/materials_catalog.json",
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("limits", result.stdout)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["status"], "invalid_input")
+        self.assertEqual(payload["errors"][0]["code"], "inline_properties_required")

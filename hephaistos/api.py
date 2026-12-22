@@ -14,8 +14,9 @@ from metron.case import (
     parse_case_document,
 )
 from metron.catalog import CatalogResolutionError, load_catalog_file, validate_catalog
+from metron.envelope import envelope_dict
 from metron.report import report_dict
-from metron.solver import CandidateResult, Evaluation, evaluate_case
+from metron.solver import CandidateResult, Evaluation, NumericalRangeError, evaluate_case
 
 
 def _catalog_issue(code: str, message: str) -> CaseValidationError:
@@ -144,6 +145,38 @@ class Metron:
     def report(self) -> dict[str, object]:
         """Return the stable JSON-ready result envelope."""
         return report_dict(self.evaluate())
+
+    def envelope(self) -> dict[str, object]:
+        """Return the teaching load envelope as a JSON-ready payload.
+
+        The envelope is an inline-properties surface: it reports the applied
+        tip load at which the deflection limit and the yield limit are each
+        reached for every supplied material and stock thickness, plus the
+        model-validity diagnostics. It never replaces the solver result.
+
+        Raises
+        ------
+        CaseValidationError
+            With code ``inline_properties_required`` when any material carries
+            a catalog ID, and ``numerical_range`` when a computed limit is not
+            representable as a finite float.
+        """
+        try:
+            return envelope_dict(self._case)
+        except NumericalRangeError as exc:
+            raise CaseValidationError(
+                [ValidationIssue(path="$", code="numerical_range", message=str(exc))]
+            ) from exc
+        except ValueError as exc:
+            message = str(exc)
+            code = (
+                "inline_properties_required"
+                if "inline properties" in message
+                else "invalid_case"
+            )
+            raise CaseValidationError(
+                [ValidationIssue(path="$.materials", code=code, message=message)]
+            ) from exc
 
     def select(self) -> CandidateResult | None:
         """Return the selected candidate, or None when nothing is feasible."""

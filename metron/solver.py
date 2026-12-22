@@ -7,8 +7,15 @@ from dataclasses import dataclass, replace
 
 from .beam import (
     beam_mass,
+    deflection_to_length_ratio,
+    is_slender_beam,
+    is_small_deflection,
     maximum_bending_stress,
+    max_tip_load_for_yield,
     second_moment_of_area,
+    self_weight_force,
+    self_weight_tip_deflection,
+    slenderness_ratio,
     tip_deflection,
     yield_safety_factor,
 )
@@ -536,6 +543,14 @@ class CandidateResult:
     governing_constraint: str | None = None
     deflection_utilization: float | None = None
     yield_utilization: float | None = None
+    # Model-validity diagnostics: teaching aids, never pass/fail inputs.
+    slenderness_ratio: float | None = None
+    slender_beam_applicable: bool | None = None
+    deflection_to_length_ratio: float | None = None
+    yield_limit_small_deflection_valid: bool | None = None
+    max_tip_load_yield_n: float | None = None
+    self_weight_n: float | None = None
+    self_weight_tip_deflection_m: float | None = None
 
     @property
     def meets_all_constraints(self) -> bool:
@@ -641,6 +656,36 @@ def evaluate_case(
                 source_note = yield_evidence.source_note
                 interval_applies = yield_evidence.applies
                 safety = yield_safety_factor(yield_pa, stress)
+                # Model-validity diagnostics. These only describe the teaching
+                # envelope; they never take part in pass/fail or selection.
+                slenderness = slenderness_ratio(beam.length_m, thickness_m)
+                slender_beam = is_slender_beam(beam.length_m, thickness_m)
+                deflection_ratio = deflection_to_length_ratio(deflection, beam.length_m)
+                yield_load = max_tip_load_for_yield(
+                    yield_pa,
+                    limits.min_yield_safety_factor,
+                    beam.length_m,
+                    beam.width_m,
+                    thickness_m,
+                )
+                yield_eval_deflection = tip_deflection(
+                    yield_load,
+                    beam.length_m,
+                    beam.width_m,
+                    thickness_m,
+                    modulus_pa,
+                )
+                yield_small_deflection = is_small_deflection(
+                    yield_eval_deflection, beam.length_m
+                )
+                self_weight = self_weight_force(mass)
+                self_weight_deflection = self_weight_tip_deflection(
+                    mass,
+                    beam.length_m,
+                    beam.width_m,
+                    thickness_m,
+                    modulus_pa,
+                )
             except (ArithmeticError, ValueError) as exc:
                 raise NumericalRangeError(
                     f"Calculation for material {material.material_id!r} at "
@@ -655,6 +700,10 @@ def evaluate_case(
                     "tip_deflection": deflection,
                     "mass": mass,
                     "yield_safety_factor": safety,
+                    "slenderness_ratio": slenderness,
+                    "max_tip_load_yield": yield_load,
+                    "self_weight_force": self_weight,
+                    "self_weight_tip_deflection": self_weight_deflection,
                 },
                 material.material_id,
                 thickness_m,
@@ -767,6 +816,13 @@ def evaluate_case(
                     governing_constraint=governing_constraint,
                     deflection_utilization=deflection_utilization,
                     yield_utilization=yield_utilization,
+                    slenderness_ratio=slenderness,
+                    slender_beam_applicable=slender_beam,
+                    deflection_to_length_ratio=deflection_ratio,
+                    yield_limit_small_deflection_valid=yield_small_deflection,
+                    max_tip_load_yield_n=yield_load,
+                    self_weight_n=self_weight,
+                    self_weight_tip_deflection_m=self_weight_deflection,
                 )
             )
 

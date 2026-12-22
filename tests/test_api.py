@@ -257,5 +257,40 @@ class InvalidInputTests(unittest.TestCase):
         self.assertEqual(issue_codes(context.exception), {"unknown_field"})
 
 
+class EnvelopeApiTests(unittest.TestCase):
+    """``Metron.envelope()`` keeps the inline-only teaching policy on the facade."""
+
+    def test_reference_envelope_matches_the_cli_payload(self) -> None:
+        metron = Metron.from_file(REFERENCE_CASE)
+        completed = run_cli("--envelope", str(REFERENCE_CASE))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(metron.envelope(), json.loads(completed.stdout))
+
+    def test_reference_envelope_lists_one_row_per_pair(self) -> None:
+        payload = Metron.from_file(REFERENCE_CASE).envelope()
+        self.assertEqual(
+            [row["thickness_mm"] for row in payload["limits"]], [3.0, 4.0, 5.0]
+        )
+        self.assertEqual(payload["limits"][1]["governing_constraint"], "deflection")
+
+    def test_catalog_case_needs_an_explicit_catalog_first(self) -> None:
+        with self.assertRaises(CaseValidationError) as context:
+            Metron.from_file(WITHHELD_CASE).envelope()
+        self.assertEqual(issue_codes(context.exception), {"catalog_required"})
+
+    def test_supplying_the_catalog_does_not_unlock_the_envelope(self) -> None:
+        metron = Metron.from_file(WITHHELD_CASE, catalog=CATALOG)
+        self.assertEqual(metron.report()["status"], "no_feasible_candidate")
+        with self.assertRaises(CaseValidationError) as context:
+            metron.envelope()
+        self.assertEqual(issue_codes(context.exception), {"inline_properties_required"})
+
+    def test_report_still_carries_the_diagnostics_block(self) -> None:
+        report = Metron.from_file(REFERENCE_CASE).report()
+        self.assertEqual(report["schema_version"], "1.0")
+        self.assertIn("diagnostics", report["candidates"][0])
+        self.assertIn("slenderness_ratio", report["units"]["raw_output"])
+
+
 if __name__ == "__main__":
     unittest.main()

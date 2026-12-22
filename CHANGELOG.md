@@ -6,6 +6,14 @@ Not published. Draft release candidate only; publication is on hold.
 
 - Adds the `metron.envelope` teaching module and `python -m metron.envelope`
   CSV interface (PR #20).
+- Adds the teaching load envelope on the main entry point: `--envelope` plus
+  `Metron.envelope()` report the deflection limit, yield limit, governing
+  constraint and load reserve for every material and stock thickness. The
+  envelope is inline-only and diagnostic values never change a pass/fail
+  decision or the selection.
+- Adds model-validity diagnostics to every candidate: slenderness, deflection
+  ratio, the small-deflection validity of the yield limit, and a reported-only
+  self-weight cross-check.
 - Rejects ambiguous, null, malformed, overlapping and non-finite applicable
   catalog modulus/density records with deterministic `invalid_catalog`
   diagnostics (PR #24 and follow-up commits).

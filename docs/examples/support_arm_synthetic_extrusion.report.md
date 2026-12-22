@@ -42,6 +42,8 @@ Lengths are shown in mm and stresses in MPa for presentation, matching the envel
 - **mass_definition**: Mass is the prismatic structural beam only: m = density * b * t * L. Clamp hardware, fasteners, finish and non-structural material are excluded.
 - **selection_rule**: Lowest mass_kg. Exact ties are resolved by material_id in ascending Unicode code-point order, then thickness_m in ascending order.
 - **numerical_precision**: All checks and the selection use unrounded IEEE-754 binary64 values. Fields ending in _display are six-significant-digit strings for human display only and are never used for a decision.
+- **diagnostics**: Each candidate carries a diagnostics block that describes where the closed-form model is still defensible: slenderness_ratio L/t (Euler-Bernoulli guidance at L/t >= 10), deflection_to_length_ratio delta/L (small-deflection guidance at delta/L <= 0.05), and the self-weight cross-check. Diagnostic values never take part in a pass/fail decision or in the selection.
+- **self_weight**: Self-weight is reported, not applied: self_weight_n = m g with g = 9.80665 m/s^2, and a uniform self-weight load deflects the tip by W L^3 / (8 E I), which equals the tip load 3 W / 8. The load limits in the envelope therefore exclude self-weight, matching the point-load model.
 
 ## Materials
 
