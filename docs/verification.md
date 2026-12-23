@@ -133,12 +133,14 @@ policy; `python -m metron` is the verified CLI entry point.
 - The first public release is on hold until the maintainer lifts it; no tag or release was
   created.
 
-## v0.3.0 candidate — preliminary verification (not final)
+## v0.3.0 preliminary verification — historical record
 
 **Status:** preliminary candidate verification on `codex/next-maintenance-release`,
-based on `main` at the PR #25 merge. The candidate branch declares version `0.3.0`;
-the PR #25 baseline declared `0.2.0`. These results are preliminary and do not
-constitute verification of a committed release artifact.
+based on `main` at the PR #25 merge. The candidate branch declared version `0.3.0`;
+the PR #25 baseline declared `0.2.0`. These results were preliminary and did not
+constitute verification of a committed release artifact. v0.3.0 has since been
+published at tag `v0.3.0` (`7c1c689`, 2026-12-21); this section is retained as a
+historical record of the preliminary checks.
 
 | Check | Preliminary result |
 | --- | --- |

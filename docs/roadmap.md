@@ -28,6 +28,16 @@ a public Python API, Markdown reports, and optional FreeCAD geometry and STEP ex
 It includes synthetic material examples and a CalculiX mesh study. The physical
 stiffness comparison remains open. [Release notes](release-notes/v0.1.0.md)
 
+## Unreleased — v0.4.0 candidate
+
+The `feat/envelope-diagnostics-v040` branch declares version `0.4.0` and adds
+model-validity diagnostics to the JSON contract and Markdown report, plus
+catalog-backed, fail-closed load-envelope evaluation. It is **not published**;
+published availability remains at v0.3.0. Physical validation under
+[issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5) remains
+pending, so the diagnostics are model-validity guidance only, not
+certification.
+
 ## Next milestones
 
 1. **Onboarding and Robocon pilot.** Give one teammate the

@@ -1,22 +1,44 @@
 # Changelog
 
-## Unreleased — v0.3.0 maintenance candidate
+## Unreleased — v0.4.0 candidate
 
-Not published. Draft release candidate only; publication is on hold.
+Not published. Draft v0.4.0 candidate only; publication is on hold. Physical
+validation remains pending under issue #5.
+
+- Adds model-validity diagnostics to every candidate: slenderness,
+  applied-load deflection ratio, yield-limit small-deflection validity judged
+  at the yield load, tip load at yield, and a reported-only self-weight
+  cross-check.
+- Separates yield-evidence eligibility from numerical control in both the JSON
+  result and the Markdown report, so withheld evidence is never estimated.
+- Renders the diagnostics in the Markdown report as a fourth per-candidate
+  block with a warning callout when a model-validity assumption fails, for both
+  inline and catalog-backed cases.
+- Adds the teaching load envelope on the main entry point: `--envelope` plus
+  `Metron.envelope()` report the deflection limit, yield limit, governing
+  constraint and load reserve for every material and stock thickness.
+- Extends the envelope to catalog-backed cases, resolved through a validated
+  `--catalog`; withheld yield evidence fails closed and is never estimated.
+- Adds structured `--json` envelope output alongside the stable CSV columns;
+  JSON reports `null` yield limits and `lacks_applicable_evidence` for withheld
+  pairs.
+- Fixes the yield-validity Markdown warning to state the yield-load basis
+  instead of quoting the applied-load `delta/L` as the reason.
+- Adds shared closed-form Euler-Bernoulli helpers in `metron.beam`; the solver
+  uses them and the envelope surfaces their results through per-pair
+  diagnostics.
+- Extends installed-wheel smoke coverage to both inline and catalog-backed
+  envelope modes, retaining the Windows/macOS portability checks.
+- Adds a cantilever benchmark measured-comparison note that does not treat
+  synthetic readings as physical validation.
+
+## v0.3.0 — published
+
+Published as `hephaistos-metron==0.3.0` at commit `7c1c689`. These bullets
+describe that published line; the v0.4.0 candidate above is unreleased.
 
 - Adds the `metron.envelope` teaching module and `python -m metron.envelope`
   CSV interface (PR #20).
-- Adds the teaching load envelope on the main entry point: `--envelope` plus
-  `Metron.envelope()` report the deflection limit, yield limit, governing
-  constraint and load reserve for every material and stock thickness. The
-  envelope is inline-only and diagnostic values never change a pass/fail
-  decision or the selection.
-- Adds model-validity diagnostics to every candidate: slenderness, deflection
-  ratio, the small-deflection validity of the yield limit, and a reported-only
-  self-weight cross-check.
-- Renders those diagnostics in the Markdown report as a per-candidate table
-  with a warning callout when a model-validity assumption fails, and extends
-  the installed-wheel smoke test to `--envelope` and `Metron.envelope()`.
 - Rejects ambiguous, null, malformed, overlapping and non-finite applicable
   catalog modulus/density records with deterministic `invalid_catalog`
   diagnostics (PR #24 and follow-up commits).

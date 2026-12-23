@@ -61,6 +61,10 @@ If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields on
 
 ## Entry points
 
+> **Unreleased v0.4.0 candidate.** The catalog-backed `.envelope()` behavior
+> below is on the development branch only; the published 0.3.0 wheel's envelope
+> accepts inline cases.
+
 | Call | Use |
 |---|---|
 | `Metron.from_file(path, catalog=...)` | Load and validate a JSON case file. |
