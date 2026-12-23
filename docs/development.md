@@ -17,8 +17,8 @@ and portability checks on Ubuntu, Windows and macOS. On macOS, use Terminal
 (`zsh`) with the same `.venv/bin/python` commands shown for Linux. Use the
 interpreter from your virtual environment, not a globally installed one.
 
-The current baseline suite observed in a disposable Windows source checkout is
-**194 tests run, 187 passed, 7 skipped** (5 optional FreeCAD tests plus 2
+The v0.4.0 candidate suite on Windows has
+**261 tests run, 254 passed, 7 skipped** (5 optional FreeCAD tests plus 2
 installed-wheel portability tests). Counts may change if tests are added; report
 the actual counts with your contribution.
 
@@ -137,7 +137,9 @@ Confirm the installation metadata:
 ./.venv/bin/python -m metron --version
 ```
 
-The checkout reports `metron 0.3.0`. The published 0.3.0 release is available on PyPI, and 0.2.0 remains available as the previous release. See [release-availability.md](release-availability.md).
+The `feat/envelope-diagnostics-v040` checkout reports `metron 0.4.0`.
+The `4129546` base and the published PyPI release report `metron 0.3.0`.
+See [release-availability.md](release-availability.md).
 
 ## 5. Run the reference case
 
@@ -272,7 +274,7 @@ Linux/macOS:
 ./.venv/bin/python -m unittest tests.test_solver.ReferenceSelectionTests -v
 ```
 
-At the baseline, `tests.test_beam` runs 11 tests and the reference-selection
+On the v0.4.0 branch, `tests.test_beam` runs 25 tests and the reference-selection
 class runs 5 tests; both pass without FreeCAD. Other focused files include
 `tests.test_catalog_resolution`, `tests.test_case`, `tests.test_report`,
 `tests.test_report_markdown`, `tests.test_uq`, and `tests.test_envelope`.
@@ -291,7 +293,7 @@ Linux/macOS:
 ./.venv/bin/python -m unittest discover -s tests -t . -v
 ```
 
-The same discovery command without `-v` is what CI runs. Expect `OK
+CI runs this command with `-v` for source tests and without it for the extracted sdist. Expect `OK
 (skipped=7)` at the baseline on an ordinary interpreter without FreeCAD and
 without an installed-wheel context: five CAD geometry tests skip and two
 portability tests skip in a source checkout. If `FreeCAD` and `Part` are
@@ -321,9 +323,9 @@ Linux/macOS:
 ls -l dist
 ```
 
-The current tree produces
-`hephaistos_metron-0.3.0-py3-none-any.whl` and
-`hephaistos_metron-0.3.0.tar.gz`. Build isolation installs `setuptools>=77`
+The unreleased v0.4.0 branch produces
+`hephaistos_metron-0.4.0-py3-none-any.whl` and
+`hephaistos_metron-0.4.0.tar.gz`. Build isolation installs `setuptools>=77`
 from the package index; if you are offline, prepare that build environment
 separately rather than assuming `--no-isolation` works. Do not commit `dist/`,
 `build/`, or `*.egg-info/`; they are ignored by `.gitignore`.
@@ -342,7 +344,7 @@ and verify a digest against the release evidence (see
 
 The repository helper builds a fresh development wheel, installs it into a
 clean temporary venv, and verifies imports, the API/catalog/Markdown smoke
-checks, the load-envelope CSV, and installed-wheel portability tests from a
+checks, `--envelope` JSON, CSV, and installed-wheel portability tests from a
 working directory outside the checkout:
 
 Windows PowerShell:
@@ -515,7 +517,10 @@ Application Control policies even when the module entry point works.
 Windows PowerShell 5.1, `>` can produce UTF-16 LE. Use
 `Out-File -Encoding utf8` (or write the JSON from Python with
 `encoding="utf-8"`). Both case and result readers accept UTF-8 with or without
-BOM; report output files use UTF-8 with LF line endings.
+BOM. The v0.4.0 candidate emits UTF-8 with LF-only newlines for Markdown
+(`-o` and stdout) and JSON stdout (`python -m metron`, `--envelope` and
+`python -m metron.envelope --json`). PowerShell text pipelines can re-encode
+those bytes. CSV retains its CRLF record terminators.
 
 **Non-ASCII text or output looks wrong on Windows.** Set
 `$env:PYTHONUTF8 = '1'` or pass `-X utf8` to Python for your session. The CLI

@@ -123,7 +123,8 @@ SF = S_y / σ
 
 pass_deflection = δ <= max_tip_deflection_m
 pass_strength   = SF >= min_yield_safety_factor
-feasible        = pass_deflection and pass_strength
+pass_evidence   = catalog_id is absent or yield_evidence.applies
+feasible        = pass_deflection and pass_strength and pass_evidence
 ```
 
 Selection: minimum unrounded `mass_kg` over feasible candidates. Exact mass ties: `material_id` ascending by Unicode code point, then `thickness_m` ascending.
@@ -136,7 +137,7 @@ Supported mechanical model: Euler–Bernoulli bending of a straight, slender, ho
 
 ## 3. Result envelope
 
-Every CLI invocation prints one JSON object. Examples in this document show the current
+The selection CLI prints one JSON object per case. Examples in this document show the current
 0.4.0 candidate contract; the published v0.3.0 wheel emits the same schema with
 `tool_version` `"0.3.0"` and without the additive fields introduced here.
 
@@ -242,9 +243,9 @@ Every CLI invocation prints one JSON object. Examples in this document show the 
 
 | `status` | Meaning | Exit code | `selection.selected` |
 |---|---|---:|---|
-| `feasible` | At least one pair passes both constraints. | 0 | object |
-| `no_feasible_candidate` | No pair passes both. This is a valid engineering result. | 1 | `null` |
-| `invalid_input` | Case file missing, unreadable, malformed or invalid. No physics evaluated. | 2 | absent |
+| `feasible` | At least one pair passes both numerical checks and meets the evidence requirement. | 0 | object |
+| `no_feasible_candidate` | No pair qualifies. This is a valid engineering result. | 1 | `null` |
+| `invalid_input` | Case, catalog or numerical range error. No selection is returned. | 2 | absent |
 
 ### Candidate fields
 
@@ -299,9 +300,9 @@ teaching model. No diagnostic value takes part in a pass/fail check or in the se
 | `yield_limit_small_deflection_valid` | True when the tip load that first reaches `min_yield_safety_factor` still keeps `delta / L <= 0.05`. Judged at the yield load, not at the applied load. |
 | `max_tip_load_yield_n` | Applied tip load at which the yield safety factor equals `min_yield_safety_factor` exactly. |
 | `self_weight_n` | `m g` with `g = 9.80665 m/s²`. |
-| `self_weight_tip_deflection_m`, `self_weight_tip_deflection_mm_display` | Tip deflection of the uniform self-weight load, `W L³ / (8 E I)`, which equals the tip load `3 W / 8`. Reported, never applied, so the limits stay those of the point-load model. |
+| `self_weight_tip_deflection_m`, `self_weight_tip_deflection_mm_display` | Tip deflection under uniform self-weight, `W L³ / (8 E I)`, equal to the deflection under a tip load of `3 W / 8`. Reported, never applied, so the limits stay those of the point-load model. |
 
-`assumptions.diagnostics` and `assumptions.self_weight` state the same thresholds, and
+`assumptions.diagnostics` states the thresholds, `assumptions.self_weight` explains the cross-check, and
 `units.raw_output` declares a unit for each numeric diagnostic.
 
 Stable rejection codes:
@@ -312,9 +313,9 @@ Stable rejection codes:
 
 A yield record is applicable only when its documented thickness interval contains the
 candidate thickness and, if it names a `product_form`, the case material declares the same
-form. A missing form declaration is a mismatch. The rejection reason's `governing_source`
-states which condition failed. The same rule applies to direct `evaluate_case` calls and
-to the CLI; both require the caller to supply the catalog.
+form. A missing form declaration is a mismatch. The candidate's `yield_evidence.missing`
+and `yield_evidence.reason` identify the failure. A direct `evaluate_case` call without
+a catalog marks catalog-backed candidates ineligible (`catalog_missing`).
 
 The CLI requires `--catalog` if any material sets `catalog_id`. Omitting it produces `invalid_input` with error code `catalog_required`.
 
@@ -357,10 +358,9 @@ unique.
 
 `invalid_catalog` is distinct from `lacks_applicable_evidence`. The former means
 the catalog cannot be resolved into one deterministic design (CLI exit code 2,
-an invalid_input envelope with no selection). The latter is a normal `no_feasible_candidate` outcome for
-a candidate whose catalog-backed yield lacks a uniquely applicable sourced
-record (CLI exit code 1). Degenerate yield rows keep that existing
-evidence-withholding behavior and do not become `invalid_catalog`.
+an `invalid_input` envelope with no selection). The latter rejects an individual pair
+whose catalog-backed yield lacks a uniquely applicable sourced record. The selection CLI
+returns `no_feasible_candidate` (exit 1) only if no pair qualifies.
 
 Multiple codes may appear for a candidate in the order listed above.
 
@@ -370,7 +370,8 @@ For `no_feasible_candidate`:
 
 - `selection.selected` is `null`.
 - `selection.failed_constraints` lists failures seen among the candidates in the order `tip_deflection`, `yield_safety`, `lacks_applicable_evidence`.
-- `selection.failure_counts` counts candidates failing each constraint and at least one constraint.
+- `selection.failure_counts` counts each numerical failure separately; `either_constraint`
+  counts all rejected pairs, including those rejected solely for lack of evidence.
 - `selection.reason` is a human-readable summary.
 
 For a feasible selection, `failed_constraints` is an empty list and `reason` is `null`.
@@ -409,6 +410,8 @@ material and stock thickness, the tip load at which each constraint is exactly m
 ```json
 {
   "schema_version": "1.0",
+  "tool": "metron",
+  "tool_version": "0.4.0",
   "mode": "load_envelope",
   "input_policy": "Every supplied material is evaluated against every supplied stock thickness. Materials may carry catalog IDs resolved through a validated catalog; when a material carries catalog IDs the catalog is required. A pair whose yield evidence is not applicable is withheld: yield_limit_n is null rather than estimated. Limits are the applied tip loads at which one constraint is exactly met; self-weight is reported but not included, matching the point-load model.",
   "case_id": "support-arm-reference",
@@ -451,25 +454,26 @@ material and stock thickness, the tip load at which each constraint is exactly m
 | `governing_limit_n` | `min(deflection_limit_n, yield_limit_n)`; `null` when the pair is withheld. |
 | `governing_constraint` | `deflection`, `yield`, `both` when the two limits agree within a 1e-12 relative tolerance, or `lacks_applicable_evidence` for a withheld pair. |
 | `load_reserve_ratio` | `governing_limit_n / tip_force_n`: how far the applied tip load is from the governing limit; `null` when the pair is withheld. |
-| `load_reserve_passes` | True when `load_reserve_ratio >= 1`; always false when the pair is withheld. |
+| `load_reserve_passes` | Same solver verdict as `passes`, using the unrounded checks; always false when the pair is withheld. |
 | `passes` | True when the pair meets every constraint (same verdict as `load_reserve_passes`); always false when withheld. |
 | `evidence_status` | `inline` (case's own values), `catalog` (resolved through the catalog) or `withheld` (no applicable yield evidence). |
-| `failed_constraints` | Constraint names the pair fails, for example `tip_deflection` or `yield_safety`; empty when `passes` is true and `["lacks_applicable_evidence"]` for a withheld pair. |
+| `failed_constraints` | All failures in order: `tip_deflection`, `yield_safety`, `lacks_applicable_evidence` when applicable. Empty when `passes` is true. |
 | `diagnostics` | `slenderness_ratio`, `slender_beam_applicable`, `deflection_to_length_ratio`, `yield_limit_small_deflection_valid`, `max_tip_load_yield_n`, `self_weight_n`, `self_weight_tip_deflection_mm`. |
 
 Catalog-backed cases are evaluated through the explicit catalog, exactly like the result envelope:
 `python -m metron --envelope <case.json> --catalog <catalog.json>`. A case whose materials carry
 `catalog_id` without `--catalog` is rejected with `invalid_input`, error code `catalog_required`
-(path `$.catalog`) and exit code `2`; an unreadable, malformed or ambiguous catalog gives
-`invalid_catalog`. `numerical_range` is reported the same way as in the result envelope.
+(path `$.catalog`) and exit code `2`; an unreadable or malformed catalog or ambiguous modulus
+or density rows give `invalid_catalog`. `numerical_range` is reported as in the result envelope.
 
 Yield evidence is fail-closed. When no catalog yield record applies to a material at a stock
 thickness, the pair is withheld instead of estimated: `yield_limit_n`, `governing_limit_n`,
 `governing_limit_n_display`, `load_reserve_ratio` and `load_reserve_ratio_display` are `null`,
 `governing_constraint` is `lacks_applicable_evidence`, `evidence_status` is `withheld`,
-`failed_constraints` is `["lacks_applicable_evidence"]`, and `passes` and `load_reserve_passes` are
-false. The pair still reports `deflection_limit_n`, `mass_g` and `diagnostics`, including
-`yield_limit_small_deflection_valid`, so callers can see why the evidence was refused. Withheld
+`failed_constraints` includes `lacks_applicable_evidence` alongside any numerical failures,
+and `passes` and `load_reserve_passes` are false. The pair still reports `deflection_limit_n`,
+`mass_g` and `diagnostics`. For a withheld pair, `max_tip_load_yield_n` and
+`yield_limit_small_deflection_valid` use the nominal inline yield for screening only. Withheld
 pairs are counted in `summary.withheld_pair_count` and in `summary.governing_constraint_counts`;
 they never count as passing and are excluded from `min_load_reserve_ratio` and
 `max_load_reserve_ratio`.
@@ -481,9 +485,9 @@ for invalid input, including `catalog_required` and `invalid_catalog`.
 `python -m metron.envelope <case.json>` keeps rendering the same rows as CSV with the columns
 `material_id`, `thickness_mm`, `mass_g`, `deflection_limit_n`, `yield_limit_n`,
 `governing_limit_n`, `governing_constraint` and `load_reserve_ratio`. Pass `--catalog` to evaluate
-a catalog-backed case. CSV rows must be numeric, so on a case without an explicit catalog, or one
-that would emit a withheld (`null`) row, it prints no rows, writes the reason to standard error and
-exits `2`.
+a catalog-backed case. Inline cases need no catalog. If a required catalog is missing or any pair
+has withheld limits, the command writes the reason to standard error, leaves stdout empty and
+exits `2`. CSV retains its CRLF record terminators.
 
 ### Structured JSON output from the envelope entry point
 

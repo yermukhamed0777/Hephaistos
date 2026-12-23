@@ -9,7 +9,7 @@ evidence.
 Save a result, then render it:
 
 ```powershell
-python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json > result.json
+python -m metron .\cases\support_arm_synthetic_extrusion.json --catalog .\metron\data\materials_catalog.json | Out-File -Encoding utf8 result.json
 python -m metron.report_markdown result.json -o report.md
 ```
 
@@ -28,8 +28,9 @@ Omit `-o` to write to stdout. A worked example is
   rejected.
 - Output is deterministic: identical JSON gives byte-identical Markdown. There is no
   timestamp, path or environment data in the report.
-- Both output routes emit LF-only newlines on every platform, so redirected stdout and
-  `-o` produce the same bytes (including on Windows).
+- Both output routes emit UTF-8 with LF-only newlines on every platform, so byte-preserving
+  stdout redirection and `-o` produce the same bytes (including on Windows). PowerShell text
+  pipelines can re-encode output; use `-o` for the exact report bytes there.
 - An `invalid_input` envelope is rendered as a short validation-error report, not as an
   engineering result.
 - Case-supplied text (titles, descriptions, names, provenance, notes, messages) is
@@ -71,6 +72,6 @@ Exit codes:
 
 ## Versioning
 
-The renderer supports result schema `1.0`. The `yield_evidence` field added for this
-report is additive; existing fields and CLI behavior are unchanged. A breaking result change
+The renderer supports result schema `1.0`. The v0.4.0 `diagnostics` block is additive;
+saved v0.3.0 results already carry `yield_evidence`. A breaking result change
 requires a new `schema_version`, at which point the renderer must be updated with it.

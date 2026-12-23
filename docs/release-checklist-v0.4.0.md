@@ -32,8 +32,8 @@ tag, GitHub Release or PyPI upload.
 - [x] Envelope reference case: deflection limit 11.2 N, yield limit 40 N, reserve 1.12,
       governing `deflection` at 4 mm; 3 mm and 5 mm rows 4.725 N / 22.5 N and 21.875 N / 62.5 N.
 - [x] Catalog-backed envelope resolves through the validated `--catalog` path.
-- [x] Withheld yield evidence fails closed: `null` limits, `lacks_applicable_evidence`, never
-      estimated; `--envelope` exit 1, CSV exit 2, `--json` exit 0 with the withheld payload.
+- [x] Withheld 10 mm case with catalog: `null` yield and governing limits, `lacks_applicable_evidence`,
+      `--envelope` exit 1, CSV exit 2, `--json` exit 0 with the withheld payload.
 - [x] Model-validity diagnostics rendered in JSON and in the Markdown report for inline and
       catalog-backed cases; values do not alter pass/fail or the selection.
 - [x] Yield-validity warning states the yield-load basis rather than the applied-load `delta/L`;
@@ -41,8 +41,8 @@ tag, GitHub Release or PyPI upload.
 - [x] Windows newline determinism: redirected stdout and `-o` both emit LF and identical bytes.
 - [x] JSON stdout determinism: all three JSON routes emit LF-only bytes, and captured stdout equals
       redirected stdout for each route.
-- [x] `--json` payload equals `envelope_dict(case, catalog)` for inline, catalog-backed withheld,
-      and `catalog_required` error inputs (documented and covered by tests).
+- [x] `--json` matches `envelope_dict(case, catalog)` for inline and catalog-backed withheld cases.
+      A missing required catalog gives exit 2, a diagnostic on stderr and empty stdout.
 - [x] Known limitations documented: synthetic fixtures, pre-1.0, educational linear-static model,
       envelope teaching-only, physical validation pending.
 
@@ -69,8 +69,10 @@ tag, GitHub Release or PyPI upload.
 - [x] `docs/markdown-report.md` states the LF-only guarantee for both routes.
 - [x] Unreleased-v0.4.0 statements kept separate from published-v0.3.0 statements.
 - [x] Synthetic-data and simulation-versus-measurement disclaimers preserved.
-- [x] Relative links and anchors re-checked at final review: 52 relative links across the release
-      documents, README and roadmap resolved locally with no broken file targets or anchors.
+- [x] All 34 relative Markdown links resolved locally: `README.md` (27), `docs/roadmap.md` (7),
+      `docs/release-notes/v0.4.0.md` (0) and `docs/release-checklist-v0.4.0.md` (0). Count each
+      inline link occurrence outside code, including repeats and excluding external URLs.
+      All local targets and heading fragments across the branch's changed Markdown also resolved.
 
 ## E. Packaging
 
@@ -79,7 +81,8 @@ tag, GitHub Release or PyPI upload.
 - [x] Clean virtual environment created; wheel installed from the built file; `pip check` clean.
 - [x] Installed imports resolve under `site-packages`, not the checkout.
 - [x] `scripts/smoke_installed.py --release-cases` passes from a working directory outside the
-      checkout: CLI, API, Markdown report, CSV and JSON envelope, UQ selection.
+      checkout: CLI, API, Markdown report, `--envelope` JSON and UQ selection. The portable wheel
+      helper separately checks CSV.
 - [x] `scripts/verify_portable_wheel.py` → `Verdict: PASS (2 tests, 0 skips)` for
       `hephaistos_metron-0.4.0-py3-none-any.whl`.
 - [x] `python -m twine check --strict` run for the candidate wheel and sdist: both `PASSED`

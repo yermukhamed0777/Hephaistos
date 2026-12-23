@@ -14,7 +14,7 @@ Install `hephaistos-metron==0.3.0` to try it, or use the source tree.
 
 ## Copy-paste example
 
-Run from the repository root (or any directory after `pip install .`):
+Run from the repository root so the case and catalog paths resolve:
 
 ```python
 from hephaistos import Metron
@@ -61,9 +61,9 @@ If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields on
 
 ## Entry points
 
-> **Unreleased v0.4.0 candidate.** The catalog-backed `.envelope()` behavior
-> below is on the development branch only; the published 0.3.0 wheel's envelope
-> accepts inline cases.
+> **Unreleased v0.4.0 candidate.** `Metron.envelope()` is new on this branch.
+> The published 0.3.0 wheel provides the inline-only `metron.envelope` module
+> and its CSV command.
 
 | Call | Use |
 |---|---|
@@ -83,18 +83,16 @@ catalog raises the same exception type with code `invalid_catalog`.
 Catalog problems that depend on the candidate thickness are found during evaluation,
 because a thickness interval decides whether a row applies. If a catalog record for
 `elastic_modulus_gpa` or `density_kg_m3` is ambiguous (two or more rows apply at the same
-thickness) or unusable at a candidate thickness, `.evaluate()`, `.report()` and
+thickness) or unusable at a candidate thickness, `.evaluate()`, `.report()`, `.envelope()` and
 `.select()` raise `CaseValidationError` with code `invalid_catalog` and the offending
 record's path, for example
 `$.catalog.materials[SYN-AL-B].properties[elastic_modulus_gpa]`. No partial selection is
 returned. The CLI prints the same message and exits `2`. Direct `metron.solver.evaluate_case`
 callers receive `metron.catalog.CatalogResolutionError` (also exported from `metron`).
 
-`.envelope()` uses the same bound catalog as `.report()`. A catalog-backed case needs an
-explicit catalog: without one, `.envelope()` raises `CaseValidationError` with code
-`catalog_required` at `$.catalog` (CLI exit `2`). An unreadable or malformed catalog raises
-`invalid_catalog`; a catalog loaded from an invalid path or mapping fails in `Metron.from_file` /
-`Metron(...)` the same way. When the catalog has no yield record that applies to a material at a
+`.envelope()` uses the same bound catalog as `.report()`. A missing required catalog or
+invalid path or mapping fails during construction, before `.envelope()` can run.
+When the catalog has no unique applicable yield record for a material at a
 stock thickness, that pair is withheld rather than estimated: `yield_limit_n`,
 `governing_limit_n` and `load_reserve_ratio` are `None`, `governing_constraint` is
 `"lacks_applicable_evidence"`, `evidence_status` is `"withheld"` and `passes` is `False`. Withheld

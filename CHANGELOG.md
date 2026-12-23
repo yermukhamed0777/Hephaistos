@@ -9,8 +9,8 @@ validation remains pending under issue #5.
   applied-load deflection ratio, yield-limit small-deflection validity judged
   at the yield load, tip load at yield, and a reported-only self-weight
   cross-check.
-- Separates yield-evidence eligibility from numerical control in both the JSON
-  result and the Markdown report, so withheld evidence is never estimated.
+- Preserves the separate numerical and yield-evidence checks in the JSON
+  result and the Markdown report.
 - Renders the diagnostics in the Markdown report as a fourth per-candidate
   block with a warning callout when a model-validity assumption fails, for both
   inline and catalog-backed cases.
@@ -32,8 +32,8 @@ validation remains pending under issue #5.
   diagnostics.
 - Extends installed-wheel smoke coverage to both inline and catalog-backed
   envelope modes, retaining the Windows/macOS portability checks.
-- Adds a cantilever benchmark measured-comparison note that does not treat
-  synthetic readings as physical validation.
+- Compares cantilever deflection with published third-party readings. The
+  separate synthetic comparison uses invented readings; the bench test is pending.
 
 ## v0.3.0 — published
 

@@ -14,8 +14,8 @@ the release notes, and the file contents of the published wheels and source
 distributions. It does not forecast future releases.
 
 > **Current status — 2026-12-21.** v0.3.0 is published on GitHub and PyPI, and
-> the installed 0.3.0 package includes `metron.envelope`. The v0.3.0-era rows
-> below record the 2026-12-18 pre-release snapshot; the v0.4.0 candidate row
+> the installed 0.3.0 package includes `metron.envelope`. The PR #24 and #25
+> baselines below predate publication; the v0.4.0 candidate row
 > records the current unreleased branch. For current availability, see
 > [README.md](../README.md) and the
 > [v0.3.0 release](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.3.0).
@@ -56,22 +56,20 @@ are in [v0.1.0 release notes](release-notes/v0.1.0.md) and
   points, metadata and license files; it does not contain repository docs,
   cases, benchmarks, tests, scripts or top-level examples.
 - **Included in sdist:** present in the published source distribution (`.tar.gz`).
-  Both published sdists additionally contain `docs/`, `cases/`, `benchmarks/`
+  All three published sdists additionally contain `docs/`, `cases/`, `benchmarks/`
   and `tests/`, including the files inside `docs/examples/`.
 - **Repository example:** exists in the source repository or a sdist, not in a
   wheel. The standalone sensor-mount example exists in `main` and the `v0.3.0`
-  and v0.4.0 source lines, but is not in either published sdist.
+  and v0.4.0 source lines, but is absent from all three published sdists.
 - **Repository infrastructure:** CI workflows, verification helpers and
   repository-only scripts. These are not installed by the wheel and are not a
   substitute for testing the installed package.
-- **Main only:** present in the PR #25 baseline source tree (and in artifacts
-  built from it) but absent from both published releases. No new release has
-  been published for these changes.
+- **Main only (2026-12-18 snapshot):** present in the PR #25 baseline source
+  tree but absent from v0.1.0 and v0.2.0. Those changes shipped in v0.3.0.
 - **Optional external dependency:** code can be installed from the wheel, but
   the feature also requires a separately installed external program. FreeCAD
   is not a pip dependency.
-- **Unavailable:** not present in that release or line. For example, a feature
-  introduced on `main` is unavailable in both published releases.
+- **Unavailable:** absent from the indicated release or line.
 - **Not verified:** not independently exercised in this documentation
   snapshot. See [Verification limits](#verification-limits).
 
@@ -165,16 +163,15 @@ python -c "from importlib import metadata; import hephaistos, metron; print(meta
   [`docs/verification.md`](verification.md). They were preliminary and did not
   verify the published artifact; the published v0.3.0 boundary is recorded in
   the version history above.
-- Baseline tests, packaging builds and installed-wheel checks for the current
-  onboarding change are recorded in the contributing pull request and
-  [`docs/development.md`](development.md). They describe the source tree, not a
-  new published release.
+- PR #25 records its onboarding checks. The development commands in
+  [`docs/development.md`](development.md) cover the source tree and locally
+  built artifacts.
 - The bundled FreeCAD interpreter passed 10 CAD tests with zero skips; the
   standard Python interpreter skips five optional FreeCAD tests. The
   standalone-example verifier is a separate installed-package/network CI
   check. See the test suite's skip reporting rather than treating those checks
   as passed.
-- Physical validation remains pending. Synthetic catalog records, teaching
-  cases, benchmark readings and calculated probabilities are not real material
-  data or physical measurements. See [roadmap.md](roadmap.md) for proposed
+- Physical validation remains pending. The synthetic comparison uses invented
+  readings; the separate v0.4.0 comparison uses published measurements of a
+  third-party specimen. See [roadmap.md](roadmap.md) for proposed
   milestones; they are not implemented features.

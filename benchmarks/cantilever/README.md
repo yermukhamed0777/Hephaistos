@@ -8,7 +8,7 @@ This folder holds three different kinds of evidence. They answer different quest
 
 | Tier | Evidence | Files | What it validates |
 | --- | --- | --- | --- |
-| 1 | 3D solid FEM convergence | [reference-arm.FCStd](reference-arm.FCStd), [mesh-study.csv](mesh-study.csv), [run.py](run.py) | Mesh convergence and the size of the 3D-to-1D gap. The converged C3D8I result stays **1.93% stiffer** than Metron's own Euler–Bernoulli tip deflection. Poisson anticlastic curvature and the clamped-root restraint exist in the solid model but not in the 1D beam, so that residual measures the model gap rather than a solver error. |
+| 1 | 3D solid FEM convergence | [reference-arm.FCStd](reference-arm.FCStd), [mesh-study.csv](mesh-study.csv), [run.py](run.py) | Mesh convergence and the size of the 3D-to-1D gap. The finest C3D8I mesh predicts **1.93% less tip deflection** than Metron's Euler–Bernoulli model. Poisson anticlastic curvature and the clamped-root restraint exist in the solid model but not in the 1D beam, so that residual measures the model gap rather than a solver error. |
 | 2 | Published physical measurements | [measured-comparison.md](measured-comparison.md) | Agreement with an external lab report: RMSE 0.099 mm and a fitted slope 3.46% above Metron's on one aluminum cantilever. This is the only tier in the folder that contains measured data. |
 | 3 | Synthetic workflow demonstration | [synthetic-comparison.md](synthetic-comparison.md) | The comparison machinery itself — baseline subtraction, Euler–Bernoulli prediction, residuals, slope fitting. **The readings are invented**, so nothing in that tier supports a physical claim. |
 
