@@ -18,6 +18,13 @@ withheld when no yield record applies to its requested stock thickness.
 material evidence through the selection decision, CAD, simulation, the synthetic
 measurement comparison and the bench repeat that is awaiting equipment.
 
+> **Unreleased — v0.4.0 candidate.** The `feat/envelope-diagnostics-v040` development branch adds
+> model-validity diagnostics and a catalog-backed, fail-closed load envelope. It is not merged,
+> tagged or published. See the [draft v0.4.0 release notes](docs/release-notes/v0.4.0.md) and the
+> [candidate checklist](docs/release-checklist-v0.4.0.md). Published availability remains
+> [`hephaistos-metron==0.3.0`](https://pypi.org/project/hephaistos-metron/0.3.0/), which is what
+> the quickstart below installs.
+
 ---
 
 ## Quickstart from PyPI

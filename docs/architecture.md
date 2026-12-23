@@ -55,8 +55,9 @@ Hephaistos/
 │   ├── pilot/                           # Robocon usability-pilot packet
 │   ├── python-api.md
 │   ├── release-availability.md
-│   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md, release-checklist-v0.3.0.md
-│   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md
+│   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md, release-checklist-v0.3.0.md,
+│   │   release-checklist-v0.4.0.md (draft candidate)
+│   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md, v0.4.0.md (draft candidate)
 │   ├── roadmap.md
 │   ├── synthetic-extrusion-selection.md
 │   ├── uncertainty.md
