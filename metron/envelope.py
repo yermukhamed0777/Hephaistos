@@ -11,6 +11,7 @@ from dataclasses import astuple, dataclass
 from pathlib import Path
 from typing import Any
 
+from ._stdout import write_stdout
 from ._version import __version__
 from .case import Case, load_case_file
 from .catalog import CatalogResolutionError, load_catalog_file, validate_catalog
@@ -354,8 +355,7 @@ def _emit_json(payload: dict[str, object]) -> None:
     text = json.dumps(payload, indent=2, ensure_ascii=False)
     # Reject unpaired JSON surrogates before writing anything at all.
     text.encode("utf-8")
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stdout.write(text + "\n")
+    write_stdout(text + "\n")
 
 
 def main() -> None:

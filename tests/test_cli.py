@@ -29,6 +29,18 @@ def run_cli(*arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def run_cli_bytes(module: str, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+    environment = os.environ.copy()
+    environment["PYTHONUTF8"] = "1"
+    return subprocess.run(
+        [sys.executable, "-m", module, *arguments],
+        cwd=ROOT,
+        capture_output=True,
+        env=environment,
+        check=False,
+    )
+
+
 def temporary_case(document: dict) -> Path:
     handle = tempfile.NamedTemporaryFile(
         mode="w",
@@ -216,6 +228,44 @@ class EnvelopeFlagTests(unittest.TestCase):
             path.unlink(missing_ok=True)
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(json.loads(completed.stdout)["case_id"], "temporary-envelope")
+
+
+class JsonStdoutNewlineTests(unittest.TestCase):
+    """Every JSON stdout route is UTF-8 with LF newlines and stable bytes."""
+
+    ROUTES = (
+        ("metron", (str(REFERENCE_CASE),)),
+        ("metron", ("--envelope", str(REFERENCE_CASE))),
+        ("metron.envelope", (str(REFERENCE_CASE), "--json")),
+    )
+
+    def test_redirected_stdout_is_lf_only_and_byte_identical(self) -> None:
+        for module, arguments in self.ROUTES:
+            with self.subTest(module=module, arguments=arguments):
+                captured = run_cli_bytes(module, *arguments)
+                self.assertEqual(captured.returncode, 0, captured.stderr)
+                self.assertNotIn(b"\r\n", captured.stdout)
+                self.assertTrue(captured.stdout.endswith(b"\n"))
+                json.loads(captured.stdout.decode("utf-8"))
+
+                with tempfile.TemporaryDirectory() as directory:
+                    redirected = Path(directory) / "out.json"
+                    environment = os.environ.copy()
+                    environment["PYTHONUTF8"] = "1"
+                    with redirected.open("wb") as stream:
+                        completed = subprocess.run(
+                            [sys.executable, "-m", module, *arguments],
+                            cwd=ROOT,
+                            stdout=stream,
+                            stderr=subprocess.PIPE,
+                            env=environment,
+                            check=False,
+                        )
+                    self.assertEqual(completed.returncode, 0, completed.stderr)
+                    payload = redirected.read_bytes()
+
+                self.assertNotIn(b"\r\n", payload)
+                self.assertEqual(payload, captured.stdout)
 
 
 if __name__ == "__main__":

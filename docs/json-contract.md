@@ -136,13 +136,15 @@ Supported mechanical model: Euler–Bernoulli bending of a straight, slender, ho
 
 ## 3. Result envelope
 
-Every CLI invocation prints one JSON object.
+Every CLI invocation prints one JSON object. Examples in this document show the current
+0.4.0 candidate contract; the published v0.3.0 wheel emits the same schema with
+`tool_version` `"0.3.0"` and without the additive fields introduced here.
 
 ```json
 {
   "schema_version": "1.0",
   "tool": "metron",
-  "tool_version": "0.3.0",
+  "tool_version": "0.4.0",
   "status": "feasible",
   "case_id": "support-arm-reference",
   "title": "...",
@@ -379,7 +381,7 @@ For a feasible selection, `failed_constraints` is an empty list and `reason` is 
 {
   "schema_version": "1.0",
   "tool": "metron",
-  "tool_version": "0.3.0",
+  "tool_version": "0.4.0",
   "status": "invalid_input",
   "case_file": "path/as/given.json",
   "errors": [
@@ -499,7 +501,10 @@ route above, which exits `2` rather than print a `null` row. Invalid input — a
 exits `2` with the reason on standard error. The JSON route does not use the `--envelope` pass-count
 exit scheme (`0` when a pair passes, `1` when none does). The payload is written as UTF-8 JSON with
 two-space indentation; it parses to the same object as `--envelope`, though the serialized text is
-not promised to be byte-identical because the CLI escapes non-ASCII by default.
+not promised to be byte-identical because the CLI escapes non-ASCII by default. Every JSON stdout
+route — `python -m metron`, `--envelope`, and `python -m metron.envelope --json` — writes LF-only
+newlines on every platform, so redirected stdout and captured stdout are byte-identical for a given
+route.
 
 ## 5. API surface
 

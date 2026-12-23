@@ -22,6 +22,9 @@ validation remains pending under issue #5.
 - Adds structured `--json` envelope output alongside the stable CSV columns;
   JSON reports `null` yield limits and `lacks_applicable_evidence` for withheld
   pairs.
+- Writes LF-only newlines on all JSON stdout routes (`python -m metron`,
+  `--envelope`, and `python -m metron.envelope --json`), so captured and
+  redirected output is byte-identical for each route on Windows and POSIX.
 - Fixes the yield-validity Markdown warning to state the yield-load basis
   instead of quoting the applied-load `delta/L` as the reason.
 - Adds shared closed-form Euler-Bernoulli helpers in `metron.beam`; the solver

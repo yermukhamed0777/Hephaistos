@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from ._stdout import write_stdout as _write_stdout_text
 from .report import RESULT_SCHEMA_VERSION
 
 
@@ -514,14 +515,7 @@ def render_markdown(result: Mapping[str, Any]) -> str:
 
 def _write_stdout(markdown: str) -> None:
     """Write UTF-8 with LF newlines even when the console code page cannot encode it."""
-    stream = sys.stdout
-    reconfigure = getattr(stream, "reconfigure", None)
-    if reconfigure is not None:
-        try:
-            reconfigure(encoding="utf-8", newline="\n")
-        except (OSError, ValueError):
-            pass
-    stream.write(markdown)
+    _write_stdout_text(markdown)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

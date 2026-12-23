@@ -38,6 +38,8 @@ tag, GitHub Release or PyPI upload.
       catalog-backed cases; values do not alter pass/fail or the selection.
 - [x] Yield-validity warning states the yield-load basis rather than the applied-load `delta/L`.
 - [x] Windows newline determinism: redirected stdout and `-o` both emit LF and identical bytes.
+- [x] JSON stdout determinism: all three JSON routes emit LF-only bytes, and captured stdout equals
+      redirected stdout for each route.
 - [x] `--json` payload equals `envelope_dict(case, catalog)` for inline, catalog-backed withheld,
       and `catalog_required` error inputs (documented and covered by tests).
 - [x] Known limitations documented: synthetic fixtures, pre-1.0, educational linear-static model,

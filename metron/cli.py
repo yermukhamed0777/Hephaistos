@@ -7,6 +7,7 @@ import json
 import sys
 from typing import Sequence
 
+from ._stdout import write_stdout
 from ._version import __version__
 from .case import CaseValidationError, ValidationIssue, load_case_file
 from .catalog import CatalogResolutionError, load_catalog_file
@@ -57,7 +58,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def _emit(payload: dict[str, object], compact: bool) -> None:
     indent = None if compact else 2
-    print(json.dumps(payload, indent=indent, ensure_ascii=True, allow_nan=False))
+    text = json.dumps(payload, indent=indent, ensure_ascii=True, allow_nan=False)
+    write_stdout(text + "\n")
 
 
 def _invalid_payload(

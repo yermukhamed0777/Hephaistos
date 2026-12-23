@@ -38,6 +38,30 @@ def report_for(case: Path, catalog: Path | None = None) -> dict:
     return Metron.from_file(case, catalog=catalog).report()
 
 
+def yield_warning_document(length_mm: float) -> dict:
+    """A synthetic cantilever whose yield limit falls outside small deflections."""
+    return {
+        "schema_version": "1.0",
+        "case_id": f"yield-warning-{length_mm:g}mm",
+        "beam": {"length_mm": length_mm, "width_mm": 10.0, "tip_force_n": 1.0},
+        "constraints": {"max_tip_deflection_mm": 10.0, "min_yield_safety_factor": 2.0},
+        "stock_thicknesses_mm": [1.0],
+        "materials": [
+            {
+                "id": "SYN-YIELD-01",
+                "name": "Synthetic yield-warning teaching material",
+                "provenance": (
+                    "Synthetic teaching values invented for a test; not a datasheet "
+                    "and not for design use."
+                ),
+                "elastic_modulus_gpa": 70.0,
+                "density_kg_m3": 2700.0,
+                "yield_strength_mpa": 150.0,
+            }
+        ],
+    }
+
+
 def run_report_cli(*arguments: str) -> subprocess.CompletedProcess[str]:
     environment = os.environ.copy()
     environment["PYTHONUTF8"] = "1"
@@ -233,6 +257,46 @@ class ModelValidityDiagnosticsTests(unittest.TestCase):
         for prefix in ("**Decision:**", "**Governing constraint", "| 1 |"):
             with self.subTest(prefix=prefix):
                 self.assertEqual(key_lines(baseline, prefix), key_lines(markdown, prefix))
+
+    def test_real_solver_yield_warning_is_rendered_end_to_end(self) -> None:
+        warning_report = Metron.from_dict(yield_warning_document(100.0)).report()
+        baseline_report = Metron.from_dict(yield_warning_document(30.0)).report()
+        warning_diagnostics = warning_report["candidates"][0]["diagnostics"]
+        baseline_diagnostics = baseline_report["candidates"][0]["diagnostics"]
+
+        self.assertFalse(warning_diagnostics["yield_limit_small_deflection_valid"])
+        self.assertTrue(baseline_diagnostics["yield_limit_small_deflection_valid"])
+        self.assertAlmostEqual(warning_diagnostics["max_tip_load_yield_n"], 1.25, places=9)
+
+        warning_markdown = render_markdown(warning_report)
+        baseline_markdown = render_markdown(baseline_report)
+        expected = (
+            "> **Model-validity warning:** The yield limit assumes small deflections. "
+            "Its small-deflection check is judged at the tip load that reaches the minimum "
+            "yield safety factor (tip load at yield: 1.25 N), where the guidance of "
+            "delta/L <= 0.05 is not met, so the linear yield limit is outside the model's "
+            "validated range."
+        )
+        self.assertIn(expected, warning_markdown)
+        self.assertNotIn("> **Model-validity warning:**", baseline_markdown)
+
+        def key_lines(text: str, prefix: str) -> list[str]:
+            return [line for line in text.splitlines() if line.startswith(prefix)]
+
+        for prefix in ("**Decision:**", "**Governing constraint"):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(
+                    key_lines(baseline_markdown, prefix), key_lines(warning_markdown, prefix)
+                )
+
+        selected = warning_report["selection"]["selected"]
+        baseline_selected = baseline_report["selection"]["selected"]
+        self.assertEqual(selected["material_id"], baseline_selected["material_id"])
+        self.assertEqual(selected["thickness_mm_display"], baseline_selected["thickness_mm_display"])
+        self.assertEqual(
+            warning_report["selection"]["feasible_count"],
+            baseline_report["selection"]["feasible_count"],
+        )
 
     def test_diagnostics_never_change_the_decision(self) -> None:
         baseline = render_markdown(self.report)
