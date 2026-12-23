@@ -36,7 +36,8 @@ tag, GitHub Release or PyPI upload.
       estimated; `--envelope` exit 1, CSV exit 2, `--json` exit 0 with the withheld payload.
 - [x] Model-validity diagnostics rendered in JSON and in the Markdown report for inline and
       catalog-backed cases; values do not alter pass/fail or the selection.
-- [x] Yield-validity warning states the yield-load basis rather than the applied-load `delta/L`.
+- [x] Yield-validity warning states the yield-load basis rather than the applied-load `delta/L`;
+      a committed synthetic fixture triggers the warning through the real solver end to end.
 - [x] Windows newline determinism: redirected stdout and `-o` both emit LF and identical bytes.
 - [x] JSON stdout determinism: all three JSON routes emit LF-only bytes, and captured stdout equals
       redirected stdout for each route.
@@ -47,7 +48,7 @@ tag, GitHub Release or PyPI upload.
 
 ## C. Automated testing
 
-- [x] Full source suite: `Ran 259 tests`, `OK (skipped=7)`, exit 0. The seven skips are the
+- [x] Full source suite: `Ran 261 tests`, `OK (skipped=7)`, exit 0. The seven skips are the
       five optional FreeCAD tests and the two source-checkout portability skips.
 - [x] Golden-report parity via `-o`: byte-identical to the committed report.
 - [x] Golden-report parity via redirected stdout: byte-identical to the committed report.
@@ -55,7 +56,9 @@ tag, GitHub Release or PyPI upload.
 - [x] Regression tests added for the CRLF defect (Windows-style stream and redirected-stdout
       versus `-o`) and for the `--json` envelope route.
 - [ ] GitHub Actions matrix results recorded.
-- [ ] Extracted-sdist suite run for this candidate.
+- [x] Extracted-sdist suite run for this candidate: `Ran 261 tests`, `OK (skipped=7)` from the
+      extracted sdist outside the checkout; wheel rebuilt from the sdist, 27 entries, packaged
+      `metron/_stdout.py` present, metadata `hephaistos-metron` 0.4.0.
 
 ## D. Documentation
 
@@ -66,7 +69,8 @@ tag, GitHub Release or PyPI upload.
 - [x] `docs/markdown-report.md` states the LF-only guarantee for both routes.
 - [x] Unreleased-v0.4.0 statements kept separate from published-v0.3.0 statements.
 - [x] Synthetic-data and simulation-versus-measurement disclaimers preserved.
-- [ ] Relative links and anchors re-checked at final review.
+- [x] Relative links and anchors re-checked at final review: 52 relative links across the release
+      documents, README and roadmap resolved locally with no broken file targets or anchors.
 
 ## E. Packaging
 
@@ -78,10 +82,12 @@ tag, GitHub Release or PyPI upload.
       checkout: CLI, API, Markdown report, CSV and JSON envelope, UQ selection.
 - [x] `scripts/verify_portable_wheel.py` → `Verdict: PASS (2 tests, 0 skips)` for
       `hephaistos_metron-0.4.0-py3-none-any.whl`.
-- [ ] `python -m twine check --strict` run for the candidate wheel and sdist.
-- [ ] sdist built, extracted and re-tested; wheel rebuilt from the extracted sdist.
-- [ ] Distribution metadata (license files, third-party notices, packaged catalogs) audited at
-      final build.
+- [x] `python -m twine check --strict` run for the candidate wheel and sdist: both `PASSED`
+      (Python 3.14.9, build 1.6.1, twine 7.0.0, isolated venv).
+- [x] sdist built, extracted and re-tested; wheel rebuilt from the extracted sdist.
+- [x] Distribution metadata audited for the candidate build: wheel carries `LICENSE`,
+      `THIRD_PARTY_NOTICES.md` and the packaged material catalogs; sdist carries the same license and
+      notice files. Final release-build audit remains a separate gate.
 
 ## F. Final release gates (all pending)
 
