@@ -7,22 +7,56 @@ import csv
 import json
 import math
 import sys
-from dataclasses import astuple, dataclass, fields
+from dataclasses import astuple, dataclass
+from pathlib import Path
+from typing import Any
 
 from ._version import __version__
 from .case import Case, load_case_file
-from .solver import evaluate_case
+from .catalog import CatalogResolutionError, load_catalog_file, validate_catalog
+from .solver import (
+    DEFLECTION_REJECTION,
+    EVIDENCE_REJECTION,
+    STRENGTH_REJECTION,
+    CandidateResult,
+    evaluate_case,
+)
 from .units import M_TO_MM
 
 ENVELOPE_SCHEMA_VERSION = "1.0"
 
 INPUT_POLICY = (
-    "Inline teaching properties only: the envelope evaluates every supplied "
-    "material against every supplied stock thickness, and rejects any case "
-    "whose materials carry catalog IDs. Limits are the applied tip loads at "
-    "which one constraint is exactly met; self-weight is reported but not "
-    "included, matching the point-load model."
+    "Every supplied material is evaluated against every supplied stock "
+    "thickness. Materials may carry catalog IDs resolved through a validated "
+    "catalog; when a material carries catalog IDs the catalog is required. A "
+    "pair whose yield evidence is not applicable is withheld: yield_limit_n is "
+    "null rather than estimated. Limits are the applied tip loads at which one "
+    "constraint is exactly met; self-weight is reported but not included, "
+    "matching the point-load model."
 )
+
+# Stable CSV header: the eight strictly numeric columns of the original CLI.
+CSV_COLUMNS = (
+    "material_id",
+    "thickness_mm",
+    "mass_g",
+    "deflection_limit_n",
+    "yield_limit_n",
+    "governing_limit_n",
+    "governing_constraint",
+    "load_reserve_ratio",
+)
+
+WITHHELD = "lacks_applicable_evidence"
+
+
+class EnvelopeError(ValueError):
+    """An envelope input error carrying a stable diagnostic code and path."""
+
+    def __init__(self, code: str, message: str, path: str = "$.materials") -> None:
+        super().__init__(message)
+        self.code = code
+        self.path = path
 
 
 @dataclass(frozen=True)
@@ -30,11 +64,14 @@ class LoadLimit:
     material_id: str
     thickness_mm: float
     mass_g: float
-    deflection_limit_n: float
-    yield_limit_n: float
-    governing_limit_n: float
+    deflection_limit_n: float | None
+    yield_limit_n: float | None
+    governing_limit_n: float | None
     governing_constraint: str
-    load_reserve_ratio: float
+    load_reserve_ratio: float | None
+    passes: bool = False
+    evidence_status: str = "inline"
+    failed_constraints: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -52,40 +89,106 @@ class LimitDiagnostics:
     self_weight_tip_deflection_mm: float
 
 
-def _require_inline(case: Case) -> None:
-    if any(material.catalog_id is not None for material in case.materials):
-        raise ValueError(
-            "The teaching envelope requires inline properties without catalog IDs."
+def _load_catalog(catalog: Any) -> dict[str, Any] | None:
+    """Normalize a path, mapping, or None into a validated catalog mapping."""
+    if catalog is None:
+        return None
+    if isinstance(catalog, (str, Path)):
+        try:
+            return load_catalog_file(catalog)
+        except OSError:
+            raise
+        except ValueError as exc:
+            raise EnvelopeError("invalid_catalog", str(exc), path="$.catalog") from exc
+    try:
+        return validate_catalog(catalog)
+    except ValueError as exc:
+        raise EnvelopeError("invalid_catalog", str(exc), path="$.catalog") from exc
+
+
+def _require_catalog(case: Case, catalog: object) -> None:
+    if catalog is None and any(
+        material.catalog_id is not None for material in case.materials
+    ):
+        raise EnvelopeError(
+            "catalog_required",
+            "A material references a catalog ID. Supply its catalog to compute the load envelope.",
+            path="$.catalog",
         )
 
 
-def _evaluated_pairs(case: Case) -> tuple[tuple[LoadLimit, LimitDiagnostics], ...]:
-    """Return one limit/diagnostics pair per inline material-thickness pair."""
-    _require_inline(case)
+def _evidence_status(candidate: CandidateResult) -> str:
+    if EVIDENCE_REJECTION in candidate.rejection_codes:
+        return "withheld"
+    evidence = candidate.yield_evidence
+    if evidence is not None and evidence.from_catalog:
+        return "catalog"
+    return "inline"
 
+
+def _failed_constraints(candidate: CandidateResult) -> tuple[str, ...]:
+    """Mirror ``metron.report`` selection failure names for one candidate."""
+    failed: list[str] = []
+    if DEFLECTION_REJECTION in candidate.rejection_codes:
+        failed.append("tip_deflection")
+    if STRENGTH_REJECTION in candidate.rejection_codes:
+        failed.append("yield_safety")
+    if EVIDENCE_REJECTION in candidate.rejection_codes:
+        failed.append(EVIDENCE_REJECTION)
+    return tuple(failed)
+
+
+def _numerical_range() -> ValueError:
+    return ValueError("A calculated envelope value is outside the model's numerical range.")
+
+
+def _evaluated_pairs(
+    case: Case, catalog: Any = None
+) -> tuple[tuple[LoadLimit, LimitDiagnostics], ...]:
+    """Return one limit/diagnostics pair per material-thickness pair."""
+    catalog_document = _load_catalog(catalog)
+    _require_catalog(case, catalog_document)
+
+    evaluation = evaluate_case(case, catalog=catalog_document)
     pairs = []
     reference_load = case.beam.tip_force_n
-    for candidate in evaluate_case(case).candidates:
-        deflection_limit = reference_load * (
-            case.constraints.max_tip_deflection_m / candidate.tip_deflection_m
-        )
-        yield_limit = reference_load * (
-            candidate.yield_safety_factor / case.constraints.min_yield_safety_factor
-        )
-        governing_load = min(deflection_limit, yield_limit)
-        reserve = governing_load / reference_load
+    for candidate in evaluation.candidates:
+        withheld = EVIDENCE_REJECTION in candidate.rejection_codes
         mass_g = candidate.mass_kg * 1000
-        thickness_mm = candidate.thickness_m * 1000
-        values = (deflection_limit, yield_limit, reserve, mass_g, thickness_mm)
-        if not all(math.isfinite(value) and value > 0 for value in values):
-            raise ValueError("A calculated envelope value is outside the model's numerical range.")
+        thickness_mm = candidate.thickness_m * M_TO_MM
+        if not all(math.isfinite(value) and value > 0 for value in (mass_g, thickness_mm)):
+            raise _numerical_range()
+        deflection_limit = None
+        if candidate.tip_deflection_m is not None and candidate.tip_deflection_m > 0:
+            deflection_limit = reference_load * (
+                case.constraints.max_tip_deflection_m / candidate.tip_deflection_m
+            )
+            if not (math.isfinite(deflection_limit) and deflection_limit > 0):
+                raise _numerical_range()
+        if deflection_limit is None and not withheld:
+            raise _numerical_range()
 
-        if math.isclose(deflection_limit, yield_limit, rel_tol=1e-12):
-            governing = "both"
-        elif deflection_limit < yield_limit:
-            governing = "deflection"
+        if withheld:
+            # Fail closed: never warrant a yield load from inapplicable evidence.
+            yield_limit = None
+            governing_load = None
+            reserve = None
+            governing = WITHHELD
         else:
-            governing = "yield"
+            yield_limit = reference_load * (
+                candidate.yield_safety_factor / case.constraints.min_yield_safety_factor
+            )
+            governing_load = min(deflection_limit, yield_limit)
+            reserve = governing_load / reference_load
+            values = (deflection_limit, yield_limit, reserve)
+            if not all(math.isfinite(value) and value > 0 for value in values):
+                raise _numerical_range()
+            if math.isclose(deflection_limit, yield_limit, rel_tol=1e-12):
+                governing = "both"
+            elif deflection_limit < yield_limit:
+                governing = "deflection"
+            else:
+                governing = "yield"
 
         diagnostics = LimitDiagnostics(
             material_id=candidate.material.material_id,
@@ -113,6 +216,9 @@ def _evaluated_pairs(case: Case) -> tuple[tuple[LoadLimit, LimitDiagnostics], ..
                     governing_limit_n=governing_load,
                     governing_constraint=governing,
                     load_reserve_ratio=reserve,
+                    passes=candidate.meets_all_constraints and not withheld,
+                    evidence_status=_evidence_status(candidate),
+                    failed_constraints=_failed_constraints(candidate),
                 ),
                 diagnostics,
             )
@@ -120,19 +226,21 @@ def _evaluated_pairs(case: Case) -> tuple[tuple[LoadLimit, LimitDiagnostics], ..
     return tuple(pairs)
 
 
-def load_envelope(case: Case) -> tuple[LoadLimit, ...]:
-    """Return one limit per inline pair using linear static beam theory."""
-    return tuple(limit for limit, _ in _evaluated_pairs(case))
+def load_envelope(case: Case, catalog: Any = None) -> tuple[LoadLimit, ...]:
+    """Return one limit per pair using linear static beam theory."""
+    return tuple(limit for limit, _ in _evaluated_pairs(case, catalog))
 
 
-def diagnostics_envelope(case: Case) -> tuple[LimitDiagnostics, ...]:
-    """Return the model-validity diagnostics for every inline pair."""
-    return tuple(diagnostics for _, diagnostics in _evaluated_pairs(case))
+def diagnostics_envelope(
+    case: Case, catalog: Any = None
+) -> tuple[LimitDiagnostics, ...]:
+    """Return the model-validity diagnostics for every pair."""
+    return tuple(diagnostics for _, diagnostics in _evaluated_pairs(case, catalog))
 
 
-def envelope_dict(case: Case) -> dict[str, object]:
+def envelope_dict(case: Case, catalog: Any = None) -> dict[str, object]:
     """Return the teaching envelope as one JSON-ready payload."""
-    pairs = _evaluated_pairs(case)
+    pairs = _evaluated_pairs(case, catalog)
     limits = []
     for limit, diagnostics in pairs:
         limits.append(
@@ -147,7 +255,10 @@ def envelope_dict(case: Case) -> dict[str, object]:
                 "governing_constraint": limit.governing_constraint,
                 "load_reserve_ratio": limit.load_reserve_ratio,
                 "load_reserve_ratio_display": _display(limit.load_reserve_ratio),
-                "load_reserve_passes": limit.load_reserve_ratio >= 1.0,
+                "load_reserve_passes": limit.passes,
+                "passes": limit.passes,
+                "evidence_status": limit.evidence_status,
+                "failed_constraints": list(limit.failed_constraints),
                 "diagnostics": {
                     "slenderness_ratio": diagnostics.slenderness_ratio,
                     "slender_beam_applicable": diagnostics.slender_beam_applicable,
@@ -167,9 +278,19 @@ def envelope_dict(case: Case) -> dict[str, object]:
         )
 
     counts = {"deflection": 0, "yield": 0, "both": 0}
+    withheld_count = 0
     for limit in (limit for limit, _ in pairs):
-        counts[limit.governing_constraint] += 1
-    reserves = [limit.load_reserve_ratio for limit, _ in pairs]
+        if limit.governing_constraint == WITHHELD:
+            withheld_count += 1
+        else:
+            counts[limit.governing_constraint] += 1
+    if withheld_count:
+        counts[WITHHELD] = withheld_count
+    reserves = [
+        limit.load_reserve_ratio
+        for limit, _ in pairs
+        if limit.load_reserve_ratio is not None
+    ]
 
     return {
         "schema_version": ENVELOPE_SCHEMA_VERSION,
@@ -202,6 +323,11 @@ def envelope_dict(case: Case) -> dict[str, object]:
                 "Limits equal within 1e-12 relative tolerance report 'both'; "
                 "otherwise the smaller limit governs."
             ),
+            "withheld": (
+                "When yield evidence is not applicable the pair is withheld: "
+                "yield_limit_n, governing_limit_n and load_reserve_ratio are "
+                "null and the pair never passes."
+            ),
             "diagnostics": (
                 "slenderness_ratio = L/t; deflection_to_length_ratio = delta/L "
                 "at the applied load; self_weight_tip_deflection_mm is the "
@@ -212,17 +338,16 @@ def envelope_dict(case: Case) -> dict[str, object]:
         "summary": {
             "evaluated_count": len(limits),
             "governing_constraint_counts": counts,
-            "passing_pair_count": sum(
-                1 for reserve in reserves if reserve >= 1.0
-            ),
+            "passing_pair_count": sum(1 for limit, _ in pairs if limit.passes),
+            "withheld_pair_count": withheld_count,
             "min_load_reserve_ratio": min(reserves) if reserves else None,
             "max_load_reserve_ratio": max(reserves) if reserves else None,
         },
     }
 
 
-def _display(value: float) -> str:
-    return format(value, ".6g")
+def _display(value: float | None) -> str | None:
+    return None if value is None else format(value, ".6g")
 
 
 def _emit_json(payload: dict[str, object]) -> None:
@@ -235,7 +360,11 @@ def _emit_json(payload: dict[str, object]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case_file", help="Metron JSON case using inline teaching properties")
+    parser.add_argument("case_file", help="Metron JSON case file")
+    parser.add_argument(
+        "--catalog",
+        help="path to a materials catalog JSON file (required for cases with catalog IDs)",
+    )
     parser.add_argument(
         "--json",
         action="store_true",
@@ -244,20 +373,32 @@ def main() -> None:
     args = parser.parse_args()
     try:
         case = load_case_file(args.case_file)
+        catalog = _load_catalog(args.catalog)
         if args.json:
-            _emit_json(envelope_dict(case))
+            _emit_json(envelope_dict(case, catalog))
             return
-        rows = load_envelope(case)
+        rows = load_envelope(case, catalog)
         # Reject unpaired JSON surrogates before writing even the header.
         for row in rows:
             row.material_id.encode("utf-8")
+        if any(
+            row.yield_limit_n is None
+            or row.governing_limit_n is None
+            or row.load_reserve_ratio is None
+            for row in rows
+        ):
+            raise EnvelopeError(
+                "withheld_envelope",
+                "At least one pair has no applicable yield evidence; the CSV "
+                "envelope requires strictly numeric limits.",
+            )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     # Redirected Windows stdout may default to a legacy code page.
     sys.stdout.reconfigure(encoding="utf-8", newline="")
     writer = csv.writer(sys.stdout)
-    writer.writerow(field.name for field in fields(LoadLimit))
-    writer.writerows(astuple(row) for row in rows)
+    writer.writerow(CSV_COLUMNS)
+    writer.writerows(astuple(row)[: len(CSV_COLUMNS)] for row in rows)
 
 
 if __name__ == "__main__":

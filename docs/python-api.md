@@ -68,7 +68,7 @@ If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields on
 | `Metron(case, catalog=...)` | Wrap a `metron.case.Case` obtained from `load_case_file` or `parse_case_document`. |
 | `.evaluate()` | Return the solver's `Evaluation`. |
 | `.report()` | Return the stable JSON-ready result dict, identical to the CLI output. |
-| `.envelope()` | Return the teaching load envelope: per stock thickness, the deflection limit, yield limit, governing constraint and load reserve. Inline material properties only. |
+| `.envelope()` | Return the teaching load envelope: per stock thickness, the deflection limit, yield limit, governing constraint, load reserve and `passes` verdict, using the case's inline values and the bound catalog. |
 | `.select()` | Return the selected `CandidateResult`, or `None`. |
 
 `catalog` may be a path (`str` or `Path`), an already-loaded mapping, or `None`. If any
@@ -85,6 +85,16 @@ record's path, for example
 `$.catalog.materials[SYN-AL-B].properties[elastic_modulus_gpa]`. No partial selection is
 returned. The CLI prints the same message and exits `2`. Direct `metron.solver.evaluate_case`
 callers receive `metron.catalog.CatalogResolutionError` (also exported from `metron`).
+
+`.envelope()` uses the same bound catalog as `.report()`. A catalog-backed case needs an
+explicit catalog: without one, `.envelope()` raises `CaseValidationError` with code
+`catalog_required` at `$.catalog` (CLI exit `2`). An unreadable or malformed catalog raises
+`invalid_catalog`; a catalog loaded from an invalid path or mapping fails in `Metron.from_file` /
+`Metron(...)` the same way. When the catalog has no yield record that applies to a material at a
+stock thickness, that pair is withheld rather than estimated: `yield_limit_n`,
+`governing_limit_n` and `load_reserve_ratio` are `None`, `governing_constraint` is
+`"lacks_applicable_evidence"`, `evidence_status` is `"withheld"` and `passes` is `False`. Withheld
+pairs are counted in `summary["withheld_pair_count"]` and never count as passing.
 
 ## Errors
 

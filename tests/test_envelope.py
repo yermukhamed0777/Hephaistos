@@ -1,4 +1,4 @@
-"""Independent checks for the teaching envelope and inline-only input policy."""
+"""Independent checks for the teaching envelope and its catalog-aware input policy."""
 
 import csv
 import io
@@ -21,6 +21,7 @@ from metron.beam import (
 from metron.case import load_case_file
 from metron.envelope import (
     ENVELOPE_SCHEMA_VERSION,
+    EnvelopeError,
     diagnostics_envelope,
     envelope_dict,
     load_envelope,
@@ -28,6 +29,7 @@ from metron.envelope import (
 from metron.solver import evaluate_case
 
 ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
 
 
 class EnvelopeTests(unittest.TestCase):
@@ -54,8 +56,15 @@ class EnvelopeTests(unittest.TestCase):
 
     def test_catalog_reference_is_not_an_inline_teaching_input(self):
         case = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
-        with self.assertRaisesRegex(ValueError, "inline properties"):
+        with self.assertRaises(EnvelopeError) as caught:
             load_envelope(case)
+        self.assertEqual(caught.exception.code, "catalog_required")
+        rows = load_envelope(case, CATALOG)
+        self.assertEqual(len(rows), 1)
+        self.assertIsNone(rows[0].yield_limit_n)
+        self.assertEqual(rows[0].governing_constraint, "lacks_applicable_evidence")
+        self.assertFalse(rows[0].passes)
+        self.assertEqual(rows[0].evidence_status, "withheld")
 
     def test_doubling_force_preserves_limits_and_halves_reserve(self):
         original = load_envelope(self.case)[1]
@@ -76,10 +85,16 @@ class EnvelopeTests(unittest.TestCase):
                 self.assertAlmostEqual(row.governing_limit_n, 40)
 
     def test_mixed_case_rejects_catalog_even_after_an_inline_material(self):
-        catalog = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
-        mixed = replace(self.case, materials=self.case.materials + catalog.materials)
-        with self.assertRaisesRegex(ValueError, "inline properties"):
+        catalog_case = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
+        mixed = replace(self.case, materials=self.case.materials + catalog_case.materials)
+        with self.assertRaises(EnvelopeError) as caught:
             load_envelope(mixed)
+        self.assertEqual(caught.exception.code, "catalog_required")
+        rows = load_envelope(mixed, CATALOG)
+        self.assertEqual(len(rows), len(mixed.materials) * len(mixed.stock_thicknesses_m))
+        for row in rows:
+            expected = "withheld" if row.material_id == "SYN-AL-A" else "inline"
+            self.assertEqual(row.evidence_status, expected)
 
     def test_nonrepresentable_load_is_rejected(self):
         limits = replace(self.case.constraints, max_tip_deflection_m=1e306)
@@ -95,9 +110,9 @@ class EnvelopeTests(unittest.TestCase):
                                    stock_thicknesses_m=(row.thickness_mm / 1000,))
                     self.assertEqual(evaluate_case(case).selected is not None, expected)
 
-    def run_cli(self, filename):
+    def run_cli(self, filename, *options):
         return subprocess.run(
-            [sys.executable, "-m", "metron.envelope", str(ROOT / "cases" / filename)],
+            [sys.executable, "-m", "metron.envelope", str(ROOT / "cases" / filename), *options],
             cwd=ROOT, text=True, capture_output=True, check=False,
         )
 
@@ -140,14 +155,23 @@ class EnvelopeTests(unittest.TestCase):
             self.assertAlmostEqual(float(row["load_reserve_ratio"]), limit / case.beam.tip_force_n)
 
     def test_cli_refuses_catalog_and_missing_input_without_partial_csv(self):
-        for filename in ("support_arm_withheld_10mm.json", "missing-file.json"):
-            with self.subTest(filename=filename):
-                result = self.run_cli(filename)
+        refused = (
+            ("support_arm_withheld_10mm.json", (), "catalog"),
+            (
+                "support_arm_withheld_10mm.json",
+                ("--catalog", str(CATALOG)),
+                "no applicable yield evidence",
+            ),
+            ("missing-file.json", (), ""),
+        )
+        for filename, options, message in refused:
+            with self.subTest(filename=filename, options=options):
+                result = self.run_cli(filename, *options)
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
                 self.assertNotIn("Traceback", result.stderr)
-                if filename.startswith("support_arm"):
-                    self.assertIn("inline properties", result.stderr)
+                if message:
+                    self.assertIn(message, result.stderr)
 
 
 class EnvelopeDiagnosticsTests(unittest.TestCase):
@@ -258,10 +282,15 @@ class EnvelopeDiagnosticsTests(unittest.TestCase):
         self.assertGreater(diagnostic.deflection_to_length_ratio, 0.05)
 
     def test_diagnostics_reject_catalog_backed_cases(self):
-        catalog = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
-        with self.assertRaises(ValueError) as caught:
-            diagnostics_envelope(catalog)
-        self.assertIn("inline properties", str(caught.exception))
+        case = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
+        with self.assertRaises(EnvelopeError) as caught:
+            diagnostics_envelope(case)
+        self.assertEqual(caught.exception.code, "catalog_required")
+        diagnostics = diagnostics_envelope(case, CATALOG)
+        self.assertEqual(len(diagnostics), 1)
+        self.assertAlmostEqual(diagnostics[0].thickness_mm, 10.0)
+        self.assertTrue(diagnostics[0].slender_beam_applicable)
+        self.assertTrue(diagnostics[0].yield_limit_small_deflection_valid)
 
 
 class EnvelopeJsonTests(unittest.TestCase):
@@ -308,6 +337,9 @@ class EnvelopeJsonTests(unittest.TestCase):
                     "load_reserve_ratio",
                     "load_reserve_ratio_display",
                     "load_reserve_passes",
+                    "passes",
+                    "evidence_status",
+                    "failed_constraints",
                     "diagnostics",
                 },
             )
@@ -360,19 +392,141 @@ class EnvelopeJsonTests(unittest.TestCase):
         self.assertEqual(payload["status"], "invalid_input")
         self.assertEqual(
             [issue["code"] for issue in payload["errors"]],
-            ["inline_properties_required"],
+            ["catalog_required"],
         )
-        self.assertIn("inline properties", payload["errors"][0]["message"])
+        self.assertIn("catalog", payload["errors"][0]["message"])
 
-    def test_cli_envelope_ignores_a_supplied_catalog(self):
+    def test_cli_envelope_accepts_a_supplied_catalog(self):
         result = self.run_metron(
             "--envelope",
             "cases/support_arm_withheld_10mm.json",
             "--catalog",
             "metron/data/materials_catalog.json",
         )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["case_id"], "support-arm-withheld-10mm")
+        self.assertEqual(payload["summary"]["passing_pair_count"], 0)
+        self.assertEqual(payload["summary"]["withheld_pair_count"], 1)
+        limit, = payload["limits"]
+        self.assertEqual(limit["governing_constraint"], "lacks_applicable_evidence")
+        self.assertIsNone(limit["yield_limit_n"])
+
+
+class CatalogEnvelopeTests(unittest.TestCase):
+    """Catalog-backed cases evaluate against the supplied catalog."""
+
+    def setUp(self):
+        self.extrusion = load_case_file(ROOT / "cases" / "support_arm_synthetic_extrusion.json")
+        self.sheet = load_case_file(ROOT / "cases" / "support_arm_synthetic_sheet.json")
+        self.withheld = load_case_file(ROOT / "cases" / "support_arm_withheld_10mm.json")
+
+    def run_metron(self, *args):
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+        return subprocess.run(
+            [sys.executable, "-m", "metron", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+    def test_extrusion_envelope_passes_for_its_feasible_pairs(self):
+        payload = envelope_dict(self.extrusion, CATALOG)
+        rows = payload["limits"]
+        self.assertEqual([row["thickness_mm"] for row in rows], [3.0, 4.0, 5.0])
+        self.assertEqual([row["passes"] for row in rows], [False, True, True])
+        self.assertEqual({row["evidence_status"] for row in rows}, {"catalog"})
+        self.assertEqual(rows[0]["failed_constraints"], ["tip_deflection"])
+        self.assertEqual(rows[1]["failed_constraints"], [])
+        self.assertEqual(payload["summary"]["passing_pair_count"], 2)
+        self.assertEqual(payload["summary"]["withheld_pair_count"], 0)
+        result = self.run_metron(
+            "--envelope",
+            "cases/support_arm_synthetic_extrusion.json",
+            "--catalog",
+            "metron/data/materials_catalog.json",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), payload)
+
+    def test_sheet_envelope_withholds_the_out_of_band_pair(self):
+        payload = envelope_dict(self.sheet, CATALOG)
+        rows = payload["limits"]
+        self.assertEqual(
+            [row["thickness_mm"] for row in rows], [2.54, 3.175, 4.7625, 6.35]
+        )
+        self.assertEqual([row["passes"] for row in rows], [False, False, True, False])
+        withheld = rows[3]
+        self.assertEqual(withheld["governing_constraint"], "lacks_applicable_evidence")
+        self.assertIsNone(withheld["yield_limit_n"])
+        self.assertIsNone(withheld["governing_limit_n"])
+        self.assertIsNone(withheld["governing_limit_n_display"])
+        self.assertIsNone(withheld["load_reserve_ratio"])
+        self.assertIsNone(withheld["load_reserve_ratio_display"])
+        self.assertEqual(withheld["evidence_status"], "withheld")
+        self.assertEqual(withheld["failed_constraints"], ["lacks_applicable_evidence"])
+        self.assertTrue(withheld["diagnostics"]["yield_limit_small_deflection_valid"])
+        self.assertAlmostEqual(withheld["deflection_limit_n"], 44.80837812499999)
+        summary = payload["summary"]
+        self.assertEqual(summary["passing_pair_count"], 1)
+        self.assertEqual(summary["withheld_pair_count"], 1)
+        self.assertEqual(summary["governing_constraint_counts"]["lacks_applicable_evidence"], 1)
+        self.assertEqual(
+            summary["min_load_reserve_ratio"], min(row["load_reserve_ratio"] for row in rows[:3])
+        )
+        result = self.run_metron(
+            "--envelope",
+            "cases/support_arm_synthetic_sheet.json",
+            "--catalog",
+            "metron/data/materials_catalog.json",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), payload)
+
+    def test_withheld_envelope_is_null_and_never_passes(self):
+        payload = envelope_dict(self.withheld, CATALOG)
+        row, = payload["limits"]
+        self.assertEqual(row["material_id"], "SYN-AL-A")
+        self.assertEqual(row["thickness_mm"], 10.0)
+        self.assertAlmostEqual(row["deflection_limit_n"], 700.0)
+        self.assertAlmostEqual(row["mass_g"], 54.0)
+        for key in (
+            "yield_limit_n",
+            "governing_limit_n",
+            "governing_limit_n_display",
+            "load_reserve_ratio",
+            "load_reserve_ratio_display",
+        ):
+            self.assertIsNone(row[key])
+        self.assertEqual(row["governing_constraint"], "lacks_applicable_evidence")
+        self.assertIs(row["passes"], False)
+        self.assertIs(row["load_reserve_passes"], False)
+        self.assertEqual(row["evidence_status"], "withheld")
+        self.assertEqual(row["failed_constraints"], ["lacks_applicable_evidence"])
+        self.assertTrue(row["diagnostics"]["yield_limit_small_deflection_valid"])
+        summary = payload["summary"]
+        self.assertEqual(summary["evaluated_count"], 1)
+        self.assertEqual(summary["passing_pair_count"], 0)
+        self.assertEqual(summary["withheld_pair_count"], 1)
+        self.assertEqual(summary["governing_constraint_counts"]["lacks_applicable_evidence"], 1)
+        self.assertIsNone(summary["min_load_reserve_ratio"])
+        self.assertIsNone(summary["max_load_reserve_ratio"])
+        result = self.run_metron(
+            "--envelope",
+            "cases/support_arm_withheld_10mm.json",
+            "--catalog",
+            "metron/data/materials_catalog.json",
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(json.loads(result.stdout), payload)
+
+    def test_catalog_backed_envelope_requires_the_catalog(self):
+        result = self.run_metron("--envelope", "cases/support_arm_synthetic_sheet.json")
         self.assertEqual(result.returncode, 2)
-        self.assertNotIn("limits", result.stdout)
         payload = json.loads(result.stdout)
         self.assertEqual(payload["status"], "invalid_input")
-        self.assertEqual(payload["errors"][0]["code"], "inline_properties_required")
+        self.assertEqual(payload["errors"][0]["code"], "catalog_required")
+        self.assertEqual(payload["errors"][0]["path"], "$.catalog")

@@ -408,7 +408,7 @@ material and stock thickness, the tip load at which each constraint is exactly m
 {
   "schema_version": "1.0",
   "mode": "load_envelope",
-  "input_policy": "Inline teaching properties only: ...",
+  "input_policy": "Every supplied material is evaluated against every supplied stock thickness. Materials may carry catalog IDs resolved through a validated catalog; when a material carries catalog IDs the catalog is required. A pair whose yield evidence is not applicable is withheld: yield_limit_n is null rather than estimated. Limits are the applied tip loads at which one constraint is exactly met; self-weight is reported but not included, matching the point-load model.",
   "case_id": "support-arm-reference",
   "inputs": {"beam": {}, "constraints": {}, "stock_thicknesses_m": []},
   "assumptions": {},
@@ -425,6 +425,9 @@ material and stock thickness, the tip load at which each constraint is exactly m
       "load_reserve_ratio": 0.4725,
       "load_reserve_ratio_display": "0.4725",
       "load_reserve_passes": false,
+      "passes": false,
+      "evidence_status": "inline",
+      "failed_constraints": ["tip_deflection"],
       "diagnostics": {}
     }
   ],
@@ -432,6 +435,7 @@ material and stock thickness, the tip load at which each constraint is exactly m
     "evaluated_count": 3,
     "governing_constraint_counts": {"deflection": 3, "yield": 0, "both": 0},
     "passing_pair_count": 2,
+    "withheld_pair_count": 0,
     "min_load_reserve_ratio": 0.4725,
     "max_load_reserve_ratio": 2.1875
   }
@@ -441,23 +445,43 @@ material and stock thickness, the tip load at which each constraint is exactly m
 | Field | Meaning |
 |---|---|
 | `deflection_limit_n` | Applied tip load at which the tip deflection equals `max_tip_deflection_m`. |
-| `yield_limit_n` | Applied tip load at which the yield safety factor equals `min_yield_safety_factor`. |
-| `governing_limit_n` | `min(deflection_limit_n, yield_limit_n)`. |
-| `governing_constraint` | `deflection`, `yield`, or `both` when the two limits agree within a 1e-12 relative tolerance. |
-| `load_reserve_ratio` | `governing_limit_n / tip_force_n`: how far the applied tip load is from the governing limit. |
-| `load_reserve_passes` | True when `load_reserve_ratio >= 1`. |
+| `yield_limit_n` | Applied tip load at which the yield safety factor equals `min_yield_safety_factor`; `null` when the pair is withheld. |
+| `governing_limit_n` | `min(deflection_limit_n, yield_limit_n)`; `null` when the pair is withheld. |
+| `governing_constraint` | `deflection`, `yield`, `both` when the two limits agree within a 1e-12 relative tolerance, or `lacks_applicable_evidence` for a withheld pair. |
+| `load_reserve_ratio` | `governing_limit_n / tip_force_n`: how far the applied tip load is from the governing limit; `null` when the pair is withheld. |
+| `load_reserve_passes` | True when `load_reserve_ratio >= 1`; always false when the pair is withheld. |
+| `passes` | True when the pair meets every constraint (same verdict as `load_reserve_passes`); always false when withheld. |
+| `evidence_status` | `inline` (case's own values), `catalog` (resolved through the catalog) or `withheld` (no applicable yield evidence). |
+| `failed_constraints` | Constraint names the pair fails, for example `tip_deflection` or `yield_safety`; empty when `passes` is true and `["lacks_applicable_evidence"]` for a withheld pair. |
 | `diagnostics` | `slenderness_ratio`, `slender_beam_applicable`, `deflection_to_length_ratio`, `yield_limit_small_deflection_valid`, `max_tip_load_yield_n`, `self_weight_n`, `self_weight_tip_deflection_mm`. |
 
-The envelope is a teaching surface, so it accepts only inline material properties. A case whose
-materials carry `catalog_id` is rejected with `invalid_input` and error code
-`inline_properties_required` (exit code `2`), whether or not `--catalog` is supplied: teaching
-limits must never depend silently on catalog evidence resolution. `numerical_range` is reported the
-same way as in the result envelope.
+Catalog-backed cases are evaluated through the explicit catalog, exactly like the result envelope:
+`python -m metron --envelope <case.json> --catalog <catalog.json>`. A case whose materials carry
+`catalog_id` without `--catalog` is rejected with `invalid_input`, error code `catalog_required`
+(path `$.catalog`) and exit code `2`; an unreadable, malformed or ambiguous catalog gives
+`invalid_catalog`. `numerical_range` is reported the same way as in the result envelope.
+
+Yield evidence is fail-closed. When no catalog yield record applies to a material at a stock
+thickness, the pair is withheld instead of estimated: `yield_limit_n`, `governing_limit_n`,
+`governing_limit_n_display`, `load_reserve_ratio` and `load_reserve_ratio_display` are `null`,
+`governing_constraint` is `lacks_applicable_evidence`, `evidence_status` is `withheld`,
+`failed_constraints` is `["lacks_applicable_evidence"]`, and `passes` and `load_reserve_passes` are
+false. The pair still reports `deflection_limit_n`, `mass_g` and `diagnostics`, including
+`yield_limit_small_deflection_valid`, so callers can see why the evidence was refused. Withheld
+pairs are counted in `summary.withheld_pair_count` and in `summary.governing_constraint_counts`;
+they never count as passing and are excluded from `min_load_reserve_ratio` and
+`max_load_reserve_ratio`.
+
+`--envelope` exits `0` when at least one pair passes (`summary.passing_pair_count > 0`), `1` when
+the envelope is valid but no pair passes (including a case whose pairs are all withheld), and `2`
+for invalid input, including `catalog_required` and `invalid_catalog`.
 
 `python -m metron.envelope <case.json>` keeps rendering the same rows as CSV with the columns
 `material_id`, `thickness_mm`, `mass_g`, `deflection_limit_n`, `yield_limit_n`,
-`governing_limit_n`, `governing_constraint` and `load_reserve_ratio`. On a catalog-backed case it
-prints no rows, writes the reason to standard error and exits `2`.
+`governing_limit_n`, `governing_constraint` and `load_reserve_ratio`. Pass `--catalog` to evaluate
+a catalog-backed case. CSV rows must be numeric, so on a case without an explicit catalog, or one
+that would emit a withheld (`null`) row, it prints no rows, writes the reason to standard error and
+exits `2`.
 
 ## 5. API surface
 

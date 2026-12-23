@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_CASE = ROOT / "cases" / "support_arm_reference.json"
+CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
 
 
 def run_cli(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -183,7 +184,20 @@ class EnvelopeFlagTests(unittest.TestCase):
         self.assertNotIn("Traceback", completed.stderr)
         payload = json.loads(completed.stdout)
         self.assertEqual(payload["status"], "invalid_input")
-        self.assertEqual(payload["errors"][0]["code"], "inline_properties_required")
+        self.assertEqual(payload["errors"][0]["code"], "catalog_required")
+        self.assertEqual(payload["errors"][0]["path"], "$.catalog")
+
+    def test_envelope_flag_unlocks_catalog_cases_with_an_explicit_catalog(self) -> None:
+        completed = run_cli(
+            "--envelope",
+            str(REFERENCE_CASE.with_name("support_arm_synthetic_extrusion.json")),
+            "--catalog",
+            str(CATALOG),
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        payload = json.loads(completed.stdout)
+        self.assertEqual(payload["summary"]["passing_pair_count"], 2)
+        self.assertEqual(payload["summary"]["withheld_pair_count"], 0)
 
     def test_envelope_flag_reports_a_missing_file_without_a_traceback(self) -> None:
         completed = run_cli("--envelope", "cases/does-not-exist.json")
