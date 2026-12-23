@@ -28,6 +28,8 @@ Omit `-o` to write to stdout. A worked example is
   rejected.
 - Output is deterministic: identical JSON gives byte-identical Markdown. There is no
   timestamp, path or environment data in the report.
+- Both output routes emit LF-only newlines on every platform, so redirected stdout and
+  `-o` produce the same bytes (including on Windows).
 - An `invalid_input` envelope is rendered as a short validation-error report, not as an
   engineering result.
 - Case-supplied text (titles, descriptions, names, provenance, notes, messages) is

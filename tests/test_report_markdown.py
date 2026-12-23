@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from io import BytesIO
 from pathlib import Path
+from unittest import mock
 
 from hephaistos import Metron
-from metron.report_markdown import UnsupportedResultError, render_markdown
+from metron.report_markdown import (
+    UnsupportedResultError,
+    _write_stdout,
+    render_markdown,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "metron" / "data" / "materials_catalog.json"
@@ -325,6 +332,51 @@ class EnvelopeContractTests(unittest.TestCase):
             completed = run_report_cli(str(source))
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("# Metron report: invalid input", completed.stdout)
+
+
+class StdoutNewlineTests(unittest.TestCase):
+    """Redirected stdout must not gain CR characters on Windows."""
+
+    def setUp(self) -> None:
+        self.report = report_for(EXTRUSION_CASE, CATALOG)
+
+    def test_redirected_stdout_matches_the_output_option_byte_for_byte(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "result.json"
+            piped = Path(directory) / "piped.md"
+            written = Path(directory) / "written.md"
+            source.write_text(json.dumps(self.report), encoding="utf-8")
+
+            environment = os.environ.copy()
+            environment["PYTHONUTF8"] = "1"
+            with piped.open("wb") as stream:
+                completed = subprocess.run(
+                    [sys.executable, "-m", "metron.report_markdown", str(source)],
+                    cwd=ROOT,
+                    stdout=stream,
+                    stderr=subprocess.PIPE,
+                    env=environment,
+                    check=False,
+                )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            completed = run_report_cli(str(source), "-o", str(written))
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+
+            piped_bytes = piped.read_bytes()
+            self.assertNotIn(b"\r\n", piped_bytes)
+            self.assertEqual(piped_bytes, written.read_bytes())
+            self.assertEqual(piped_bytes, render_markdown(self.report).encode("utf-8"))
+
+    def test_write_stdout_forces_lf_on_a_windows_style_stream(self) -> None:
+        buffer = BytesIO()
+        stream = io.TextIOWrapper(buffer, encoding="utf-8", newline="\r\n")
+        with mock.patch.object(sys, "stdout", stream):
+            _write_stdout("first\nsecond\n")
+        stream.flush()
+        payload = buffer.getvalue()
+        self.assertNotIn(b"\r\n", payload)
+        self.assertEqual(payload, b"first\nsecond\n")
+        stream.detach()
 
 
 if __name__ == "__main__":
