@@ -182,7 +182,7 @@ def check_envelope_withheld(
         )
     if completed.stdout != "":
         raise AssertionError("withheld envelope wrote partial CSV to stdout")
-    if "inline properties" not in completed.stderr or "Traceback" in completed.stderr:
+    if "Supply its catalog" not in completed.stderr or "Traceback" in completed.stderr:
         raise AssertionError(
             "withheld envelope diagnostic is missing or contains a traceback: "
             f"{completed.stderr!r}"
