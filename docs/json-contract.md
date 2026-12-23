@@ -483,6 +483,24 @@ a catalog-backed case. CSV rows must be numeric, so on a case without an explici
 that would emit a withheld (`null`) row, it prints no rows, writes the reason to standard error and
 exits `2`.
 
+### Structured JSON output from the envelope entry point
+
+`python -m metron.envelope <case.json> [--catalog <catalog.json>] --json` emits the same payload as
+`python -m metron --envelope` (both call `metron.envelope.envelope_dict`) instead of CSV rows. The
+payload includes `limits[]` with the per-pair `diagnostics` object listed above, and withheld pairs
+carry the withheld form explicitly: `evidence_status` is `withheld`, `yield_limit_n`,
+`governing_limit_n` and `load_reserve_ratio` are `null`, `governing_constraint` is
+`lacks_applicable_evidence`, and `passes` is false. Nothing is estimated or dropped.
+
+The JSON route exits `0` on any valid input, including a case whose pairs are all withheld, because
+the payload can represent withheld evidence without inventing a number. That differs from the CSV
+route above, which exits `2` rather than print a `null` row. Invalid input — an unreadable case,
+`catalog_required` when materials carry `catalog_id` without `--catalog`, or `invalid_catalog` —
+exits `2` with the reason on standard error. The JSON route does not use the `--envelope` pass-count
+exit scheme (`0` when a pair passes, `1` when none does). The payload is written as UTF-8 JSON with
+two-space indentation; it parses to the same object as `--envelope`, though the serialized text is
+not promised to be byte-identical because the CLI escapes non-ASCII by default.
+
 ## 5. API surface
 
 The public Python entry point is `hephaistos.Metron`:

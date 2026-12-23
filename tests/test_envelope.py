@@ -173,6 +173,42 @@ class EnvelopeTests(unittest.TestCase):
                 if message:
                     self.assertIn(message, result.stderr)
 
+    def test_cli_json_matches_envelope_dict_for_an_inline_case(self):
+        filename = "support_arm_reference.json"
+        case = load_case_file(ROOT / "cases" / filename)
+        expected = envelope_dict(case)
+        result = self.run_cli(filename, "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload, expected)
+        self.assertEqual(payload["mode"], "load_envelope")
+        self.assertEqual(len(payload["limits"]), len(case.materials) * len(case.stock_thicknesses_m))
+        for row in payload["limits"]:
+            self.assertIn("yield_limit_small_deflection_valid", row["diagnostics"])
+
+    def test_cli_json_withheld_catalog_case_exits_zero_with_null_limits(self):
+        filename = "support_arm_withheld_10mm.json"
+        case = load_case_file(ROOT / "cases" / filename)
+        expected = envelope_dict(case, CATALOG)
+        result = self.run_cli(filename, "--catalog", str(CATALOG), "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload, expected)
+        self.assertEqual(payload["summary"]["withheld_pair_count"], 1)
+        withheld, = [row for row in payload["limits"] if row["evidence_status"] == "withheld"]
+        self.assertIsNone(withheld["yield_limit_n"])
+        self.assertIsNone(withheld["governing_limit_n"])
+        self.assertIsNone(withheld["load_reserve_ratio"])
+        self.assertEqual(withheld["governing_constraint"], "lacks_applicable_evidence")
+        self.assertFalse(withheld["passes"])
+
+    def test_cli_json_catalog_required_exits_two_without_payload(self):
+        result = self.run_cli("support_arm_withheld_10mm.json", "--json")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("catalog", result.stderr)
+
 
 class EnvelopeDiagnosticsTests(unittest.TestCase):
     """The envelope reports model validity; it never changes a limit."""
