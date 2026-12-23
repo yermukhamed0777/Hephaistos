@@ -80,6 +80,20 @@ Utilization under the values used: tip deflection 2.1164 of its limit, yield saf
 
 **Yield-evidence eligibility:** eligible
 
+**Model-validity diagnostics**
+
+| Field | Value |
+|---|---|
+| Slenderness L/t | 33.3333 (Euler-Bernoulli guidance: L/t >= 10) |
+| Slender-beam model applies | yes |
+| Tip deflection delta/L | 0.010582 (small-deflection guidance: delta/L <= 0.05) |
+| Yield limit within small deflection | yes |
+| Tip load at yield | 33 N |
+| Self-weight | 0.158868 N (reported, not applied) |
+| Self-weight tip deflection | 0.00630428 mm |
+
+Diagnostics are reported only: they never change a pass/fail decision, the governing constraint or the selection. Self-weight is reported, not applied, so the checks above exclude it.
+
 **Yield evidence**
 
 | Field | Value |
@@ -118,6 +132,20 @@ Utilization under the values used: tip deflection 0.892857 of its limit, yield s
 
 **Yield-evidence eligibility:** eligible
 
+**Model-validity diagnostics**
+
+| Field | Value |
+|---|---|
+| Slenderness L/t | 25 (Euler-Bernoulli guidance: L/t >= 10) |
+| Slender-beam model applies | yes |
+| Tip deflection delta/L | 0.00446429 (small-deflection guidance: delta/L <= 0.05) |
+| Yield limit within small deflection | yes |
+| Tip load at yield | 58.6667 N |
+| Self-weight | 0.211824 N (reported, not applied) |
+| Self-weight tip deflection | 0.00354615 mm |
+
+Diagnostics are reported only: they never change a pass/fail decision, the governing constraint or the selection. Self-weight is reported, not applied, so the checks above exclude it.
+
 **Yield evidence**
 
 | Field | Value |
@@ -151,6 +179,20 @@ Utilization under the values used: tip deflection 0.892857 of its limit, yield s
 Utilization under the values used: tip deflection 0.457143 of its limit, yield safety 0.109091 of its minimum. The larger fraction governs.
 
 **Yield-evidence eligibility:** eligible
+
+**Model-validity diagnostics**
+
+| Field | Value |
+|---|---|
+| Slenderness L/t | 20 (Euler-Bernoulli guidance: L/t >= 10) |
+| Slender-beam model applies | yes |
+| Tip deflection delta/L | 0.00228571 (small-deflection guidance: delta/L <= 0.05) |
+| Yield limit within small deflection | yes |
+| Tip load at yield | 91.6667 N |
+| Self-weight | 0.26478 N (reported, not applied) |
+| Self-weight tip deflection | 0.00226954 mm |
+
+Diagnostics are reported only: they never change a pass/fail decision, the governing constraint or the selection. Self-weight is reported, not applied, so the checks above exclude it.
 
 **Yield evidence**
 

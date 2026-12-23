@@ -20,6 +20,10 @@ The unloaded indicator read 3.48 mm. Subtracting that baseline gives the displac
 
 The root-mean-square residual was **0.099 mm**. The measured slope, fitted through the tared origin, was **0.865 mm/N**, compared with **0.836 mm/N** from Metron. The beam moved farther than predicted at every load. Clamp compliance, the exact distance from the clamp to the measurement point, and uncertainty in thickness or modulus could contribute. The published readings cannot distinguish among these effects or establish repeatability. This comparison addresses static elastic deflection on the published specimen. The [FreeCAD benchmark](README.md) uses a different geometry.
 
+## Tolerance
+
+The source report states no acceptance band, so the one used here is written down rather than implied: the prediction counts as consistent with these readings when the RMSE is at or below **0.10 mm** and the fitted slope is within **±5%** of the measured slope. The observed RMSE of 0.099 mm and slope difference of +3.46% fall inside that band, with the slope close to its edge. The band is sized for the 0.01 mm dial resolution, a single reading per load, the tared baseline, and the unquantified clamp compliance described above. It is a working criterion for this page, not a figure taken from the source.
+
 Run from the repository root to reproduce the comparison using the existing Metron calculation.
 
 ```python

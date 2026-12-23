@@ -137,6 +137,72 @@ class AcceptanceCaseTests(unittest.TestCase):
             self.assertIn("**Yield evidence**", block)
 
 
+class ModelValidityDiagnosticsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.report = report_for(EXTRUSION_CASE, CATALOG)
+
+    def test_every_candidate_reports_the_envelope_diagnostics(self) -> None:
+        markdown = render_markdown(self.report)
+        for block in markdown.split("### Candidate ")[1:]:
+            self.assertIn("**Model-validity diagnostics**", block)
+            self.assertIn("| Slenderness L/t |", block)
+            self.assertIn("| Slender-beam model applies | yes |", block)
+            self.assertIn("(small-deflection guidance: delta/L <= 0.05)", block)
+            self.assertIn("(reported, not applied)", block)
+            self.assertIn("never change a pass/fail decision", block)
+
+    def test_diagnostic_values_are_rendered_from_the_envelope(self) -> None:
+        markdown = render_markdown(self.report)
+        self.assertIn(
+            "| Slenderness L/t | 33.3333 (Euler-Bernoulli guidance: L/t >= 10) |", markdown
+        )
+        self.assertIn(
+            "| Tip deflection delta/L | 0.010582 "
+            "(small-deflection guidance: delta/L <= 0.05) |",
+            markdown,
+        )
+        self.assertIn("| Tip load at yield | 33 N |", markdown)
+        self.assertIn("| Self-weight | 0.158868 N (reported, not applied) |", markdown)
+        self.assertIn("| Self-weight tip deflection | 0.00630428 mm |", markdown)
+        self.assertNotIn("> **Model-validity warning:**", markdown)
+
+    def test_diagnostics_come_from_the_envelope_not_a_recomputation(self) -> None:
+        self.report["candidates"][0]["diagnostics"].update(
+            slenderness_ratio=3.0,
+            slender_beam_applicable=False,
+            deflection_to_length_ratio=0.25,
+            yield_limit_small_deflection_valid=False,
+        )
+        markdown = render_markdown(self.report)
+        self.assertIn("| Slenderness L/t | 3 (Euler-Bernoulli guidance: L/t >= 10) |", markdown)
+        self.assertIn("| Slender-beam model applies | no |", markdown)
+        self.assertIn("| Yield limit within small deflection | no |", markdown)
+        self.assertIn("> **Model-validity warning:**", markdown)
+        self.assertIn("L/t = 3", markdown)
+        self.assertIn("delta/L = 0.25", markdown)
+
+    def test_diagnostics_never_change_the_decision(self) -> None:
+        baseline = render_markdown(self.report)
+        self.report["candidates"][0]["diagnostics"].update(
+            slender_beam_applicable=False, yield_limit_small_deflection_valid=False
+        )
+        mutated = render_markdown(self.report)
+
+        def key_lines(text: str, prefix: str) -> list[str]:
+            return [line for line in text.splitlines() if line.startswith(prefix)]
+
+        for prefix in ("**Decision:**", "**Governing constraint", "| 1 |"):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(key_lines(baseline, prefix), key_lines(mutated, prefix))
+
+    def test_candidate_without_diagnostics_renders_without_the_block(self) -> None:
+        del self.report["candidates"][0]["diagnostics"]
+        markdown = render_markdown(self.report)
+        first_candidate = markdown.split("### Candidate ")[1].split("### Candidate ")[0]
+        self.assertNotIn("**Model-validity diagnostics**", first_candidate)
+        self.assertIn("**Decision:** rejected", first_candidate)
+
+
 class EscapingTests(unittest.TestCase):
     def test_case_text_cannot_break_tables_or_headings(self) -> None:
         document = json.loads(REFERENCE_CASE.read_text(encoding="utf-8"))

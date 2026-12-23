@@ -14,6 +14,9 @@ Not published. Draft release candidate only; publication is on hold.
 - Adds model-validity diagnostics to every candidate: slenderness, deflection
   ratio, the small-deflection validity of the yield limit, and a reported-only
   self-weight cross-check.
+- Renders those diagnostics in the Markdown report as a per-candidate table
+  with a warning callout when a model-validity assumption fails, and extends
+  the installed-wheel smoke test to `--envelope` and `Metron.envelope()`.
 - Rejects ambiguous, null, malformed, overlapping and non-finite applicable
   catalog modulus/density records with deterministic `invalid_catalog`
   diagnostics (PR #24 and follow-up commits).
