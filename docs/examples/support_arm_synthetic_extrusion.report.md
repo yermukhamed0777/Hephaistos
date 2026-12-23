@@ -7,7 +7,7 @@ The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit a
 | Field | Value |
 |---|---|
 | Status | `feasible` |
-| Tool | metron 0.3.0 |
+| Tool | metron 0.4.0 |
 | Result schema | 1.0 |
 | Case | `support-arm-synthetic-extrusion` |
 

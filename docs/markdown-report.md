@@ -49,14 +49,22 @@ Exit codes:
 2. Inputs and design limits, plus the case-file unit names.
 3. Assumptions exactly as recorded in the envelope.
 4. Materials: ID, name, product form, modulus, density, inline yield input and provenance.
-5. Candidates: a summary table, then for every candidate three independent blocks:
+5. Candidates: a summary table, then for every candidate four independent blocks:
    - **Governing constraint (numerical)**, the solver's `governing_constraint`, plus each
      check's utilization so the controlling check is traceable;
    - **Yield-evidence eligibility**, kept separate from the numerical control, with
      `lacks_applicable_evidence` when no record applies;
    - **Yield evidence**, the value used, its basis, applicability, catalog record, source
      document, source URL and page/table/row locator, product form and thickness interval,
-     or why no record applies. A nominal yield calculation is labelled as such.
+     or why no record applies. A nominal yield calculation is labelled as such;
+   - **Model-validity diagnostics**, a seven-field reported-only table (slenderness `L/t`,
+     slender-beam applicability, applied-load `delta/L`, yield-limit small-deflection
+     validity judged at the yield load, tip load at yield, self-weight and its tip
+     deflection) with its thresholds restated. A warning callout follows the table when
+     `slender_beam_applicable` or `yield_limit_small_deflection_valid` is false. Diagnostic
+     values are reported only and never change a pass/fail decision, the governing
+     constraint, or the selection. A candidate without a diagnostics block renders without
+     this block.
 6. Selection or the reason no candidate qualified, with failure counts.
 
 ## Versioning

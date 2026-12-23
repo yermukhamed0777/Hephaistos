@@ -258,7 +258,7 @@ class InvalidInputTests(unittest.TestCase):
 
 
 class EnvelopeApiTests(unittest.TestCase):
-    """``Metron.envelope()`` keeps the inline-only teaching policy on the facade."""
+    """``Metron.envelope()`` mirrors the CLI for inline and catalog-backed cases."""
 
     def test_reference_envelope_matches_the_cli_payload(self) -> None:
         metron = Metron.from_file(REFERENCE_CASE)

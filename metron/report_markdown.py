@@ -144,9 +144,11 @@ def _render_diagnostics(candidate: Mapping[str, Any]) -> list[str]:
         )
     if deflection_ok is False:
         warnings.append(
-            f"The yield limit assumes small deflections, but delta/L = "
-            f"{_fmt(deflection_ratio)} at the applied load exceeds the guidance of 0.05, so "
-            f"the linear yield limit is outside the model's validated range."
+            f"The yield limit assumes small deflections. Its small-deflection check is "
+            f"judged at the tip load that reaches the minimum yield safety factor "
+            f"(tip load at yield: {_quantity(diagnostics.get('max_tip_load_yield_n'), 'N')}), "
+            f"where the guidance of delta/L <= 0.05 is not met, so the linear yield "
+            f"limit is outside the model's validated range."
         )
     if warnings:
         lines += ["> **Model-validity warning:** " + " ".join(warnings), ""]

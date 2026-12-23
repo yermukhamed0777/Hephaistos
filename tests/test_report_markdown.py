@@ -179,7 +179,53 @@ class ModelValidityDiagnosticsTests(unittest.TestCase):
         self.assertIn("| Yield limit within small deflection | no |", markdown)
         self.assertIn("> **Model-validity warning:**", markdown)
         self.assertIn("L/t = 3", markdown)
-        self.assertIn("delta/L = 0.25", markdown)
+        self.assertIn("minimum yield safety factor", markdown)
+
+    def test_large_applied_deflection_ratio_alone_does_not_invalidate_the_yield_limit(
+        self,
+    ) -> None:
+        self.report["candidates"][0]["diagnostics"].update(
+            deflection_to_length_ratio=0.25,
+            yield_limit_small_deflection_valid=True,
+        )
+        markdown = render_markdown(self.report)
+        self.assertIn(
+            "| Tip deflection delta/L | 0.25 "
+            "(small-deflection guidance: delta/L <= 0.05) |",
+            markdown,
+        )
+        self.assertIn("| Yield limit within small deflection | yes |", markdown)
+        self.assertNotIn("> **Model-validity warning:**", markdown)
+
+    def test_yield_limit_warning_quotes_the_yield_load_not_the_applied_ratio(self) -> None:
+        baseline = render_markdown(self.report)
+        self.report["candidates"][0]["diagnostics"].update(
+            deflection_to_length_ratio=0.002,
+            yield_limit_small_deflection_valid=False,
+            max_tip_load_yield_n=42.5,
+        )
+        markdown = render_markdown(self.report)
+        self.assertIn(
+            "| Tip deflection delta/L | 0.002 "
+            "(small-deflection guidance: delta/L <= 0.05) |",
+            markdown,
+        )
+        warning = next(
+            line
+            for line in markdown.splitlines()
+            if line.startswith("> **Model-validity warning:**")
+        )
+        self.assertIn("minimum yield safety factor", warning)
+        self.assertIn("42.5 N", warning)
+        self.assertIn("delta/L <= 0.05 is not met", warning)
+        self.assertNotIn("delta/L = 0.002", warning)
+
+        def key_lines(text: str, prefix: str) -> list[str]:
+            return [line for line in text.splitlines() if line.startswith(prefix)]
+
+        for prefix in ("**Decision:**", "**Governing constraint", "| 1 |"):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(key_lines(baseline, prefix), key_lines(markdown, prefix))
 
     def test_diagnostics_never_change_the_decision(self) -> None:
         baseline = render_markdown(self.report)

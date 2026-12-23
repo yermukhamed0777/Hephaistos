@@ -136,8 +136,9 @@ def check_release_cases(cases: Path, catalog: dict) -> None:
             "tip_deflection_exceeds_limit",
         ], rejected
 
+        withheld_case = cases / "support_arm_withheld_10mm.json"
         withheld = check_cli_case(
-            cases / "support_arm_withheld_10mm.json", temporary, 1, "no_feasible_candidate",
+            withheld_case, temporary, 1, "no_feasible_candidate",
             (
                 "**Governing constraint (numerical):** yield safety factor",
                 "**Yield-evidence eligibility:** no applicable yield record",
@@ -157,16 +158,29 @@ def check_release_cases(cases: Path, catalog: dict) -> None:
         assert {pair["evidence_status"] for pair in passing_envelope["limits"]} == {"inline"}
 
         withheld_envelope = check_envelope_case(
-            cases / "support_arm_withheld_10mm.json", 1, 0, 1, catalog=catalog_path,
+            withheld_case, 1, 0, 1, catalog=catalog_path,
         )
         withheld_pair = withheld_envelope["limits"][0]
         assert withheld_pair["evidence_status"] == "withheld", withheld_pair
         assert withheld_pair["yield_limit_n"] is None, withheld_pair
 
-        api_envelope = Metron.from_file(reference, catalog=catalog_path).envelope()
+        api_envelope = Metron.from_file(reference).envelope()
         assert api_envelope["summary"] == passing_envelope["summary"], api_envelope["summary"]
         assert api_envelope["limits"] == passing_envelope["limits"], api_envelope
-        print("Python API envelope matches the installed CLI envelope")
+
+        withheld_api_envelope = Metron.from_file(
+            withheld_case, catalog=catalog_path
+        ).envelope()
+        assert withheld_api_envelope["summary"] == withheld_envelope["summary"], (
+            withheld_api_envelope["summary"]
+        )
+        assert withheld_api_envelope["limits"] == withheld_envelope["limits"], (
+            withheld_api_envelope
+        )
+        print(
+            "Python API envelope matches the installed CLI envelope for inline and "
+            "catalog-backed cases"
+        )
 
         case["beam"]["width_mm"] = 0
         invalid_case = temporary / "invalid-width.json"
