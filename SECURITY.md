@@ -62,9 +62,10 @@ the issue forms described in [CONTRIBUTING.md](CONTRIBUTING.md):
 
 ## Scope and versions
 
-The current published release line is v0.2.0; the v0.3.0 candidate on
-branch `codex/next-maintenance-release` is unreleased and reports version `0.3.0`. This repository
-declares no security backport window or support schedule. When reporting an issue that
-is not sensitive, include the version output, installation method, operating
-system, Python version and exact command. If you are unsure whether something
-is sensitive, omit the sensitive details until a private channel is available.
+The current published release line is v0.3.0 (`hephaistos-metron==0.3.0` on
+PyPI). Unreleased development branches, including the v0.4.0 candidate, are
+not published releases. This repository declares no security backport window
+or support schedule. When reporting an issue that is not sensitive, include
+the version output, installation method, operating system, Python version and
+exact command. If you are unsure whether something is sensitive, omit the
+sensitive details until a private channel is available.
