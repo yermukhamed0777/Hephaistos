@@ -288,6 +288,32 @@ The lighter 3 mm and 4 mm versions of the low-density material are rejected on d
 
 ---
 
+## Portfolio visuals
+
+The teaching arm can also be screened with cited public properties for
+**6061-T6**, **5052-H32** and **mild steel represented by ASTM A36**. Those
+values are handbook screening numbers, not catalog records and not design
+allowables. The bundled catalogs remain synthetic.
+
+![Mass versus thickness for 6061-T6, 5052-H32 and mild steel](docs/portfolio/mass-vs-thickness.svg)
+
+![Deflection-governed and yield-governed regions](docs/portfolio/governing-regions.svg)
+
+At the 10 N teaching load, deflection sets the minimum thickness for all three
+materials. On the 3/4/5 mm set, 6061-T6 and 5052-H32 select 4 mm; A36 already
+passes at 3 mm and is heavier because of density. Sources, the hand check and
+the governing-region chart are in
+[`docs/portfolio/selection-charts.md`](docs/portfolio/selection-charts.md).
+
+A real-versus-synthetic stiffness comparison **cannot be made from the current
+repository**. The left panel below is the invented workflow data; the right
+panel has no real curve because issue #5 readings are missing. See
+[`docs/portfolio/real-vs-synthetic.md`](docs/portfolio/real-vs-synthetic.md).
+
+![Synthetic comparison beside the missing real bench curve](docs/portfolio/real-vs-synthetic.svg)
+
+---
+
 ## Derivation
 
 For a straight, slender, homogeneous, isotropic, linearly elastic beam with an ideal clamp and a transverse point load at the free end, Euler–Bernoulli beam theory gives:
@@ -401,7 +427,8 @@ Coverage includes:
 - selection across materials, exact-mass tie-breaking and no-feasible-candidate outcomes;
 - the normal CLI entry point, all three exit codes and machine-readable validation errors;
 - the synthetic catalog-backed selection, product-form and thickness rejection, and Python/CLI agreement;
-- the synthetic cantilever comparison workflow and the FreeCAD/CalculiX mesh study.
+- the synthetic cantilever comparison workflow and the FreeCAD/CalculiX mesh study;
+- the portfolio selection-chart calculations and the labeled real-vs-synthetic figure.
 
 The local result and exact commands are recorded in [`docs/verification.md`](docs/verification.md). GitHub Actions runs the same tests on push and pull request via [`.github/workflows/ci.yml`](https://github.com/yermukhamed0777/Hephaistos/blob/main/.github/workflows/ci.yml); the workflow file is repository-only and is not included in the sdist.
 
@@ -438,6 +465,7 @@ Hephaistos/
 │   ├── support_arm_synthetic_extrusion.json # synthetic extrusion-like selection
 │   └── support_arm_synthetic_sheet.json # synthetic sheet-like selection
 ├── docs/
+│   ├── portfolio/                      # selection charts and real-vs-synthetic report
 │   ├── synthetic-extrusion-selection.md # worked synthetic selection
 │   ├── cantilever-workflow.md          # end-to-end entry point
 │   ├── markdown-report.md              # report command and behavior

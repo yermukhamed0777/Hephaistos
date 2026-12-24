@@ -8,7 +8,9 @@ distribution version `0.2.0`; this candidate declares `0.3.0`. The onboarding
 documentation added in this change does not alter runtime behavior. All bundled
 materials, catalogs, examples, and readings are synthetic teaching fixtures;
 physical validation remains pending under
-[issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5).
+[issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5). The
+portfolio charts in `docs/portfolio/` cite public screening values for named
+alloys; those values are not catalog records.
 
 This guide describes the code that exists on that baseline. Planned work is
 kept separate in [Existing architecture versus future proposals](#existing-architecture-versus-future-proposals).
@@ -55,6 +57,7 @@ Hephaistos/
 │   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md, release-checklist-v0.3.0.md
 │   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md
 │   ├── roadmap.md
+│   ├── portfolio/                       # selection charts and real-vs-synthetic report
 │   ├── synthetic-extrusion-selection.md
 │   ├── uncertainty.md
 │   └── verification.md
