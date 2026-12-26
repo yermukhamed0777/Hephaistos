@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from .beam import (
     beam_mass,
     deflection_to_length_ratio,
-    is_slender_beam,
-    is_small_deflection,
+    MAX_SMALL_DEFLECTION_RATIO,
+    MIN_SLENDERNESS_RATIO,
     maximum_bending_stress,
     max_tip_load_for_yield,
     second_moment_of_area,
@@ -20,6 +21,7 @@ from .beam import (
     yield_safety_factor,
 )
 from .case import Case, Material
+from .units import M_TO_MM
 from .catalog import (
     CODE_AMBIGUOUS_RECORD,
     CODE_DUPLICATE_MATERIAL,
@@ -519,6 +521,15 @@ def _require_representable(
             )
 
 
+def _diagnostic(function: Callable[..., float], *args: float) -> float | None:
+    """A missing range-limited teaching value must not reject a finite design."""
+    try:
+        value = function(*args)
+    except (ArithmeticError, ValueError):
+        return None
+    return value if math.isfinite(value) and value > 0 else None
+
+
 @dataclass(frozen=True)
 class CandidateResult:
     """One material and one stock thickness, evaluated in SI."""
@@ -551,6 +562,13 @@ class CandidateResult:
     max_tip_load_yield_n: float | None = None
     self_weight_n: float | None = None
     self_weight_tip_deflection_m: float | None = None
+
+    @property
+    def self_weight_tip_deflection_mm(self) -> float | None:
+        if self.self_weight_tip_deflection_m is None:
+            return None
+        value = self.self_weight_tip_deflection_m * M_TO_MM
+        return value if math.isfinite(value) else None
 
     @property
     def meets_all_constraints(self) -> bool:
@@ -656,36 +674,6 @@ def evaluate_case(
                 source_note = yield_evidence.source_note
                 interval_applies = yield_evidence.applies
                 safety = yield_safety_factor(yield_pa, stress)
-                # Model-validity diagnostics. These only describe the teaching
-                # envelope; they never take part in pass/fail or selection.
-                slenderness = slenderness_ratio(beam.length_m, thickness_m)
-                slender_beam = is_slender_beam(beam.length_m, thickness_m)
-                deflection_ratio = deflection_to_length_ratio(deflection, beam.length_m)
-                yield_load = max_tip_load_for_yield(
-                    yield_pa,
-                    limits.min_yield_safety_factor,
-                    beam.length_m,
-                    beam.width_m,
-                    thickness_m,
-                )
-                yield_eval_deflection = tip_deflection(
-                    yield_load,
-                    beam.length_m,
-                    beam.width_m,
-                    thickness_m,
-                    modulus_pa,
-                )
-                yield_small_deflection = is_small_deflection(
-                    yield_eval_deflection, beam.length_m
-                )
-                self_weight = self_weight_force(mass)
-                self_weight_deflection = self_weight_tip_deflection(
-                    mass,
-                    beam.length_m,
-                    beam.width_m,
-                    thickness_m,
-                    modulus_pa,
-                )
             except (ArithmeticError, ValueError) as exc:
                 raise NumericalRangeError(
                     f"Calculation for material {material.material_id!r} at "
@@ -700,13 +688,31 @@ def evaluate_case(
                     "tip_deflection": deflection,
                     "mass": mass,
                     "yield_safety_factor": safety,
-                    "slenderness_ratio": slenderness,
-                    "max_tip_load_yield": yield_load,
-                    "self_weight_force": self_weight,
-                    "self_weight_tip_deflection": self_weight_deflection,
                 },
                 material.material_id,
                 thickness_m,
+            )
+
+            # Only the selection quantities above are required to be representable.
+            slenderness = _diagnostic(slenderness_ratio, beam.length_m, thickness_m)
+            slender_beam = (
+                None if slenderness is None else slenderness >= MIN_SLENDERNESS_RATIO
+            )
+            deflection_ratio = _diagnostic(deflection_to_length_ratio, deflection, beam.length_m)
+            geometry = (beam.length_m, beam.width_m, thickness_m)
+            yield_load = _diagnostic(
+                max_tip_load_for_yield, yield_pa, limits.min_yield_safety_factor, *geometry
+            )
+            yield_small_deflection = None
+            if yield_load is not None:
+                at_yield = _diagnostic(tip_deflection, yield_load, *geometry, modulus_pa)
+                if at_yield is not None:
+                    ratio = _diagnostic(deflection_to_length_ratio, at_yield, beam.length_m)
+                    if ratio is not None:
+                        yield_small_deflection = ratio <= MAX_SMALL_DEFLECTION_RATIO
+            self_weight = _diagnostic(self_weight_force, mass)
+            self_weight_deflection = _diagnostic(
+                self_weight_tip_deflection, mass, *geometry, modulus_pa
             )
 
             deflection_passes = deflection <= limits.max_tip_deflection_m

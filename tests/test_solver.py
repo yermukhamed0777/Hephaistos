@@ -10,6 +10,8 @@ from dataclasses import replace
 from pathlib import Path
 
 from metron.case import Case, Constraints, Material, load_case_file, parse_case_document
+from metron.envelope import envelope_dict
+from metron.report import report_dict
 from metron.solver import (
     DEFLECTION_REJECTION,
     EVIDENCE_REJECTION,
@@ -48,6 +50,19 @@ class ReferenceSelectionTests(unittest.TestCase):
         self.assertEqual(selected.thickness_m, 0.004)
         self.assertAlmostEqual(selected.mass_kg, 0.0216, places=15)
         self.assertEqual(selected.material.material_id, "SYN-AL-01")
+
+    def test_underflow_in_self_weight_does_not_reject_finite_selection(self) -> None:
+        document = json.loads(REFERENCE_CASE.read_text(encoding="utf-8"))
+        document["materials"][0]["density_kg_m3"] = 1e-315
+        case = parse_case_document(document)
+        result = evaluate_case(case)
+        self.assertEqual(result.status, STATUS_FEASIBLE)
+        self.assertEqual(result.selected.thickness_m, 0.004)
+        self.assertGreater(result.selected.self_weight_n, 0)
+        self.assertIsNone(result.selected.self_weight_tip_deflection_m)
+        json.dumps(report_dict(result), allow_nan=False)
+        limits = envelope_dict(case)["limits"]
+        self.assertIsNone(limits[0]["diagnostics"]["self_weight_tip_deflection_mm"])
 
     def test_3mm_fails_only_the_deflection_limit(self) -> None:
         candidate = candidate_at(self.evaluation, 3.0)

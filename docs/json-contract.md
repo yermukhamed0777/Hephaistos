@@ -302,6 +302,11 @@ teaching model. No diagnostic value takes part in a pass/fail check or in the se
 | `self_weight_n` | `m g` with `g = 9.80665 m/s²`. |
 | `self_weight_tip_deflection_m`, `self_weight_tip_deflection_mm_display` | Tip deflection under uniform self-weight, `W L³ / (8 E I)`, equal to the deflection under a tip load of `3 W / 8`. Reported, never applied, so the limits stay those of the point-load model. |
 
+A diagnostic outside the positive finite numeric range is `null`, as are any flags
+that depend on it. Other diagnostics remain available. This applies to both the
+selection report and load envelope. Required selection quantities and required
+envelope loads still raise `numerical_range` when unrepresentable.
+
 `assumptions.diagnostics` states the thresholds, `assumptions.self_weight` explains the cross-check, and
 `units.raw_output` declares a unit for each numeric diagnostic.
 
