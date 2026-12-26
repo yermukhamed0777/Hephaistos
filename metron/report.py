@@ -194,6 +194,7 @@ def _yield_evidence_dict(evidence: YieldEvidence | None) -> dict[str, object] | 
 def _diagnostics_dict(candidate: CandidateResult) -> dict[str, object]:
     """Model-validity diagnostics; teaching aids, not pass/fail inputs."""
     self_weight_deflection_m = candidate.self_weight_tip_deflection_m
+    millimetres = candidate.self_weight_tip_deflection_mm
     return {
         "slenderness_ratio": candidate.slenderness_ratio,
         "slender_beam_applicable": candidate.slender_beam_applicable,
@@ -206,8 +207,8 @@ def _diagnostics_dict(candidate: CandidateResult) -> dict[str, object]:
         "self_weight_tip_deflection_m": self_weight_deflection_m,
         "self_weight_tip_deflection_mm_display": (
             None
-            if self_weight_deflection_m is None
-            else _display(self_weight_deflection_m * M_TO_MM)
+            if millimetres is None
+            else _display(millimetres)
         ),
     }
 

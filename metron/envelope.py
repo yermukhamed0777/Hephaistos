@@ -81,13 +81,13 @@ class LimitDiagnostics:
 
     material_id: str
     thickness_mm: float
-    slenderness_ratio: float
-    slender_beam_applicable: bool
-    deflection_to_length_ratio: float
-    yield_limit_small_deflection_valid: bool
-    max_tip_load_yield_n: float
-    self_weight_n: float
-    self_weight_tip_deflection_mm: float
+    slenderness_ratio: float | None
+    slender_beam_applicable: bool | None
+    deflection_to_length_ratio: float | None
+    yield_limit_small_deflection_valid: bool | None
+    max_tip_load_yield_n: float | None
+    self_weight_n: float | None
+    self_weight_tip_deflection_mm: float | None
 
 
 def _load_catalog(catalog: Any) -> dict[str, Any] | None:
@@ -202,9 +202,7 @@ def _evaluated_pairs(
             ),
             max_tip_load_yield_n=candidate.max_tip_load_yield_n,
             self_weight_n=candidate.self_weight_n,
-            self_weight_tip_deflection_mm=(
-                candidate.self_weight_tip_deflection_m * M_TO_MM
-            ),
+            self_weight_tip_deflection_mm=candidate.self_weight_tip_deflection_mm,
         )
         pairs.append(
             (
