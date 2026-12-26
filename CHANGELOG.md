@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Adds portfolio selection charts for cited 6061-T6, 5052-H32 and ASTM A36
+  screening values, plus a real-versus-synthetic report that records the
+  missing issue #5 bench curve.
+
 ## Unreleased — v0.3.0 maintenance candidate
 
 Not published. Draft release candidate only; publication is on hold.
