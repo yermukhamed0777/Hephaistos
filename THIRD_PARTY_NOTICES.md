@@ -20,6 +20,11 @@ tool-generated files in the release artifacts.
   repository, wheel or sdist. Documents consulted during earlier development
   are not redistributed; that history is in Git.
 
+The portfolio charts in `docs/portfolio/` cite public screening values for
+6061-T6, 5052-H32 and ASTM A36 by URL. Those pages are not redistributed. The
+cited numbers are facts recorded with attribution for a teaching screen; they
+are not catalog records and not design allowables.
+
 ## Generated files
 
 These are output data, not the tools that wrote them. The tools are not

@@ -8,7 +8,9 @@ catalog-backed load-envelope evaluation, and Markdown diagnostics parity. All
 bundled material records, cases and demo readings are synthetic teaching
 fixtures. A separate benchmark compares published third-party readings;
 physical validation of Hephaistos remains pending under
-[issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5).
+[issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5). The
+portfolio charts in `docs/portfolio/` cite public screening values for named
+alloys; those values are not catalog records.
 
 **Current status — 2026-12-23:** v0.3.0 is published on GitHub and PyPI; the
 v0.4.0 candidate on this branch is not published. Current availability is in
@@ -61,6 +63,7 @@ Hephaistos/
 │   │   release-checklist-v0.4.0.md (draft candidate)
 │   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md, v0.4.0.md (draft candidate)
 │   ├── roadmap.md
+│   ├── portfolio/                       # selection charts and real-vs-synthetic report
 │   ├── synthetic-extrusion-selection.md
 │   ├── uncertainty.md
 │   └── verification.md

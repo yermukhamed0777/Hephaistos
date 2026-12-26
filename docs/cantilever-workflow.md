@@ -130,6 +130,12 @@ comparison demonstrates the workflow; it does not test yield and says nothing ab
 
 ## Stage 6: the in-house bench repeat
 
+The side-by-side status of this synthetic workflow and the missing real curve is
+in [`docs/portfolio/real-vs-synthetic.md`](../docs/portfolio/real-vs-synthetic.md).
+Cited screening charts for 6061-T6, 5052-H32 and ASTM A36 are in
+[`docs/portfolio/selection-charts.md`](../docs/portfolio/selection-charts.md).
+Those charts are not a catalog selection and not a bench result.
+
 **Awaiting equipment.** The procedure and blank three-cycle recording table are in
 [`benchmarks/cantilever/bench-procedure.md`](../benchmarks/cantilever/bench-procedure.md).
 It records stock identity, measured dimensions, clamp setup, load location, instrument
