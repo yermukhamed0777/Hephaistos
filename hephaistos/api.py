@@ -14,8 +14,9 @@ from metron.case import (
     parse_case_document,
 )
 from metron.catalog import CatalogResolutionError, load_catalog_file, validate_catalog
+from metron.envelope import EnvelopeError, envelope_dict
 from metron.report import report_dict
-from metron.solver import CandidateResult, Evaluation, evaluate_case
+from metron.solver import CandidateResult, Evaluation, NumericalRangeError, evaluate_case
 
 
 def _catalog_issue(code: str, message: str) -> CaseValidationError:
@@ -144,6 +145,46 @@ class Metron:
     def report(self) -> dict[str, object]:
         """Return the stable JSON-ready result envelope."""
         return report_dict(self.evaluate())
+
+    def envelope(self) -> dict[str, object]:
+        """Return the teaching load envelope as a JSON-ready payload.
+
+        The envelope reports the applied tip load at which the deflection
+        limit and the yield limit are each reached for every supplied material
+        and stock thickness, plus the model-validity diagnostics. It uses the
+        same catalog provenance as :meth:`report`: catalog-backed materials
+        resolve through ``self.catalog`` and a pair whose yield evidence does
+        not apply is withheld (null yield limit, non-passing) rather than
+        estimated. It never replaces the solver result.
+
+        Raises
+        ------
+        CaseValidationError
+            With code ``catalog_required`` when a material carries a catalog
+            ID and no catalog was supplied, ``invalid_catalog`` when a catalog
+            record cannot be resolved, and ``numerical_range`` when a computed
+            limit is not representable as a finite float.
+        """
+        try:
+            return envelope_dict(self._case, catalog=self._catalog)
+        except CatalogResolutionError as exc:
+            raise CaseValidationError(
+                [ValidationIssue(path=exc.path, code="invalid_catalog", message=str(exc))]
+            ) from exc
+        except EnvelopeError as exc:
+            raise CaseValidationError(
+                [ValidationIssue(path=exc.path, code=exc.code, message=str(exc))]
+            ) from exc
+        except NumericalRangeError as exc:
+            raise CaseValidationError(
+                [ValidationIssue(path="$", code="numerical_range", message=str(exc))]
+            ) from exc
+        except ValueError as exc:
+            message = str(exc)
+            code = "numerical_range" if "numerical range" in message else "invalid_case"
+            raise CaseValidationError(
+                [ValidationIssue(path="$.materials", code=code, message=message)]
+            ) from exc
 
     def select(self) -> CandidateResult | None:
         """Return the selected candidate, or None when nothing is feasible."""

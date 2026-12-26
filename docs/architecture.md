@@ -1,18 +1,22 @@
 # Hephaistos architecture
 
-**Baseline described:** candidate branch `codex/next-maintenance-release`, based on
-`main` commit `2d601492a2d3cf8c7400d68c67a47c7cd2b63dae` (PR #25 merged), observed
-2026-12-18. The candidate adds release documentation and version metadata only;
-runtime behavior matches the PR #25 main baseline. The PR #25 baseline declared
-distribution version `0.2.0`; this candidate declares `0.3.0`. The onboarding
-documentation added in this change does not alter runtime behavior. All bundled
-materials, catalogs, examples, and readings are synthetic teaching fixtures;
-physical validation remains pending under
+**Baseline described:** development branch `feat/envelope-diagnostics-v040`,
+based on `main` commit `4129546` (Merge codex/post-release-v030-onboarding),
+observed 2026-12-23. It is an unreleased v0.4.0 candidate; the published line
+remains `hephaistos-metron==0.3.0`. The branch adds model-validity diagnostics,
+catalog-backed load-envelope evaluation, and Markdown diagnostics parity. All
+bundled material records, cases and demo readings are synthetic teaching
+fixtures. A separate benchmark compares published third-party readings;
+physical validation of Hephaistos remains pending under
 [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5). The
 portfolio charts in `docs/portfolio/` cite public screening values for named
 alloys; those values are not catalog records.
 
-This guide describes the code that exists on that baseline. Planned work is
+**Current status — 2026-12-23:** v0.3.0 is published on GitHub and PyPI; the
+v0.4.0 candidate on this branch is not published. Current availability is in
+[README.md](../README.md) and [release-availability.md](release-availability.md).
+
+This guide describes the code that exists in this branch. Planned work is
 kept separate in [Existing architecture versus future proposals](#existing-architecture-versus-future-proposals).
 
 ## Repository map
@@ -26,6 +30,7 @@ Hephaistos/
 ├── benchmarks/
 │   └── cantilever/
 │       ├── README.md, bench-procedure.md
+│       ├── measured-comparison.md        # published third-party readings
 │       ├── mesh-study.csv               # CalculiX mesh-study outputs
 │       ├── reference-arm.FCStd          # FreeCAD parametric reference solid
 │       ├── run.py                       # FreeCAD/CalculiX benchmark runner
@@ -54,8 +59,9 @@ Hephaistos/
 │   ├── pilot/                           # Robocon usability-pilot packet
 │   ├── python-api.md
 │   ├── release-availability.md
-│   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md, release-checklist-v0.3.0.md
-│   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md
+│   ├── release-checklist-v0.1.0.md, release-checklist-v0.2.0.md, release-checklist-v0.3.0.md,
+│   │   release-checklist-v0.4.0.md (draft candidate)
+│   ├── release-notes/v0.1.0.md, v0.2.0.md, v0.3.0.md, v0.4.0.md (draft candidate)
 │   ├── roadmap.md
 │   ├── portfolio/                       # selection charts and real-vs-synthetic report
 │   ├── synthetic-extrusion-selection.md
@@ -77,6 +83,7 @@ Hephaistos/
 ├── metron/
 │   ├── __init__.py                      # public SI calculation exports
 │   ├── __main__.py                      # python -m metron
+│   ├── _stdout.py                       # shared UTF-8, LF-only JSON and Markdown stdout writer
 │   ├── _version.py                      # package version string
 │   ├── beam.py                          # closed-form SI beam equations
 │   ├── case.py                          # JSON validation and one-time SI conversion
@@ -84,7 +91,7 @@ Hephaistos/
 │   ├── cli.py                           # command-line entry point and exit codes
 │   ├── data/materials_catalog.json      # synthetic material catalog
 │   ├── data/test_catalog.json           # synthetic test catalog
-│   ├── envelope.py                      # inline-only load-envelope CSV example
+│   ├── envelope.py                      # load-envelope evaluator (inline or catalog-backed)
 │   ├── report.py                        # result envelope serialization
 │   ├── report_markdown.py               # saved-result Markdown renderer
 │   ├── solver.py                        # candidate resolution, checks, selection
@@ -116,15 +123,19 @@ The Python API and CLI share the same validated case and solver pipeline.
 
 | Entry point | Implementation | Purpose |
 | --- | --- | --- |
-| `metron CASE_FILE [--catalog CATALOG] [--compact]` | `metron.cli:main` | Evaluate one case, print JSON, exit `0`/`1`/`2`. |
+| `metron CASE_FILE [--catalog CATALOG] [--compact] [--envelope]` | `metron.cli:main` | Print selection or load-envelope JSON, exit `0`/`1`/`2`. |
 | `python -m metron ...` | `metron/__main__.py` → `metron.cli:main` | Same CLI without relying on the console-script launcher. |
 | `metron-report RESULT.json [-o REPORT.md]` | `metron.report_markdown:main` | Render a saved result envelope as deterministic Markdown. |
 | `python -m metron.report_markdown ...` | `metron/report_markdown.py` | Same report command. |
 | `metron-export CASE_FILE [--catalog CATALOG] [-o DIR]` | `hephaistos.cad:main` | Optional FreeCAD/STEP export; requires FreeCAD importable. |
 | `python -m hephaistos.cad ...` | `hephaistos/cad.py` | Same CAD command. |
-| `python -m metron.envelope CASE_FILE` | `metron/envelope.py` | Main-only inline load-limit CSV example; not in published wheels. |
-| `from hephaistos import Metron` | `hephaistos.api` | Python facade with `.evaluate()`, `.report()`, `.select()`. |
+| `python -m metron.envelope CASE_FILE [--catalog CATALOG] [--json]` | `metron/envelope.py` | Evaluate inline or catalog-backed load limits; write CSV by default or structured JSON with `--json`. |
+| `from hephaistos import Metron` | `hephaistos.api` | Python facade with `.evaluate()`, `.report()`, `.envelope()`, `.select()`. |
 | `import hephaistos.uq` | `hephaistos/uq/__init__.py` | Optional uncertainty functions; not imported by `hephaistos` automatically. |
+
+`metron.cli`, `metron.envelope` (JSON only) and `metron.report_markdown`
+share `metron._stdout.write_stdout`, which configures `sys.stdout` for
+UTF-8 and LF-only newlines. Markdown `-o` sets the same options on the file.
 
 There are no runtime dependencies outside Python's standard library.
 `pyproject.toml` declares `setuptools>=77` as the build requirement and no
@@ -132,8 +143,7 @@ There are no runtime dependencies outside Python's standard library.
 files, and license/notice files; it does not contain `cases/`, `docs/`,
 `benchmarks/`, `examples/`, or `tests/`. The source distribution includes
 documentation, cases, benchmarks, and tests as configured by `MANIFEST.in`
-and setuptools. Documentation added in this onboarding change does not change
-those package boundaries or runtime dependencies.
+and setuptools.
 
 ## Module responsibilities
 
@@ -153,10 +163,10 @@ those package boundaries or runtime dependencies.
 
 - **Responsibility:** closed-form Euler-Bernoulli cantilever calculations in
   SI units: second moment of area, maximum nominal bending stress, tip
-  deflection, beam mass, and yield safety factor. Each function validates
-  finite positive inputs.
+  deflection, beam mass, yield safety factor, and model-validity diagnostics.
+  Each function validates finite positive inputs.
 - **Inputs/outputs:** SI floats (`m`, `N`, `Pa`, `kg/m³`, `kg`) in; SI floats
-  out. No unit conversion or catalog logic.
+  or diagnostic flags out. No unit conversion or catalog logic.
 - **Dependencies:** `math` only.
 - **Extension point:** mechanics changes belong here alongside independent
   verification; keep calculations closed-form and unit-consistent. The solver
@@ -174,7 +184,7 @@ those package boundaries or runtime dependencies.
   `CaseValidationError` with structured `ValidationIssue` entries
   (`path`, `code`, `message`).
 - **Dependencies:** `metron.units`; standard library `json`, `math`,
-  `dataclasses`, `pathlib`.
+  `dataclasses`, `pathlib`, `typing`.
 - **Extension point:** schema/validation changes require a schema decision
   and updates to [json-contract.md](json-contract.md); unknown fields,
   numeric strings, booleans, non-finite values, duplicate IDs/thicknesses,
@@ -228,8 +238,8 @@ those package boundaries or runtime dependencies.
 - **Responsibility:** serialize an `Evaluation` into the stable versioned
   JSON-ready result envelope, including scalar inputs, material records,
   candidate values and checks, display strings, rejection reasons, structured
-  `yield_evidence`, utilization/governing fields, selection summary, failure
-  counts, assumptions, and units.
+  `yield_evidence`, utilization/governing fields, diagnostics, selection
+  summary, failure counts, assumptions, and units.
 - **Inputs/outputs:** `Evaluation` in; JSON-serializable dict out.
   `_display` fields are presentation-only six-significant-digit strings; all
   comparisons and selection use unrounded binary64 values.
@@ -247,13 +257,13 @@ those package boundaries or runtime dependencies.
   Markdown without re-running the solver or looking up materials. Escapes
   case-supplied text for Markdown tables/headings, rejects unsupported
   `schema_version`, and renders `invalid_input` envelopes as validation-error
-  reports. `main()` reads a file (accepting UTF-8 BOM), writes UTF-8 Markdown
-  with LF line endings to `-o` or stdout.
+  reports. `main()` reads a file (accepting UTF-8 BOM) and writes identical
+  UTF-8 Markdown with LF-only newlines via `-o` and stdout, including on Windows.
 - **Inputs/outputs:** saved JSON envelope in; Markdown text/file out. CLI exit
   codes: `0` for rendered output (including `invalid_input`), `2` for
   unreadable file, invalid JSON, or unsupported result schema.
-- **Dependencies:** `metron.report.RESULT_SCHEMA_VERSION`; standard library
-  `argparse`, `json`, `pathlib`.
+- **Dependencies:** `metron.report.RESULT_SCHEMA_VERSION`, `metron._stdout`
+  (stdout only); standard library `argparse`, `json`, `pathlib`, `sys`, `typing`.
 - **Extension point:** report layout and escaping; never parse solver notes to
   recover evidence. Update the committed report example/tests when output
   changes.
@@ -262,17 +272,21 @@ those package boundaries or runtime dependencies.
 
 ### `metron.cli` and `metron.__main__`
 
-- **Responsibility:** parse arguments (`case_file`, `--compact`, `--catalog`),
+- **Responsibility:** parse `case_file`, `--compact`, `--catalog`, `--envelope`
+  and `--version`,
   load/validate the case, enforce `catalog_required` when a material has a
-  `catalog_id`, load the catalog when supplied, evaluate, serialize the result
-  envelope, and map outcomes to exit codes.
-- **Inputs/outputs:** argv in; JSON on stdout, empty stderr on normal
-  structured errors. Exit `0` = feasible, `1` = no feasible candidate,
+  `catalog_id`, load the catalog when supplied, serialize the selection result
+  or load envelope, and map outcomes to exit codes.
+- **Inputs/outputs:** argv in; UTF-8 JSON with LF-only newlines on stdout for
+  both `python -m metron` and `python -m metron --envelope`, including structured
+  errors (empty stderr). Exit `0` = at least one passing pair, `1` = none,
   `2` = invalid input (validation, missing file, catalog required/invalid,
   numerical range). `invalid_input` is emitted as a JSON envelope with
   `errors` entries.
-- **Dependencies:** `metron.case`, `metron.catalog`, `metron.solver`,
-  `metron.report`, `metron._version`; standard library `argparse`, `json`.
+- **Dependencies:** `metron.__main__` delegates to `metron.cli`, which uses
+  `metron.case`, `metron.catalog`, `metron.solver`, `metron.report`,
+  `metron.envelope`, `metron._stdout`, `metron._version`; standard library
+  `argparse`, `json`, `sys`, `typing`.
 - **Extension point:** CLI options and exit-code/envelope mapping; keep CLI and
   `hephaistos.Metron` results identical. No physics belongs here.
 - **Tests:** `tests/test_cli.py`, `tests/test_api.py` parity tests,
@@ -280,17 +294,24 @@ those package boundaries or runtime dependencies.
 
 ### `metron.envelope`
 
-- **Responsibility:** main-only teaching load-envelope example. For an
-  inline-only case, read the reference load and use the deterministic solver's
-  candidate results to compute the tip load permitted by the deflection limit
-  (`F_reference × δ_max / δ`) and by the yield safety factor
+- **Responsibility:** teaching load-envelope evaluator. For an inline or
+  catalog-backed case, read the reference load and use the deterministic
+  solver's candidate results to compute the tip load permitted by the
+  deflection limit (`F_reference × δ_max / δ`) and by the yield safety factor
   (`F_reference × SF / SF_min`), report the smaller limit, load reserve ratio,
-  and `deflection`/`yield`/`both` governance, and write CSV columns from
-  `LoadLimit`.
-- **Inputs/outputs:** inline case JSON in; UTF-8 CSV on stdout out. A case with
-  any `catalog_id` is refused before output; CLI errors exit `2` with no CSV.
-- **Dependencies:** `metron.case`, `metron.solver`; standard library
-  `argparse`, `csv`, `dataclasses`, `math`, `sys`.
+  and `deflection`/`yield`/`both` governance, plus per-pair diagnostics. Write
+  the stable CSV columns from `LoadLimit`, or a structured envelope payload with
+  `--json`.
+- **Inputs/outputs:** inline or catalog-backed case JSON in; `--json` writes
+  UTF-8 JSON with LF-only newlines to stdout. Default UTF-8 CSV still uses
+  `csv.writer` with CRLF record terminators. Catalog IDs require `--catalog`.
+  Withheld yield evidence is never estimated: CSV exits `2` with no partial
+  rows, while JSON reports `yield_limit_n: null` and
+  `governing_constraint: lacks_applicable_evidence`. `--json` exits `0` on
+  valid input, even if no pair passes, and `2` on invalid input (stderr only).
+- **Dependencies:** `metron._stdout`, `metron._version`, `metron.case`, `metron.catalog`,
+  `metron.solver`, `metron.units`; standard library `argparse`, `csv`, `json`,
+  `math`, `sys`, `dataclasses`, `pathlib`, `typing`.
 - **Extension point:** display/CSV form of the existing linear envelope only;
   it does not bypass evidence rules or compute probability of failure.
 - **Tests:** `tests/test_envelope.py`; installed-wheel checks in
@@ -301,13 +322,14 @@ those package boundaries or runtime dependencies.
 - **Responsibility:** public facade `Metron` over case loading/validation and
   the solver. `from_file`/`from_dict`/constructor normalize an explicit catalog
   (path, mapping, or `None`); `.evaluate()` returns `Evaluation`, `.report()`
-  returns the stable dict, `.select()` returns the selected candidate or
+  returns the result dict, `.envelope()` returns the load-envelope dict,
+  and `.select()` returns the selected candidate or
   `None`. It maps catalog resolution failures from evaluation to
   `CaseValidationError` with code `invalid_catalog` and the offending path.
 - **Inputs/outputs:** case path/mapping and catalog in; solver objects or
   result dict out; `CaseValidationError` for input/catalog problems.
 - **Dependencies:** `metron.case`, `metron.catalog`, `metron.solver`,
-  `metron.report`.
+  `metron.report`, `metron.envelope`; standard library `pathlib`, `typing`.
 - **Extension point:** API surface and catalog input normalization; keep in
   parity with the CLI. The facade does not duplicate beam formulas.
 - **Tests:** `tests/test_api.py`, `tests/test_catalog_resolution.py`,
@@ -344,7 +366,8 @@ those package boundaries or runtime dependencies.
   `Variation`, trials/seed, or probability target in; `Design`, `Simulation`,
   sensitivity dict, counts, or selected design/`None` out.
 - **Dependencies:** `hephaistos.api.Metron`, local `_probability`; standard
-  library `math`, `random`, `statistics`, `dataclasses`, `fractions`.
+  library `math`, `random`, `statistics`, `collections`, `dataclasses`,
+  `fractions`, `typing`.
   `hephaistos.uq` is not imported by `hephaistos.__init__`; it is opt-in.
 - **Extension point:** numerical reliability methods and the documented
   inline-only assumption. Any case with `catalog_id` is rejected by `designs`
@@ -358,19 +381,19 @@ those package boundaries or runtime dependencies.
   extrusion/sheet catalog-backed selections, and the withheld 10 mm evidence
   example. They are validation fixtures and teaching examples, not design
   data.
-- **`benchmarks/cantilever/`** holds the FreeCAD/CalculiX mesh-study runner
-  and synthetic load-deflection comparison. It is a numerical solid-model
-  comparison, not a physical measurement; the three-cycle bench procedure is
-  pending equipment under issue #5.
+- **`benchmarks/cantilever/`** holds the FreeCAD/CalculiX numerical mesh study,
+  the synthetic load-deflection comparison and a separate comparison with
+  published third-party readings. The in-house three-cycle bench procedure
+  is pending equipment under issue #5.
 - **`examples/robocon_sensor_mount/`** is a standalone downstream study pinned
   to published `hephaistos-metron==0.2.0`. It imports only the installed
   package, keeps its own `study.py`, `test_study.py`, `case.json`, README, and
   committed outputs, and is described separately below.
 - **`scripts/smoke_installed.py`** verifies installed package import paths,
   metadata/version agreement, packaged catalog use, API/report rendering, and
-  optional release cases from outside the checkout. It imports
-  `metron.envelope`, so it targets development wheels built from current main
-  or the v0.3.0 candidate branch (not the published v0.2.0 wheel).
+  optional release cases from outside the checkout. Its `--release-cases`
+  checks require the v0.4.0 branch's `--envelope`, `Metron.envelope()` and
+  per-pair diagnostics. The published v0.3.0 load envelope is inline-only.
 - **`scripts/verify_portable_wheel.py`** builds a fresh development wheel,
   installs it into a clean venv, checks imports, runs `smoke_installed.py`,
   checks envelope CSV behavior, and runs `scripts/run_portability_tests.py`
@@ -399,7 +422,7 @@ flowchart TD
     PARSE --> VALID["Validated Case in SI"]
     CAT["Optional catalog JSON"] --> CATLOAD["metron.catalog.load_catalog_file / validate_catalog"]
     CATLOAD --> CATVALID["Validated catalog mapping"]
-    VALID --> EVAL["metron.solver.evaluate_case(case, catalog)"]
+    VALID --> EVAL["metron.solver.evaluate_case(case, catalog=catalog)"]
     CATVALID --> EVAL
     EVAL --> PAIR["For each material × thickness pair"]
     PAIR --> RESOLVE["Resolve elastic_modulus_gpa and density_kg_m3 from catalog or inline; reject ambiguous or unusable records"]
@@ -413,14 +436,16 @@ flowchart TD
     SELECT --> EVALRES["Evaluation: status, candidates, selected"]
     EVALRES --> REPORT["metron.report.report_dict"]
     REPORT --> ENVELOPE["Versioned JSON result envelope (schema 1.0)"]
-    ENVELOPE --> CLI["metron.cli / python -m metron: JSON on stdout, exit 0 or 1"]
+    ENVELOPE --> CLI["python -m metron: LF-only JSON on stdout, exit 0 or 1"]
     ENVELOPE --> API["hephaistos.Metron.report(): Python dict"]
-    ENVELOPE -. saved JSON, renderer never reruns solver .-> MD["metron.report_markdown / metron-report: Markdown"]
+    ENVELOPE -. saved JSON, renderer never reruns solver .-> MD["metron.report_markdown / metron-report: LF-only Markdown to stdout or -o"]
     EVALRES --> CAD["hephaistos.cad / metron-export: optional FreeCAD + STEP export"]
     EVALRES --> UQ["hephaistos.uq: inline-only reliability, Monte Carlo, Sobol"]
-    VALID --> ENV["metron.envelope.load_envelope: inline-only load limits"]
-    ENV --> EVAL
-    ENV --> CSV["LoadLimit CSV on stdout"]
+    EVALRES --> ENV["metron.envelope._evaluated_pairs: inline or catalog-backed load limits"]
+    ENV --> CSV["load_envelope: python -m metron.envelope CSV on stdout (CRLF records)"]
+    ENV --> PAYLOAD["envelope_dict: load-envelope payload"]
+    PAYLOAD --> JSONOUT["metron --envelope / python -m metron.envelope --json: LF-only JSON on stdout"]
+    PAYLOAD --> ENVAPI["hephaistos.Metron.envelope(): Python dict"]
 ```
 
 Case validation failures occur before the pair loop. An unresolvable modulus
@@ -477,16 +502,19 @@ interpreter where FreeCAD imports; they skip otherwise. See
 
 ## Load-envelope functionality
 
-`metron.envelope` is available on `main` and the v0.3.0 candidate branch (PR #20); it is not in the
-published v0.2.0 wheel or sdist and not in v0.1.0. It reads one validated
-inline case with `load_case_file`, refuses any `catalog_id`, calls
-`evaluate_case(case)` without a catalog, and emits CSV rows for every
-material/thickness pair. For reference load `F`, predicted deflection `δ`,
-yield safety factor `SF`, and limits `δ_max`, `SF_min`, the two linear limits
-are `F × δ_max / δ` and `F × SF / SF_min`; the smaller governs, ties within
-relative tolerance `1e-12` are labeled `both`, and reserve is
-`governing_limit / F`. These are deterministic teaching limits, not rated
-loads or failure probabilities. Tests are `tests/test_envelope.py`.
+`metron.envelope` shipped in published v0.3.0 (PR #20) for validated inline
+cases. The unreleased v0.4.0 branch adds catalog-backed evaluation: the same
+entry point accepts `--catalog` and emits either CSV or a structured `--json`
+payload. If any pair lacks applicable yield evidence, CSV refuses the whole
+case before writing the header. JSON retains every pair and marks withheld
+rows with `lacks_applicable_evidence` and null yield, governing and reserve
+values. For a pair with applicable evidence, given reference load `F`,
+predicted deflection `δ`, yield safety factor `SF`, and limits `δ_max`,
+`SF_min`, the two linear limits are `F × δ_max / δ` and `F × SF / SF_min`; the
+smaller governs, ties within relative tolerance `1e-12` are labeled `both`, and
+reserve is `governing_limit / F`. These are deterministic teaching limits, not
+rated loads or failure probabilities. `hephaistos.uq` remains inline-only.
+Tests are `tests/test_envelope.py`.
 
 ## Standalone downstream example and reproducibility harness
 
@@ -495,8 +523,8 @@ pinned to the published `hephaistos-metron==0.2.0` package. It has its own
 README, case JSON, study script, regression tests, and committed results
 (CSV, Markdown, SVG). It does not import repository modules; `study.py`
 resolves its inputs relative to its own file and supports custom paths/output
-directories. It is a repository example on `main` and the candidate branch, not part of the
-published v0.2.0 wheel/sdist.
+directories. It is a repository example on `main` and the branches after it,
+outside the installed package; the pinned `0.2.0` dependency is intentional.
 
 The reproducibility harness lives in `scripts/`: `verify_standalone_example.py`
 installs the pinned PyPI package in a clean environment, runs the example
@@ -620,8 +648,9 @@ yield while still being rejected for `lacks_applicable_evidence`.
 
 PR #24, merged as `b4585df` after the v0.2.0 tag, changed how
 `elastic_modulus_gpa` and `density_kg_m3` are resolved from a referenced
-published v0.2.0. This behavior is on current `main` and the v0.3.0 candidate
-branch and is **not** in published v0.2.0. The rules implemented in `metron/solver.py` are:
+catalog record. Published v0.2.0 predates that change; it is present in
+published v0.3.0 and in the current v0.4.0 branch. The rules implemented in
+`metron/solver.py` are:
 
 - An inline material (no `catalog_id`) uses its inline values. In a direct
   solver call, `catalog=None`, a missing catalog material record, or no rows
@@ -647,9 +676,10 @@ branch and is **not** in published v0.2.0. The rules implemented in `metron/solv
 - Only `value_gpa` and `value_kg_m3` are read; convenience fields `value_pa`
   and `value_g_cm3` never affect a calculation. Catalog material IDs must be
   unique.
-- Yield evidence resolution keeps its separate withholding behavior:
-  ambiguous/incomplete yield records produce `lacks_applicable_evidence`
-  (a normal `no_feasible_candidate` result, exit `1`), not `invalid_catalog`.
+- Yield evidence resolution keeps its separate withholding behavior: a pair
+  without a unique applicable yield record gets `lacks_applicable_evidence`.
+  The selection CLI returns `no_feasible_candidate` (exit `1`) only if no
+  pair qualifies.
 
 The full public contract is [json-contract.md](json-contract.md) and the
 catalog authoring guide is [material-catalog.md](material-catalog.md).
@@ -675,7 +705,7 @@ catalog authoring guide is [material-catalog.md](material-catalog.md).
 
 ## Existing architecture versus future proposals
 
-Only the code and examples listed above exist on current main. The
+The code and examples above describe the unreleased v0.4.0 branch. The
 [roadmap](roadmap.md) lists future or pending work, including the Robocon
 usability pilot, the physical three-cycle stiffness repeat under issue #5, a
 pilot-driven follow-up release, traceable user-supplied material data, and

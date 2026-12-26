@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from ._stdout import write_stdout as _write_stdout_text
 from .report import RESULT_SCHEMA_VERSION
 
 
@@ -100,6 +101,65 @@ def _decision(candidate: Mapping[str, Any], selected: Mapping[str, Any] | None) 
     ):
         return "selected"
     return "feasible, not lightest"
+
+
+def _quantity(value: object, unit: str) -> str:
+    """Format a value with its unit, without a dangling unit when unrecorded."""
+    return "not recorded" if value is None else f"{_fmt(value)} {unit}"
+
+
+def _render_diagnostics(candidate: Mapping[str, Any]) -> list[str]:
+    """Report the model-validity diagnostics already carried by the envelope."""
+    diagnostics = candidate.get("diagnostics")
+    if not isinstance(diagnostics, Mapping):
+        return []
+    slenderness = diagnostics.get("slenderness_ratio")
+    deflection_ratio = diagnostics.get("deflection_to_length_ratio")
+    slender_ok = diagnostics.get("slender_beam_applicable")
+    deflection_ok = diagnostics.get("yield_limit_small_deflection_valid")
+    rows = (
+        ("Slenderness L/t", f"{_fmt(slenderness)} (Euler-Bernoulli guidance: L/t >= 10)"),
+        ("Slender-beam model applies", _fmt(slender_ok)),
+        (
+            "Tip deflection delta/L",
+            f"{_fmt(deflection_ratio)} (small-deflection guidance: delta/L <= 0.05)",
+        ),
+        ("Yield limit within small deflection", _fmt(deflection_ok)),
+        ("Tip load at yield", _quantity(diagnostics.get("max_tip_load_yield_n"), "N")),
+        (
+            "Self-weight",
+            f"{_quantity(diagnostics.get('self_weight_n'), 'N')} (reported, not applied)",
+        ),
+        (
+            "Self-weight tip deflection",
+            _quantity(diagnostics.get("self_weight_tip_deflection_mm_display"), "mm"),
+        ),
+    )
+    lines = ["**Model-validity diagnostics**", "", _table(("Field", "Value"), rows), ""]
+    warnings = []
+    if slender_ok is False:
+        warnings.append(
+            f"Euler-Bernoulli theory assumes a slender beam, but this candidate has L/t = "
+            f"{_fmt(slenderness)} (guidance L/t >= 10), so the closed form overestimates "
+            f"stiffness."
+        )
+    if deflection_ok is False:
+        warnings.append(
+            f"The yield limit assumes small deflections. Its small-deflection check is "
+            f"judged at the tip load that reaches the minimum yield safety factor "
+            f"(tip load at yield: {_quantity(diagnostics.get('max_tip_load_yield_n'), 'N')}), "
+            f"where the guidance of delta/L <= 0.05 is not met, so the linear yield "
+            f"limit is outside the model's validated range."
+        )
+    if warnings:
+        lines += ["> **Model-validity warning:** " + " ".join(warnings), ""]
+    lines += [
+        "Diagnostics are reported only: they never change a pass/fail decision, the "
+        "governing constraint or the selection. Self-weight is reported, not applied, so "
+        "the checks above exclude it.",
+        "",
+    ]
+    return lines
 
 
 def _identity_block(result: Mapping[str, Any]) -> list[str]:
@@ -247,6 +307,7 @@ def _render_candidate(
     else:
         eligibility = "eligible"
     lines += [f"**Yield-evidence eligibility:** {eligibility}", ""]
+    lines += _render_diagnostics(candidate)
 
     lines.append("**Yield evidence**")
     lines.append("")
@@ -453,15 +514,8 @@ def render_markdown(result: Mapping[str, Any]) -> str:
 
 
 def _write_stdout(markdown: str) -> None:
-    """Write UTF-8 even when the console code page cannot encode the text."""
-    stream = sys.stdout
-    reconfigure = getattr(stream, "reconfigure", None)
-    if reconfigure is not None:
-        try:
-            reconfigure(encoding="utf-8")
-        except (OSError, ValueError):
-            pass
-    stream.write(markdown)
+    """Write UTF-8 with LF newlines even when the console code page cannot encode it."""
+    _write_stdout_text(markdown)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -7,7 +7,7 @@ The 100 mm x 20 mm arm carries a 10 N tip load with a 0.50 mm deflection limit a
 | Field | Value |
 |---|---|
 | Status | `feasible` |
-| Tool | metron 0.3.0 |
+| Tool | metron 0.4.0 |
 | Result schema | 1.0 |
 | Case | `support-arm-synthetic-extrusion` |
 
@@ -42,6 +42,8 @@ Lengths are shown in mm and stresses in MPa for presentation, matching the envel
 - **mass_definition**: Mass is the prismatic structural beam only: m = density * b * t * L. Clamp hardware, fasteners, finish and non-structural material are excluded.
 - **selection_rule**: Lowest mass_kg. Exact ties are resolved by material_id in ascending Unicode code-point order, then thickness_m in ascending order.
 - **numerical_precision**: All checks and the selection use unrounded IEEE-754 binary64 values. Fields ending in _display are six-significant-digit strings for human display only and are never used for a decision.
+- **diagnostics**: Each candidate carries a diagnostics block that describes where the closed-form model is still defensible: slenderness_ratio L/t (Euler-Bernoulli guidance at L/t >= 10), deflection_to_length_ratio delta/L (small-deflection guidance at delta/L <= 0.05), and the self-weight cross-check. Diagnostic values never take part in a pass/fail decision or in the selection.
+- **self_weight**: Self-weight is reported, not applied: self_weight_n = m g with g = 9.80665 m/s^2, and a uniform self-weight load deflects the tip by W L^3 / (8 E I), which equals the tip load 3 W / 8. The load limits in the envelope therefore exclude self-weight, matching the point-load model.
 
 ## Materials
 
@@ -77,6 +79,20 @@ Provenance:
 Utilization under the values used: tip deflection 2.1164 of its limit, yield safety 0.30303 of its minimum. The larger fraction governs.
 
 **Yield-evidence eligibility:** eligible
+
+**Model-validity diagnostics**
+
+| Field | Value |
+|---|---|
+| Slenderness L/t | 33.3333 (Euler-Bernoulli guidance: L/t >= 10) |
+| Slender-beam model applies | yes |
+| Tip deflection delta/L | 0.010582 (small-deflection guidance: delta/L <= 0.05) |
+| Yield limit within small deflection | yes |
+| Tip load at yield | 33 N |
+| Self-weight | 0.158868 N (reported, not applied) |
+| Self-weight tip deflection | 0.00630428 mm |
+
+Diagnostics are reported only: they never change a pass/fail decision, the governing constraint or the selection. Self-weight is reported, not applied, so the checks above exclude it.
 
 **Yield evidence**
 
@@ -116,6 +132,20 @@ Utilization under the values used: tip deflection 0.892857 of its limit, yield s
 
 **Yield-evidence eligibility:** eligible
 
+**Model-validity diagnostics**
+
+| Field | Value |
+|---|---|
+| Slenderness L/t | 25 (Euler-Bernoulli guidance: L/t >= 10) |
+| Slender-beam model applies | yes |
+| Tip deflection delta/L | 0.00446429 (small-deflection guidance: delta/L <= 0.05) |
+| Yield limit within small deflection | yes |
+| Tip load at yield | 58.6667 N |
+| Self-weight | 0.211824 N (reported, not applied) |
+| Self-weight tip deflection | 0.00354615 mm |
+
+Diagnostics are reported only: they never change a pass/fail decision, the governing constraint or the selection. Self-weight is reported, not applied, so the checks above exclude it.
+
 **Yield evidence**
 
 | Field | Value |
@@ -149,6 +179,20 @@ Utilization under the values used: tip deflection 0.892857 of its limit, yield s
 Utilization under the values used: tip deflection 0.457143 of its limit, yield safety 0.109091 of its minimum. The larger fraction governs.
 
 **Yield-evidence eligibility:** eligible
+
+**Model-validity diagnostics**
+
+| Field | Value |
+|---|---|
+| Slenderness L/t | 20 (Euler-Bernoulli guidance: L/t >= 10) |
+| Slender-beam model applies | yes |
+| Tip deflection delta/L | 0.00228571 (small-deflection guidance: delta/L <= 0.05) |
+| Yield limit within small deflection | yes |
+| Tip load at yield | 91.6667 N |
+| Self-weight | 0.26478 N (reported, not applied) |
+| Self-weight tip deflection | 0.00226954 mm |
+
+Diagnostics are reported only: they never change a pass/fail decision, the governing constraint or the selection. Self-weight is reported, not applied, so the checks above exclude it.
 
 **Yield evidence**
 

@@ -257,5 +257,71 @@ class InvalidInputTests(unittest.TestCase):
         self.assertEqual(issue_codes(context.exception), {"unknown_field"})
 
 
+class EnvelopeApiTests(unittest.TestCase):
+    """``Metron.envelope()`` mirrors the CLI for inline and catalog-backed cases."""
+
+    def test_reference_envelope_matches_the_cli_payload(self) -> None:
+        metron = Metron.from_file(REFERENCE_CASE)
+        completed = run_cli("--envelope", str(REFERENCE_CASE))
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(metron.envelope(), json.loads(completed.stdout))
+
+    def test_reference_envelope_lists_one_row_per_pair(self) -> None:
+        payload = Metron.from_file(REFERENCE_CASE).envelope()
+        self.assertEqual(
+            [row["thickness_mm"] for row in payload["limits"]], [3.0, 4.0, 5.0]
+        )
+        self.assertEqual(payload["limits"][1]["governing_constraint"], "deflection")
+
+    def test_catalog_case_needs_an_explicit_catalog_first(self) -> None:
+        with self.assertRaises(CaseValidationError) as context:
+            Metron.from_file(WITHHELD_CASE).envelope()
+        self.assertEqual(issue_codes(context.exception), {"catalog_required"})
+
+    def test_supplying_the_catalog_unlocks_the_envelope(self) -> None:
+        metron = Metron.from_file(WITHHELD_CASE, catalog=CATALOG)
+        self.assertEqual(metron.report()["status"], "no_feasible_candidate")
+        payload = metron.envelope()
+        self.assertEqual(payload["mode"], "load_envelope")
+        limit, = payload["limits"]
+        self.assertEqual(limit["governing_constraint"], "lacks_applicable_evidence")
+        self.assertIsNone(limit["yield_limit_n"])
+        self.assertIsNone(limit["governing_limit_n"])
+        self.assertIsNone(limit["load_reserve_ratio"])
+        self.assertFalse(limit["passes"])
+        self.assertEqual(limit["evidence_status"], "withheld")
+        self.assertEqual(payload["summary"]["passing_pair_count"], 0)
+        self.assertEqual(payload["summary"]["withheld_pair_count"], 1)
+
+    def test_invalid_catalog_maps_to_invalid_catalog_issue(self) -> None:
+        for catalog in (
+            {"materials": [{"properties": [None]}]},
+            ROOT / "metron" / "data" / "does-not-exist.json",
+        ):
+            with self.subTest(catalog=catalog):
+                with self.assertRaises(CaseValidationError) as context:
+                    Metron.from_file(WITHHELD_CASE, catalog=catalog).envelope()
+                self.assertEqual(issue_codes(context.exception), {"invalid_catalog"})
+                self.assertTrue(
+                    all(issue.path == "$.catalog" for issue in context.exception.issues)
+                )
+
+    def test_catalog_backed_sheet_envelope_withholds_only_the_out_of_band_pair(self) -> None:
+        payload = Metron.from_file(SHEET_CASE, catalog=CATALOG).envelope()
+        statuses = {row["thickness_mm"]: row["evidence_status"] for row in payload["limits"]}
+        self.assertEqual(statuses[6.35], "withheld")
+        self.assertEqual(
+            {status for thickness, status in statuses.items() if thickness != 6.35},
+            {"catalog"},
+        )
+        self.assertEqual(payload["summary"]["withheld_pair_count"], 1)
+
+    def test_report_still_carries_the_diagnostics_block(self) -> None:
+        report = Metron.from_file(REFERENCE_CASE).report()
+        self.assertEqual(report["schema_version"], "1.0")
+        self.assertIn("diagnostics", report["candidates"][0])
+        self.assertIn("slenderness_ratio", report["units"]["raw_output"])
+
+
 if __name__ == "__main__":
     unittest.main()

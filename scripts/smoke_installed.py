@@ -2,8 +2,9 @@
 
 Usage: python scripts/smoke_installed.py CASE.json [--release-cases CASES_DIR]
 
-Checks the public API, the packaged material catalog and the Markdown report
-renderer. Writes result.json and report.md into the current directory.
+Checks the public API, the packaged material catalog, the Markdown report
+renderer and the load-envelope interface. Writes result.json and report.md
+into the current directory.
 """
 
 from __future__ import annotations
@@ -70,6 +71,42 @@ def check_cli_case(
     return result
 
 
+def check_envelope_case(
+    case: Path,
+    exit_code: int,
+    passing: int,
+    withheld: int,
+    catalog: Path | None = None,
+) -> dict:
+    command = [
+        sys.executable, "-I", "-X", "utf8", "-m", "metron", "--envelope", str(case),
+    ]
+    if catalog is not None:
+        command.extend(["--catalog", str(catalog)])
+    run = subprocess.run(command, capture_output=True, encoding="utf-8", check=False)
+    assert run.returncode == exit_code, (case.name, run.returncode, run.stdout, run.stderr)
+    envelope = json.loads(run.stdout)
+    assert envelope["schema_version"] == "1.0", envelope["schema_version"]
+    assert envelope["mode"] == "load_envelope", envelope["mode"]
+    summary = envelope["summary"]
+    assert summary["passing_pair_count"] == passing, (case.name, summary)
+    assert summary["withheld_pair_count"] == withheld, (case.name, summary)
+    limits = envelope["limits"]
+    assert len(limits) == summary["evaluated_count"], (case.name, len(limits), summary)
+    for pair in limits:
+        assert {
+            "slenderness_ratio",
+            "slender_beam_applicable",
+            "self_weight_n",
+            "self_weight_tip_deflection_mm",
+        } <= set(pair["diagnostics"]), (case.name, pair["diagnostics"])
+    print(
+        f"{case.name}: envelope OK ({passing} passing, {withheld} withheld, "
+        f"exit {exit_code})"
+    )
+    return envelope
+
+
 def check_release_cases(cases: Path, catalog: dict) -> None:
     reference = cases / "support_arm_reference.json"
     with TemporaryDirectory(prefix="metron-release-") as directory:
@@ -99,8 +136,9 @@ def check_release_cases(cases: Path, catalog: dict) -> None:
             "tip_deflection_exceeds_limit",
         ], rejected
 
+        withheld_case = cases / "support_arm_withheld_10mm.json"
         withheld = check_cli_case(
-            cases / "support_arm_withheld_10mm.json", temporary, 1, "no_feasible_candidate",
+            withheld_case, temporary, 1, "no_feasible_candidate",
             (
                 "**Governing constraint (numerical):** yield safety factor",
                 "**Yield-evidence eligibility:** no applicable yield record",
@@ -114,6 +152,35 @@ def check_release_cases(cases: Path, catalog: dict) -> None:
         ], withheld
         assert candidate["checks"]["tip_deflection"]["passes"]
         assert candidate["checks"]["yield_safety"]["passes"]
+
+        passing_envelope = check_envelope_case(reference, 0, 2, 0)
+        assert passing_envelope["case_id"] == "support-arm-reference", passing_envelope["case_id"]
+        assert {pair["evidence_status"] for pair in passing_envelope["limits"]} == {"inline"}
+
+        withheld_envelope = check_envelope_case(
+            withheld_case, 1, 0, 1, catalog=catalog_path,
+        )
+        withheld_pair = withheld_envelope["limits"][0]
+        assert withheld_pair["evidence_status"] == "withheld", withheld_pair
+        assert withheld_pair["yield_limit_n"] is None, withheld_pair
+
+        api_envelope = Metron.from_file(reference).envelope()
+        assert api_envelope["summary"] == passing_envelope["summary"], api_envelope["summary"]
+        assert api_envelope["limits"] == passing_envelope["limits"], api_envelope
+
+        withheld_api_envelope = Metron.from_file(
+            withheld_case, catalog=catalog_path
+        ).envelope()
+        assert withheld_api_envelope["summary"] == withheld_envelope["summary"], (
+            withheld_api_envelope["summary"]
+        )
+        assert withheld_api_envelope["limits"] == withheld_envelope["limits"], (
+            withheld_api_envelope
+        )
+        print(
+            "Python API envelope matches the installed CLI envelope for inline and "
+            "catalog-backed cases"
+        )
 
         case["beam"]["width_mm"] = 0
         invalid_case = temporary / "invalid-width.json"

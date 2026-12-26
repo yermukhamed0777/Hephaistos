@@ -1,5 +1,14 @@
 # Roadmap
 
+## Released in v0.3.0
+
+[v0.3.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.3.0) is
+published on [PyPI](https://pypi.org/project/hephaistos-metron/0.3.0/). It adds
+the load-envelope CLI (`metron.envelope`), installed-wheel portability checks,
+deterministic catalog modulus/density resolution, and the standalone robotics
+sensor-mount example. The published package and documentation are current;
+physical validation remains pending under [issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5).
+
 ## Released in v0.2.0
 
 [Metron v0.2.0](https://github.com/yermukhamed0777/Hephaistos/releases/tag/v0.2.0)
@@ -18,6 +27,16 @@ an offline solver for a static rectangular cantilever, a versioned JSON case for
 a public Python API, Markdown reports, and optional FreeCAD geometry and STEP export.
 It includes synthetic material examples and a CalculiX mesh study. The physical
 stiffness comparison remains open. [Release notes](release-notes/v0.1.0.md)
+
+## Unreleased — v0.4.0 candidate
+
+The `feat/envelope-diagnostics-v040` branch declares version `0.4.0` and adds
+model-validity diagnostics to the JSON contract and Markdown report, plus
+catalog-backed, fail-closed load-envelope evaluation. It is **not published**;
+published availability remains at v0.3.0. Physical validation under
+[issue #5](https://github.com/yermukhamed0777/Hephaistos/issues/5) remains
+pending, so the diagnostics are model-validity guidance only, not
+certification.
 
 ## Next milestones
 

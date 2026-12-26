@@ -84,5 +84,95 @@ class ReportTests(unittest.TestCase):
         self.assertIsNotNone(report["selection"]["reason"])
 
 
+class DiagnosticsReportTests(unittest.TestCase):
+    """The diagnostics block is additive: same schema, same selection."""
+
+    def setUp(self) -> None:
+        self.report = report_dict(evaluate_case(load_case_file(REFERENCE_CASE)))
+
+    def candidate(self, thickness_m: float) -> dict:
+        return next(
+            entry
+            for entry in self.report["candidates"]
+            if entry["thickness_m"] == thickness_m
+        )
+
+    def test_every_candidate_carries_a_diagnostics_block(self) -> None:
+        self.assertEqual(len(self.report["candidates"]), 3)
+        for entry in self.report["candidates"]:
+            self.assertEqual(
+                set(entry["diagnostics"]),
+                {
+                    "slenderness_ratio",
+                    "slender_beam_applicable",
+                    "deflection_to_length_ratio",
+                    "yield_limit_small_deflection_valid",
+                    "max_tip_load_yield_n",
+                    "self_weight_n",
+                    "self_weight_tip_deflection_m",
+                    "self_weight_tip_deflection_mm_display",
+                },
+            )
+
+    def test_reference_4mm_diagnostics_read_from_the_geometry(self) -> None:
+        diagnostics = self.candidate(0.004)["diagnostics"]
+        self.assertAlmostEqual(diagnostics["slenderness_ratio"], 25.0)
+        self.assertTrue(diagnostics["slender_beam_applicable"])
+        self.assertAlmostEqual(
+            diagnostics["deflection_to_length_ratio"],
+            0.446428571 / 100,
+            delta=1e-9,
+        )
+        self.assertTrue(diagnostics["yield_limit_small_deflection_valid"])
+        self.assertAlmostEqual(diagnostics["max_tip_load_yield_n"], 40.0)
+        self.assertAlmostEqual(diagnostics["self_weight_n"], 0.0216 * 9.80665)
+        self.assertAlmostEqual(
+            diagnostics["self_weight_tip_deflection_m"], 3.54615e-06, places=9
+        )
+        self.assertEqual(diagnostics["self_weight_tip_deflection_mm_display"], "0.00354615")
+
+    def test_thinner_stock_is_more_slender_but_still_euler_bernoulli(self) -> None:
+        diagnostics = self.candidate(0.003)["diagnostics"]
+        self.assertAlmostEqual(diagnostics["slenderness_ratio"], 100 / 3, places=9)
+        self.assertTrue(diagnostics["slender_beam_applicable"])
+        diagnostics = self.candidate(0.004)["diagnostics"]
+        self.assertAlmostEqual(diagnostics["slenderness_ratio"], 25.0)
+        self.assertTrue(diagnostics["slender_beam_applicable"])
+
+    def test_schema_version_and_selection_are_unchanged(self) -> None:
+        self.assertEqual(self.report["schema_version"], "1.0")
+        self.assertEqual(self.report["status"], "feasible")
+        self.assertEqual(
+            set(self.report["selection"]),
+            {
+                "selected",
+                "rule",
+                "evaluated_count",
+                "feasible_count",
+                "failure_counts",
+                "failed_constraints",
+                "reason",
+            },
+        )
+        self.assertEqual(self.report["selection"]["selected"]["thickness_m"], 0.004)
+
+    def test_diagnostics_units_and_assumptions_are_documented(self) -> None:
+        raw_units = self.report["units"]["raw_output"]
+        self.assertEqual(raw_units["slenderness_ratio"], "dimensionless")
+        self.assertEqual(raw_units["deflection_to_length_ratio"], "dimensionless")
+        self.assertEqual(raw_units["max_tip_load_yield_n"], "newton")
+        self.assertEqual(raw_units["self_weight_n"], "newton")
+        self.assertEqual(raw_units["self_weight_tip_deflection_m"], "metre")
+        self.assertIn("L/t", self.report["assumptions"]["diagnostics"])
+        self.assertIn("0.05", self.report["assumptions"]["diagnostics"])
+        self.assertIn("9.80665", self.report["assumptions"]["self_weight"])
+
+    def test_diagnostics_never_flip_a_rejected_candidate(self) -> None:
+        rejected = self.candidate(0.003)
+        self.assertFalse(rejected["meets_all_constraints"])
+        self.assertIsNotNone(rejected["rejection_reasons"])
+        self.assertTrue(rejected["diagnostics"]["slender_beam_applicable"])
+
+
 if __name__ == "__main__":
     unittest.main()

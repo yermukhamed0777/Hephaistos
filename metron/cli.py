@@ -7,9 +7,11 @@ import json
 import sys
 from typing import Sequence
 
+from ._stdout import write_stdout
 from ._version import __version__
 from .case import CaseValidationError, ValidationIssue, load_case_file
 from .catalog import CatalogResolutionError, load_catalog_file
+from .envelope import EnvelopeError, envelope_dict
 from .report import RESULT_SCHEMA_VERSION, report_dict
 from .solver import STATUS_FEASIBLE, NumericalRangeError, evaluate_case
 
@@ -37,6 +39,16 @@ def _parser() -> argparse.ArgumentParser:
         help="path to a materials catalog JSON file (required for cases with catalog IDs)",
     )
     parser.add_argument(
+        "--envelope",
+        action="store_true",
+        help=(
+            "emit the teaching load envelope (per stock thickness: deflection "
+            "limit, yield limit, governing constraint, load reserve) instead of "
+            "a single selection; inline and catalog-backed materials are both "
+            "supported"
+        ),
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -46,7 +58,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def _emit(payload: dict[str, object], compact: bool) -> None:
     indent = None if compact else 2
-    print(json.dumps(payload, indent=indent, ensure_ascii=True, allow_nan=False))
+    text = json.dumps(payload, indent=indent, ensure_ascii=True, allow_nan=False)
+    write_stdout(text + "\n")
 
 
 def _invalid_payload(
@@ -126,6 +139,63 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.compact,
             )
             return EXIT_INVALID_INPUT
+
+    if args.envelope:
+        try:
+            envelope = envelope_dict(case, catalog)
+        except EnvelopeError as exc:
+            _emit(
+                _invalid_payload(
+                    args.case_file,
+                    [ValidationIssue(path=exc.path, code=exc.code, message=str(exc))],
+                ),
+                args.compact,
+            )
+            return EXIT_INVALID_INPUT
+        except CatalogResolutionError as exc:
+            _emit(
+                _invalid_payload(
+                    args.case_file,
+                    [
+                        ValidationIssue(
+                            path=exc.path, code="invalid_catalog", message=str(exc)
+                        )
+                    ],
+                ),
+                args.compact,
+            )
+            return EXIT_INVALID_INPUT
+        except NumericalRangeError as exc:
+            _emit(
+                _invalid_payload(
+                    args.case_file,
+                    [
+                        ValidationIssue(
+                            path="$", code="numerical_range", message=str(exc)
+                        )
+                    ],
+                ),
+                args.compact,
+            )
+            return EXIT_INVALID_INPUT
+        except ValueError as exc:
+            message = str(exc)
+            code = "numerical_range" if "numerical range" in message else "invalid_case"
+            _emit(
+                _invalid_payload(
+                    args.case_file,
+                    [ValidationIssue(path="$.materials", code=code, message=message)],
+                ),
+                args.compact,
+            )
+            return EXIT_INVALID_INPUT
+        _emit(envelope, args.compact)
+        summary = envelope["summary"]
+        return (
+            EXIT_FEASIBLE
+            if summary["passing_pair_count"] > 0  # type: ignore[index]
+            else EXIT_NO_FEASIBLE
+        )
 
     try:
         result = report_dict(evaluate_case(case, catalog=catalog))

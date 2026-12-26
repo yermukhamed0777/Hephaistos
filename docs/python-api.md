@@ -10,11 +10,11 @@ evidence.
 
 For uncertainty analysis, see [uncertainty analysis](uncertainty.md) for
 the optional `hephaistos.uq` API. It uses inline material properties only.
-Install the candidate source tree to try it.
+Install `hephaistos-metron==0.3.0` to try it, or use the source tree.
 
 ## Copy-paste example
 
-Run from the repository root (or any directory after `pip install .`):
+Run from the repository root so the case and catalog paths resolve:
 
 ```python
 from hephaistos import Metron
@@ -61,6 +61,10 @@ If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields on
 
 ## Entry points
 
+> **Unreleased v0.4.0 candidate.** `Metron.envelope()` is new on this branch.
+> The published 0.3.0 wheel provides the inline-only `metron.envelope` module
+> and its CSV command.
+
 | Call | Use |
 |---|---|
 | `Metron.from_file(path, catalog=...)` | Load and validate a JSON case file. |
@@ -68,6 +72,7 @@ If you prefer a filesystem path, `resources.as_file(catalog_resource)` yields on
 | `Metron(case, catalog=...)` | Wrap a `metron.case.Case` obtained from `load_case_file` or `parse_case_document`. |
 | `.evaluate()` | Return the solver's `Evaluation`. |
 | `.report()` | Return the stable JSON-ready result dict, identical to the CLI output. |
+| `.envelope()` | Return the teaching load envelope: per stock thickness, the deflection limit, yield limit, governing constraint, load reserve and `passes` verdict, using the case's inline values and the bound catalog. |
 | `.select()` | Return the selected `CandidateResult`, or `None`. |
 
 `catalog` may be a path (`str` or `Path`), an already-loaded mapping, or `None`. If any
@@ -78,12 +83,20 @@ catalog raises the same exception type with code `invalid_catalog`.
 Catalog problems that depend on the candidate thickness are found during evaluation,
 because a thickness interval decides whether a row applies. If a catalog record for
 `elastic_modulus_gpa` or `density_kg_m3` is ambiguous (two or more rows apply at the same
-thickness) or unusable at a candidate thickness, `.evaluate()`, `.report()` and
+thickness) or unusable at a candidate thickness, `.evaluate()`, `.report()`, `.envelope()` and
 `.select()` raise `CaseValidationError` with code `invalid_catalog` and the offending
 record's path, for example
 `$.catalog.materials[SYN-AL-B].properties[elastic_modulus_gpa]`. No partial selection is
 returned. The CLI prints the same message and exits `2`. Direct `metron.solver.evaluate_case`
 callers receive `metron.catalog.CatalogResolutionError` (also exported from `metron`).
+
+`.envelope()` uses the same bound catalog as `.report()`. A missing required catalog or
+invalid path or mapping fails during construction, before `.envelope()` can run.
+When the catalog has no unique applicable yield record for a material at a
+stock thickness, that pair is withheld rather than estimated: `yield_limit_n`,
+`governing_limit_n` and `load_reserve_ratio` are `None`, `governing_constraint` is
+`"lacks_applicable_evidence"`, `evidence_status` is `"withheld"` and `passes` is `False`. Withheld
+pairs are counted in `summary["withheld_pair_count"]` and never count as passing.
 
 ## Errors
 
@@ -113,7 +126,7 @@ the `*_display` fields only for presentation.
 | Identity | `schema_version`, `tool`, `tool_version`, `status`, `case_id`, `title`, `description` |
 | Inputs | `inputs.beam` (`length_m`, `width_m`, `tip_force_n`), `inputs.constraints`, `inputs.stock_thicknesses_m` |
 | Materials | `materials[].id`, `name`, `provenance`, `product_form`, `elastic_modulus_pa`, `density_kg_m3`, `yield_strength_pa` and their `*_display` values |
-| Candidates | `material_id`, `thickness_m`, `second_moment_m4`, `max_bending_stress_pa`, `tip_deflection_m`, `mass_kg`, `yield_safety_factor`, `checks.tip_deflection`, `checks.yield_safety`, `meets_all_constraints`, `rejection_reasons[].code/message`, `outcome_category`, `governing_property`, `governing_source`, `uses_typical`, `reference_note`, `yield_evidence` (value, basis, applies, catalog source with URL and locator, product form, thickness interval, missing reason, nominal flag), `governing_constraint`, `deflection_utilization`, `yield_utilization` |
+| Candidates | `material_id`, `thickness_m`, `second_moment_m4`, `max_bending_stress_pa`, `tip_deflection_m`, `mass_kg`, `yield_safety_factor`, `checks.tip_deflection`, `checks.yield_safety`, `meets_all_constraints`, `rejection_reasons[].code/message`, `outcome_category`, `governing_property`, `governing_source`, `uses_typical`, `reference_note`, `yield_evidence` (value, basis, applies, catalog source with URL and locator, product form, thickness interval, missing reason, nominal flag), `governing_constraint`, `deflection_utilization`, `yield_utilization`, `diagnostics` (`slenderness_ratio`, `slender_beam_applicable`, `deflection_to_length_ratio`, `yield_limit_small_deflection_valid`, `max_tip_load_yield_n`, `self_weight_n`, `self_weight_tip_deflection_m`, `self_weight_tip_deflection_mm_display`) |
 | Selection | `selection.selected` (`material_id`, `material_name`, `thickness_m`, `mass_kg`), `rule`, `evaluated_count`, `feasible_count`, `failure_counts`, `failed_constraints`, `reason` |
 | Context | `assumptions` and `units`, which a report should reproduce rather than restate |
 

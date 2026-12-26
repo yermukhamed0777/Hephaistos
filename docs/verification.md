@@ -26,7 +26,7 @@ coverage without changing that artifact boundary.
 | Import provenance | `hephaistos`, `metron` and `metron.envelope` resolve under the installed site-packages; the checkout is not imported |
 | Load envelope CLI | `python -I -m metron.envelope cases/support_arm_reference.json` exit 0; CSV parses; 3 stock rows; 4 mm mass 21.6 g, deflection limit 11.2 N, yield limit 40 N, reserve 1.12, governing `deflection` |
 | Withheld envelope case | exit 2, empty stdout, clear diagnostic, no partial CSV |
-| Portable CLI regression | temporary `run ä space` directory, LF/CRLF JSON, Unicode material `SYN-ÅL-01`, Markdown report and installed imports; 2 tests pass in the installed-wheel helper with 0 skips |
+| Portable CLI regression | temporary `run ä space` directory, LF/CRLF JSON input files, Unicode material `SYN-ÅL-01`, Markdown report and installed imports; 2 tests pass in the installed-wheel helper with 0 skips |
 | Windows/macOS installed-wheel CI | configured in `.github/workflows/ci.yml` (`portability` job, Python 3.13); the corrected re-run and counts are recorded in PR #21 |
 
 The helper builds a fresh wheel in a temporary subdirectory, preserving existing
@@ -133,12 +133,14 @@ policy; `python -m metron` is the verified CLI entry point.
 - The first public release is on hold until the maintainer lifts it; no tag or release was
   created.
 
-## v0.3.0 candidate — preliminary verification (not final)
+## v0.3.0 preliminary verification — historical record
 
 **Status:** preliminary candidate verification on `codex/next-maintenance-release`,
-based on `main` at the PR #25 merge. The candidate branch declares version `0.3.0`;
-the PR #25 baseline declared `0.2.0`. These results are preliminary and do not
-constitute verification of a committed release artifact.
+based on `main` at the PR #25 merge. The candidate branch declared version `0.3.0`;
+the PR #25 baseline declared `0.2.0`. These results were preliminary and did not
+constitute verification of a committed release artifact. v0.3.0 has since been
+published at tag `v0.3.0` (`7c1c689`, 2026-12-21); this section is retained as a
+historical record of the preliminary checks.
 
 | Check | Preliminary result |
 | --- | --- |
@@ -157,8 +159,8 @@ bending stress, yield safety factor 8, governed by tip deflection.
 Load envelope: 11.2 N deflection limit, 40 N yield limit, 1.12 load reserve
 ratio, governed by deflection.
 
-These are preliminary candidate results. Final committed-artifact verification
-remains pending after the candidate commit, rebuild, and review. No private
+At the time of these preliminary checks, final committed-artifact verification
+was pending the candidate commit, rebuild, and review. No private
 paths or preliminary artifact hashes are included in this record.
 
 Physical validation remains pending under issue #5 and is separate from these
